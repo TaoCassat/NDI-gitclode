@@ -6,6 +6,7 @@
 //    (inertie 0,075 de app.*.js).
 // Le texte des données est inséré via textContent uniquement.
 import { api, credits, el } from "./musee.js";
+import { animerVingt } from "./vingt.js";
 
 const ANNEE_MIN = 2006;
 const ANNEE_MAX = 2026;
@@ -153,7 +154,9 @@ function jouerIntro(tousCredits) {
         for (let i = 1; i <= vues.length; i++) {
           const k = (vue + i) % vues.length;
           if (prete(vues[k])) {
-            vues[vue]?.classList.remove("est-active");
+            // Fondu enchaîné : l'image courante passe dessous (« précédente »), la nouvelle apparaît par-dessus.
+            diapo.querySelector(".est-precedente")?.classList.remove("est-precedente");
+            vues[vue]?.classList.replace("est-active", "est-precedente");
             vues[k].classList.add("est-active");
             vue = k;
             break;
@@ -283,8 +286,17 @@ async function construireFrise() {
   const listeCredits = document.getElementById("liste-credits");
 
   const grande = creerGrandeAnnee();
-  const index = el("nav", { class: "frise__index", "aria-label": "Aller à une année" },
-    el("ol", {}, annees.map((a) => el("li", { "data-annee": a }, el("a", { href: `#annee-${a}` }, String(a))))),
+  // Index en règle graduée disposée en arc de cercle (un grand trait par année, quatre petits entre deux années).
+  const SOUS_TRAITS = 5, DEBORD = 7;
+  const index = el("nav", { class: "frise__index", "aria-label": "Aller à une année", style: `--n: ${annees.length}` },
+    el("div", { class: "frise__graduations", "aria-hidden": "true" },
+      // La règle continue au-delà de 2006 et 2026 (DEBORD années de chaque côté) et sort de l'écran.
+      Array.from({ length: (annees.length - 1 + 2 * DEBORD) * SOUS_TRAITS + 1 }, (_, j) => j - DEBORD * SOUS_TRAITS)
+        .filter((j) => j % SOUS_TRAITS || j < 0 || j > (annees.length - 1) * SOUS_TRAITS)
+        .map((j) => el("span", { class: j % SOUS_TRAITS ? "" : "majeur", style: `--i: ${j / SOUS_TRAITS}` })),
+    ),
+    el("ol", {}, annees.map((a, i) => el("li", { "data-annee": a, style: `--i: ${i}` },
+      el("a", { href: `#annee-${a}` }, el("span", { class: "frise__trait", "aria-hidden": "true" }), el("span", { class: "frise__libelle" }, String(a)))))),
   );
   let k = 0;
   const sections = annees.map((a) =>
@@ -466,7 +478,14 @@ if (avecIntro) hero?.classList.add("est-cachee");
 const frisePrete = construireFrise();
 // credits.json sert à choisir les images du diaporama ; on ne l'attend pas plus de 400 ms.
 const creditsIntro = avecIntro ? await Promise.race([credits(), new Promise((r) => setTimeout(() => r(null), 400))]) : null;
-await jouerIntro(creditsIntro);
+const introFinie = jouerIntro(creditsIntro);
+// Grand « 20 » en photos derrière le titre [KAT scene-header] : première image de chaque invention illustrée.
+credits().then((tous) => {
+  const urls = Object.keys(tous ?? {}).filter((id) => /^inv-\d{4}-\d{2}$/.test(id)).sort()
+    .map((id) => sourcesImage(id, tous)[0]?.src).filter(Boolean);
+  if (hero && urls.length) animerVingt(hero, urls, introFinie);
+}).catch(() => {});
+await introFinie;
 requestAnimationFrame(() => hero?.classList.remove("est-cachee"));
 // Fin de l'intro : on ramène le focus au début du contenu.
 if (avecIntro && (!document.activeElement || document.activeElement === document.body)) {

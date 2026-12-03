@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
-import { creerServeur } from "../src/server.js";
+import { creerServeur } from "../src/serveur.js";
 
 let base = "";
 const serveur = creerServeur();

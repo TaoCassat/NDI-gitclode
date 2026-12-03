@@ -10,7 +10,7 @@
  *  - `expo-permanente.inventions` est une phrase -> liste des ids historiques ;
  *  - les crises, cartes et fins du futur reçoivent `nature: "anticipation"`.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 type Json = Record<string, any>;
 
@@ -22,7 +22,17 @@ export interface MuseeData {
   futur: { tronc_commun: Json[]; epoques: Json[]; fins: Json[] } & Json;
 }
 
-export const DATA_PATH = new URL("../../data/musee_data.json", import.meta.url);
+/**
+ * Données : `data/musee_data.json` à la racine du dépôt (source unique).
+ * Pour Vercel (Root Directory = site/), `npm run build` en copie une version dans `site/data/` (ignorée par git),
+ * embarquée avec la fonction (`includeFiles` de vercel.json). L'original passe en premier : en local, une copie
+ * périmée n'est jamais lue.
+ */
+const DATA_CANDIDATS = [
+  new URL("../../data/musee_data.json", import.meta.url),
+  new URL("../data/musee_data.json", import.meta.url),
+];
+export const DATA_PATH = DATA_CANDIDATS.find((u) => existsSync(u)) ?? DATA_CANDIDATS[0];
 const NATURES = ["historique", "anticipation"] as const;
 const AXES = ["tech", "planete", "humain"] as const;
 const MAX_BODY = 10_000;

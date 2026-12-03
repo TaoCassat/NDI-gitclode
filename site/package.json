@@ -5,11 +5,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/serveur.ts",
+    "start": "tsx src/serveur.ts",
+    "build": "node scripts/copier-donnees.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "tsx --test --test-reporter=dot test/*.test.ts",
-    "check": "npm -s run typecheck && npm -s test"
+    "check": "npm -s run build && npm -s run typecheck && npm -s test"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

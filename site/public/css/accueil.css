@@ -82,16 +82,20 @@
 @media (max-width: 48rem) { .avec-intro .intro { --r: 1.20773vw; } }
 .avec-intro { overflow: hidden; }
 .intro.est-finie { pointer-events: none; }
-.intro__scene { position: absolute; inset: 0; }
+.intro__scene { position: absolute; inset: 0; align-self: stretch; justify-self: stretch; }
 
-/* Diaporama plein écran derrière le compteur, coupes franches (une image toutes les 350 ms). */
-.intro__diapo { position: absolute; inset: 0; overflow: hidden; }
-.intro__diapo > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
-.intro__diapo > .est-active { opacity: 1; }
+/* Diaporama plein écran derrière le compteur : fondu enchaîné (une image toutes les 350 ms).
+   La nouvelle image apparaît par-dessus la précédente, qui reste visible dessous : jamais de fond vide entre deux images. */
+.intro__diapo { position: absolute; inset: 0; overflow: hidden; background: #000; z-index: 0; isolation: isolate; } /* contexte d'empilement : les photos restent sous le texte */
+.intro__diapo > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; z-index: 0; }
+.intro__diapo > .est-precedente { opacity: 1; z-index: 1; }
+.intro__diapo > .est-active { opacity: 1; z-index: 2; transition: opacity .3s cubic-bezier(.165, .84, .44, 1); }
+@starting-style { .intro__diapo > .est-active { opacity: 0; } }
 /* Voile sombre sur les photos : le texte blanc reste lisible même sur une photo toute blanche
    (fond au plus clair #666 → contraste 5,7:1, AA). */
-.intro__diapo::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / .6); }
-.l-counter, .l-txt-fin { color: #fff; z-index: 1; }
+.intro__diapo::after { content: ""; position: absolute; inset: 0; z-index: 3; background: rgb(0 0 0 / .7); }
+.l-counter, .l-txt, .l-txt-fin { z-index: 1; }
+.l-counter, .l-txt-fin { color: #fff; }
 
 .l-counter, .l-txt { position: absolute; top: 50%; }
 .l-counter { line-height: 1; letter-spacing: calc(var(--r) * -.6); font-size: calc(var(--r) * 8); }
@@ -122,8 +126,11 @@
 .hero__oval {
   position: absolute; top: 50%; left: 50%; width: 100%; height: 50%; pointer-events: none;
   translate: -50% calc(24px - 50%);
-  background: radial-gradient(closest-side, var(--gris-doux) 35%, transparent 100%);
+  background: radial-gradient(closest-side, var(--beige) 35%, transparent 100%);
 }
+/* Grand « 20 » en photos [KAT scene-header] sous l'ovale, qui efface les photos derrière le titre */
+.hero__vingt { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero__oval { z-index: 0; }
 .hero__titre { position: absolute; inset: 0; z-index: 1; margin: 0; display: flex; font-weight: 400; }
 .hero__titre .ligne {
   position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; white-space: pre-wrap;
@@ -167,7 +174,7 @@
 [data-theme="gris"], .frise:not(.frise--horizontale) [data-couleur="gris"] { --fond: var(--gris-doux); --texte: var(--noir-doux); }
 
 /* Neutralise les anciens styles de frise de base.css (grille 9rem + 1fr, bordures) */
-.accueil .frise { display: block; position: relative; background: var(--fond); color: var(--texte); }
+.accueil .frise { display: block; position: relative; background: var(--fond); color: var(--texte); transition: background-color .6s var(--ease-amp), color .6s var(--ease-amp); }
 .accueil .annee { padding: 0; border: 0; }
 .accueil .frise__index { position: static; }
 .frise > .message { margin: 2rem; color: var(--noir-doux); }
@@ -193,7 +200,9 @@
 .frise__grande-annee {
   position: absolute; left: 50%; bottom: 2vh; translate: -50% 0; margin: 0;
   font: italic 400 clamp(130px, 79.378px + 12.98vw, 300px)/.8em var(--serif); letter-spacing: -.05em;
-  color: var(--beige); mix-blend-mode: difference; white-space: nowrap; padding-inline: .1em;
+  /* Derrière le contenu, en teinte : visible sur tous les fonds sans jamais masquer le texte */
+  color: color-mix(in srgb, var(--texte) 22%, var(--fond)); white-space: nowrap; padding-inline: .1em;
+  transition: color .6s cubic-bezier(.165, .84, .44, 1);
 }
 /* Cases masquées et glyphes avec marge de sécurité, comme .slot / .glyph de [KAT] */
 .frise__grande-annee .chiffre { --mask-y: .1em; display: inline-block; position: relative; overflow: hidden; vertical-align: top; padding: var(--mask-y) .2em; margin: calc(-1 * var(--mask-y)) -.2em; }
@@ -203,11 +212,35 @@
 .annee__titre { margin: 0; }
 
 /* — Mode horizontal (bureau, mouvement autorisé) : défilement piloté par le scroll vertical [AMP] — */
-.frise--horizontale .annee { position: relative; }
+.frise--horizontale .frise__calque { z-index: 0; }
+.frise--horizontale .frise__collant { overflow: clip; } /* la règle déborde de l'écran mais pas sur l'accueil */
+.frise--horizontale .annee { position: relative; z-index: 1; pointer-events: none; }
+.frise--horizontale .annee__fenetre { pointer-events: auto; }
+
+/* Index : règle graduée en arc [pré-loader Internet History, traits fins], centre du cercle hors écran à gauche */
+.frise--horizontale .frise__index { --R: 100vh; --ouverture: 23deg; --pas: calc(2 * var(--ouverture) / (var(--n) - 1)); position: absolute; inset: 0; align-self: stretch; justify-self: stretch; }
+.frise--horizontale .frise__index ol,
+.frise--horizontale .frise__graduations { position: absolute; top: 50%; left: calc(max(1rem, var(--grid-margin)) - var(--R) * cos(var(--ouverture))); width: 0; height: 0; }
+.frise--horizontale .frise__index li,
+.frise--horizontale .frise__graduations span {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0;
+  transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * var(--pas))) translate(var(--R), -50%);
+}
+.frise--horizontale .frise__graduations span { width: 12px; height: 2px; background: currentColor; opacity: .5; }
+.frise--horizontale .frise__graduations span.majeur { width: 22px; opacity: .75; }
+.frise--horizontale .frise__index li { opacity: .75; }
+.frise--horizontale .frise__index li.est-courante { opacity: 1; }
+.frise--horizontale .frise__index a { display: flex; align-items: center; gap: .7rem; padding-left: 0; line-height: 1; font-size: clamp(15px, 13px + .3vw, 19px); font-weight: 700; }
+.frise--horizontale .frise__index li.est-courante a::before { display: none; }
+.frise--horizontale .frise__trait {
+  flex: none; width: 22px; height: 3px; background: currentColor;
+  transition: width .5s var(--ease-kat), height .5s var(--ease-kat);
+}
+.frise--horizontale .frise__index li.est-courante .frise__trait { width: 52px; height: 5px; }
+.frise--horizontale .frise__index a:hover .frise__trait { width: 34px; }
 .frise--horizontale .annee__scene {
   position: sticky; top: 0; height: 100vh; overflow: hidden;
-  background: var(--fond); color: var(--texte);
-  transition: background-color .6s var(--ease-amp), color .6s var(--ease-amp);
+  background: transparent; color: var(--texte); /* le fond est porté par .frise : la grande année passe derrière */
 }
 .frise--horizontale .frise__calque { color: var(--texte); transition: color .6s var(--ease-amp); }
 .frise--horizontale .annee__titre { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -216,7 +249,7 @@
   padding-left: 4.70588vh; padding-right: 12vh; will-change: transform;
 }
 /* Fenêtre de défilement qui s'arrête au bord de l'index (le texte ne passe jamais sous les années) */
-.frise--horizontale .annee__fenetre { position: absolute; inset: 0 0 0 calc(max(1rem, var(--grid-margin)) + 6.5rem); overflow: hidden; }
+.frise--horizontale .annee__fenetre { position: absolute; inset: 0 0 0 calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
 .frise--horizontale .invention { position: relative; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 4.70588vh; margin-right: 16vh; height: 100%; }
 .frise--horizontale .invention:last-child { margin-right: 0; }
 /* Hauteurs et décalages [AMP] .project--H5/H4, .project--top-1/2 */
@@ -231,6 +264,7 @@
 .frise:not(.frise--horizontale) .frise__collant { position: static; height: auto; padding: 1.5rem max(1rem, var(--grid-margin)); background: var(--beige); color: var(--noir-doux); }
 .frise:not(.frise--horizontale) .frise__index ol { flex-direction: row; flex-wrap: wrap; gap: .25rem 1rem; }
 .frise:not(.frise--horizontale) .frise__index li { opacity: 1; }
+.frise:not(.frise--horizontale) .frise__graduations, .frise:not(.frise--horizontale) .frise__trait { display: none; }
 .frise:not(.frise--horizontale) .frise__index a { padding-left: 0; }
 .frise:not(.frise--horizontale) .frise__index li.est-courante a::before { display: none; }
 .frise:not(.frise--horizontale) .frise__grande-annee { display: none; }
