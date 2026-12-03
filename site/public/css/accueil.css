@@ -199,10 +199,12 @@
 /* Grande année collante : [KAT] current-year (-serif-display-1, mix-blend-mode difference) */
 .frise__grande-annee {
   position: absolute; left: 50%; bottom: 2vh; translate: -50% 0; margin: 0;
-  font: italic 400 clamp(130px, 79.378px + 12.98vw, 300px)/.8em var(--serif); letter-spacing: -.05em;
-  /* Derrière le contenu, en teinte : visible sur tous les fonds sans jamais masquer le texte */
-  color: color-mix(in srgb, var(--texte) 22%, var(--fond)); white-space: nowrap; padding-inline: .1em;
-  transition: color .6s cubic-bezier(.165, .84, .44, 1);
+  font: italic 400 min(clamp(130px, 79.378px + 12.98vw, 300px), 28vh)/.8em var(--serif); letter-spacing: -.05em;
+  /* Dans sa bande basse (--bande), sous les inventions : jamais de chevauchement avec le texte */
+  color: var(--texte); white-space: nowrap; padding-inline: .1em;
+  transition: color .6s cubic-bezier(.165, .84, .44, 1), opacity .25s ease-out;
+}
+.frise__grande-annee.est-masquee { opacity: 0; transition-duration: .6s, .15s;
 }
 /* Cases masquées et glyphes avec marge de sécurité, comme .slot / .glyph de [KAT] */
 .frise__grande-annee .chiffre { --mask-y: .1em; display: inline-block; position: relative; overflow: hidden; vertical-align: top; padding: var(--mask-y) .2em; margin: calc(-1 * var(--mask-y)) -.2em; }
@@ -249,15 +251,18 @@
   padding-left: 4.70588vh; padding-right: 12vh; will-change: transform;
 }
 /* Fenêtre de défilement qui s'arrête au bord de l'index (le texte ne passe jamais sous les années) */
-.frise--horizontale .annee__fenetre { position: absolute; inset: 0 0 0 calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
-.frise--horizontale .invention { position: relative; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 4.70588vh; margin-right: 16vh; height: 100%; }
+/* Bande basse réservée à la grande année : les inventions tiennent au-dessus (unités réduites --u), jamais par-dessus. */
+.frise--horizontale { --bande: 26vh; --u: .72vh; }
+.frise--horizontale .invention__titre { font-size: min(clamp(34px, 23.86px + 2.6vw, 68px), 6vh); }
+.frise--horizontale .annee__fenetre { position: absolute; inset: 0 0 var(--bande) calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
+.frise--horizontale .invention { position: relative; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: calc(4.70588 * var(--u)); margin-right: calc(16 * var(--u)); height: 100%; }
 .frise--horizontale .invention:last-child { margin-right: 0; }
 /* Hauteurs et décalages [AMP] .project--H5/H4, .project--top-1/2 */
-.frise--horizontale .invention__galerie { position: relative; flex: none; height: 55.29412vh; aspect-ratio: 3 / 2; top: 5.41176vh; }
-.frise--horizontale .invention--h4 .invention__galerie { height: 44vh; }
-.frise--horizontale .invention--haut-2 .invention__galerie { top: 16.70588vh; }
-.frise--horizontale .invention__corps { position: relative; flex: none; width: 49.41176vh; top: .47059vh; padding-top: 4.94118vh; }
-.frise--horizontale .invention--haut-2 .invention__corps { top: 11.76471vh; }
+.frise--horizontale .invention__galerie { position: relative; flex: none; height: calc(55.29412 * var(--u)); aspect-ratio: 3 / 2; top: calc(5.41176 * var(--u)); }
+.frise--horizontale .invention--h4 .invention__galerie { height: calc(44 * var(--u)); }
+.frise--horizontale .invention--haut-2 .invention__galerie { top: calc(16.70588 * var(--u)); }
+.frise--horizontale .invention__corps { position: relative; flex: none; width: calc(49.41176 * var(--u)); top: calc(.47059 * var(--u)); padding-top: calc(4.94118 * var(--u)); }
+.frise--horizontale .invention--haut-2 .invention__corps { top: calc(11.76471 * var(--u)); }
 
 /* — Mode simple (mobile, mouvement réduit, ou avant mise en page) : pile verticale — */
 .frise:not(.frise--horizontale) .frise__calque { position: static; }

@@ -1,11 +1,12 @@
-// Grand « 20 » dessiné par des photos qui glissent le long de son tracé, derrière le titre de l'accueil.
+// Grand « 40 » (2006 → 2046) dessiné par des photos qui glissent le long de son tracé, derrière le titre de l'accueil.
 // Portage en Canvas 2D de la scène « scene-header » de 20 years of Kategora (inspirations/3/miroir/_nuxt/j_ni1uFH.js) :
-// même tracé SVG, mêmes paramètres (300 vignettes, cycle de 180 s, profil de taille le long du tracé, bruit,
+// même « 0 » (le « 2 » est remplacé par un « 4 »), mêmes paramètres (300 vignettes, cycle de 180 s, profil de taille le long du tracé, bruit,
 // survol qui agrandit, ordre de dessin), même enchaînement d'entrée (amas qui éclate le long du tracé).
 // Seul écart : pas de flou de profondeur (shader WebGL), remplacé par l'opacité.
 // Décoratif : le canvas est aria-hidden, et il ne s'anime pas en « mouvement réduit » (image fixe).
 
-const TRACE = "M141.452,60.521C170.668,14.632 223.893,0.983 258.691,2.048C318.759,3.887 353.719,58.508 309.897,106.633C291.661,126.661 255.081,166.833 33.502,302.194C72.544,305.645 136.359,308.478 190.646,298.483C201.602,296.466 212.170,293.927 222.067,290.764C234.239,286.876 320.610,262.700 353.934,200.635C362.069,185.484 372.697,131.650 422.785,75.112C439.522,56.219 468.464,12.952 542.923,2.846C602.997,-5.309 623.912,33.428 625.493,75.766C626.546,103.972 607.566,168.768 578.287,212.564C544.016,263.828 456.427,353.454 383.902,315.918C350.735,298.752 343.787,256.462 348.224,225.908";
+// « 4 » tracé d'un seul trait (hampe, diagonale, barre) qui rejoint le « 0 » d'origine de Kategora.
+const TRACE = "M232,318C240,230 262,110 284,6C220,70 110,160 30,222C110,226 230,222 300,212C320,209 345,206 353.934,200.635C362.069,185.484 372.697,131.650 422.785,75.112C439.522,56.219 468.464,12.952 542.923,2.846C602.997,-5.309 623.912,33.428 625.493,75.766C626.546,103.972 607.566,168.768 578.287,212.564C544.016,263.828 456.427,353.454 383.902,315.918C350.735,298.752 343.787,256.462 348.224,225.908";
 const VB = { x: 0, y: 0, l: 647, h: 327 };
 // Taille des vignettes le long du tracé (fraction de la hauteur du tracé) [KAT If]
 const PROFIL = [

@@ -367,6 +367,13 @@ function animerFrise({ conteneur, sections, index, grande }) {
       if (m.haut <= milieu) active = m;
     }
     if (!active) return;
+    // Pendant le passage d'une année à l'autre (une section entre ou sort de l'écran), la grande année s'efface :
+    // elle ne réapparaît qu'une fois la nouvelle année calée, sans jamais croiser les images.
+    const enTransition = mesures.some((m) => {
+      const haut = m.haut - scrollY;
+      return haut > 1 && haut < innerHeight - 1;
+    });
+    grande.noeud.classList.toggle("est-masquee", enTransition);
     const annee = active.s.dataset.annee;
     if (annee !== anneeCourante) {
       liensIndex.get(anneeCourante)?.classList.remove("est-courante");
@@ -479,7 +486,7 @@ const frisePrete = construireFrise();
 // credits.json sert à choisir les images du diaporama ; on ne l'attend pas plus de 400 ms.
 const creditsIntro = avecIntro ? await Promise.race([credits(), new Promise((r) => setTimeout(() => r(null), 400))]) : null;
 const introFinie = jouerIntro(creditsIntro);
-// Grand « 20 » en photos derrière le titre [KAT scene-header] : première image de chaque invention illustrée.
+// Grand « 40 » en photos derrière le titre [KAT scene-header] : première image de chaque invention illustrée.
 credits().then((tous) => {
   const urls = Object.keys(tous ?? {}).filter((id) => /^inv-\d{4}-\d{2}$/.test(id)).sort()
     .map((id) => sourcesImage(id, tous)[0]?.src).filter(Boolean);
