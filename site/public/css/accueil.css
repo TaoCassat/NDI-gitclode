@@ -142,6 +142,50 @@
 .hero__note { max-width: 40rem; text-wrap: balance; pointer-events: auto; }
 .hero__note p { margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
 
+/* ───────────── Rubriques : haut des cartes au bas de l'écran (croquis de Paul, même contenu que le menu) ───────────── */
+.accueil { --peek: clamp(170px, 30svh, 320px); --note-h: 5.5rem; } /* --peek : hauteur des cartes visible au-dessus de la ligne de flottaison */
+/* Titre puis note, empilés juste au-dessus des cartes */
+.hero__titre { top: auto; bottom: calc(var(--peek) + var(--note-h)); }
+@media (max-width: 743px) { .accueil { --peek: clamp(150px, 26svh, 260px); --note-h: 7rem; } }
+.hero__bas { padding-bottom: calc(var(--peek) + 1.5rem); }
+.rubriques {
+  position: relative; z-index: 2; margin-top: calc(-1 * var(--peek));
+  padding: 0 max(1rem, var(--grid-margin), var(--reserve-menu, 0px)) clamp(2rem, 6vh, 4rem) max(1rem, var(--grid-margin));
+  background: linear-gradient(transparent var(--peek), var(--beige) var(--peek));
+}
+.rubriques__liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--grid-gap); }
+.rubrique {
+  display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: .1rem .6rem;
+  color: var(--noir-doux); text-decoration: none; border-top: 2px solid var(--noir-doux); padding-top: .6rem;
+  transition: translate .5s var(--ease-kat);
+}
+.rubrique__numero { font: italic 400 clamp(16px, 14px + .4vw, 22px)/1 var(--serif); }
+.rubrique__titre { font-size: clamp(18px, 15px + .6vw, 28px); line-height: 1.1; letter-spacing: -.03em; }
+.rubrique__detail { grid-column: 2; min-height: 2.6em; font-size: clamp(13px, 12px + .2vw, 15px); line-height: 1.3; }
+.rubrique__fiction { white-space: nowrap; text-decoration: underline dotted; text-underline-offset: .2em; }
+.rubrique__cadre { grid-column: 1 / -1; display: block; margin-top: .8rem; aspect-ratio: 3 / 4; overflow: hidden; background: var(--noir-doux); position: relative; }
+.rubrique__cadre::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14); pointer-events: none; } /* filet : un ciel blanc garde un bord */
+.rubrique__cadre img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease-kat); }
+.rubrique:hover, .rubrique:focus-visible { translate: 0 -10px; }
+.rubrique:hover .rubrique__cadre img, .rubrique:focus-visible .rubrique__cadre img { scale: 1.04; }
+.rubrique:hover .rubrique__titre { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
+.accueil .rubrique:focus-visible { outline-offset: 6px; }
+/* Mobile : rangée qui défile horizontalement, deux cartes et demie visibles */
+@media (max-width: 743px) {
+  .rubriques__liste {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 42vw; gap: 12px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding-top: 12px; margin-top: -12px; /* place pour le survol ; le défilement s'arrête avant la colonne du menu */
+  }
+  .rubriques__liste::-webkit-scrollbar { display: none; }
+  .rubriques__liste li { scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rubrique, .rubrique__cadre img { transition: none; }
+  .rubrique:hover, .rubrique:focus-visible { translate: none; }
+  .rubrique:hover .rubrique__cadre img, .rubrique:focus-visible .rubrique__cadre img { scale: none; }
+}
+
 /* Apparition des lignes du titre (masque + translation) [IMM] .l-txt span, 700 ms easeOutCubic */
 .js .hero__titre .ligne > span { transition: transform .7s var(--ease-out-cubic), opacity .7s var(--ease-out-cubic); }
 .js .hero.est-cachee .hero__titre .ligne > span { transform: translateY(40%); opacity: 0; }
@@ -311,7 +355,7 @@
 /* ───────────── Logo Nuit de l'Info 2026, en haut au centre ───────────── */
 .logo-ndi {
   position: absolute; top: clamp(12px, 1.5vw, 28px); left: 50%; translate: -50% 0; z-index: 100;
-  width: clamp(72px, 7vw, 120px); color: #152a5c; /* texte du logo en bleu nuit sur le fond clair de l'accueil */
+  width: clamp(50px, 4.8vw, 84px); color: #152a5c; /* texte du logo en bleu nuit sur le fond clair de l'accueil */
   pointer-events: none;
 }
 .logo-ndi svg { display: block; width: 100%; height: auto; }
