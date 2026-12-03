@@ -5,17 +5,20 @@
 // Seul écart : pas de flou de profondeur (shader WebGL), remplacé par l'opacité.
 // Décoratif : le canvas est aria-hidden, et il ne s'anime pas en « mouvement réduit » (image fixe).
 
-// « 4 » tracé d'un seul trait (hampe, diagonale, barre) qui rejoint le « 0 » d'origine de Kategora.
-const TRACE = "M232,318C240,230 262,110 284,6C220,70 110,160 30,222C110,226 230,222 300,212C320,209 345,206 353.934,200.635C362.069,185.484 372.697,131.650 422.785,75.112C439.522,56.219 468.464,12.952 542.923,2.846C602.997,-5.309 623.912,33.428 625.493,75.766C626.546,103.972 607.566,168.768 578.287,212.564C544.016,263.828 456.427,353.454 383.902,315.918C350.735,298.752 343.787,256.462 348.224,225.908";
-const VB = { x: 0, y: 0, l: 647, h: 327 };
+// « 40 » géométrique et symétrique autour du logo NDI (centre de l'écran) : un « 4 » (hampe, diagonale, barre)
+// et un « 0 » elliptique, tous deux larges de 380 et hauts de 300, séparés par 200 pour le logo.
+// Deux sous-tracés : les vignettes sautent du 4 au 0 sans traverser le logo.
+const TRACE = "M300,300L300,0L0,205L380,205"
+  + "M770,0A190,150 0 1,1 770,300A190,150 0 1,1 770,0";
+const VB = { x: 0, y: 0, l: 960, h: 300 };
 // Taille des vignettes le long du tracé (fraction de la hauteur du tracé) [KAT If]
 const PROFIL = [
   { at: 0, size: .09 }, { at: .07, size: .01 }, { at: .12, size: .1 }, { at: .2, size: .06 }, { at: .3, size: .02 },
   { at: .34, size: .1 }, { at: .45, size: .02 }, { at: .48, size: .01 }, { at: .51, size: .1 }, { at: .6, size: .08 },
   { at: .67, size: .01 }, { at: .74, size: .09 }, { at: .85, size: .08 }, { at: .93, size: .01 }, { at: 1, size: .1 },
 ];
-const BUREAU = { duration: 180, scale: .85, count: 300, spread: 1, pathDeviation: .03, sizeDeviation: .35, noiseSpeed: .2, fadeIn: .02, fadeOut: .1, mouseToCycle: 2.5, mouseToPath: 1, mouseToNoise: 2, hoverSize: .4, hoverRange: .15, hoverSmoothing: .3, highlightThreshold: .7, depth: 0 };
-const MOBILE = { ...BUREAU, scale: 1.2, fadeOut: .05, mouseToCycle: .01, mouseToPath: .01, mouseToNoise: .01, hoverSize: .3, hoverRange: 0, hoverSmoothing: 0 };
+const BUREAU = { duration: 180, scale: .66, offsetX: 0, offsetY: -.2, tuiles: 1.7, count: 300, spread: 1, pathDeviation: .03, sizeDeviation: .35, noiseSpeed: .2, fadeIn: .02, fadeOut: .1, mouseToCycle: 2.5, mouseToPath: 1, mouseToNoise: 2, hoverSize: .4, hoverRange: .15, hoverSmoothing: .3, highlightThreshold: .7, depth: 0 };
+const MOBILE = { ...BUREAU, scale: .66, offsetX: 0, offsetY: -.2, fadeOut: .05, mouseToCycle: .01, mouseToPath: .01, mouseToNoise: .01, hoverSize: .3, hoverRange: 0, hoverSmoothing: 0 };
 const INTRO_F = { mouseToPath: 0, mouseToNoise: .7, hoverSize: .25, hoverRange: 0, hoverSmoothing: .5 }; // [KAT _f]
 const MAX = 500, DEPART = 150; // [KAT hf, gf]
 const FOCALE = 267, PROF = 200, Z_REPOS = 2 / (PROF / 2), DELTA_TANGENTE = .1; // [KAT yf, bf, wf, jf]
@@ -52,6 +55,9 @@ function echantillonner() {
     pts[i * 2] = q.x; pts[i * 2 + 1] = q.y;
   }
   svg.remove();
+  // Saut entre deux sous-tracés (du « 4 » au « 0 ») : segment à ne jamais peupler.
+  pts.sauts = [];
+  for (let i = 0; i < n; i++) if (Math.hypot(pts[i * 2 + 2] - pts[i * 2], pts[i * 2 + 3] - pts[i * 2 + 1]) > 20) pts.sauts.push(i / n, (i + 1) / n);
   return pts;
 }
 function point(pts, t, o) {
@@ -134,13 +140,13 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
   // Taille du canvas
   let L = 0, H = 0, dpr = 1;
   const dimensionner = () => {
-    const r = hero.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect();
     dpr = Math.min(devicePixelRatio || 1, 2);
     L = r.width; H = r.height;
     canvas.width = Math.round(L * dpr); canvas.height = Math.round(H * dpr);
   };
   dimensionner();
-  new ResizeObserver(dimensionner).observe(hero);
+  new ResizeObserver(dimensionner).observe(canvas);
   const changerRef = () => Object.assign(s, ref());
   mobile.addEventListener("change", changerRef);
 
@@ -150,7 +156,7 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
     for (const [k, v] of Object.entries(props)) tweens.push({ debut, duree, ease: E[ease], k, de: depuis?.[k], a: v });
   };
   if (!reduit.matches) {
-    Object.assign(s, { zSpeed: 1.5, scale: 1.3, spread: -1, pathDeviation: .5, noiseSpeed: .02, fadeIn: 0, fadeOut: 0, sizeDeviation: 0, depth: 1, count: DEPART, ...INTRO_F });
+    Object.assign(s, { zSpeed: 1.5, scale: ref().scale * 1.3 / .85, spread: -1, pathDeviation: .5, noiseSpeed: .02, fadeIn: 0, fadeOut: 0, sizeDeviation: 0, depth: 1, count: DEPART, ...INTRO_F });
     const R = ref();
     vers(.3, 2, "power2.out", { fade: 1 });
     // « Continuer » déclenché automatiquement à 1,2 s (pas de bouton Entrer sur notre accueil)
@@ -158,7 +164,7 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
     vers(c, .5, "power2.out", { mouseInfluence: 0 });
     vers(c, 1.2, "power2.out", { depth: R.depth });
     vers(c, .7, "power2.in", { spread: 0, sizeDeviation: R.sizeDeviation, noiseSpeed: 5, fadeIn: 1, fadeOut: 1 }, { spread: -1, sizeDeviation: 0 });
-    vers(c, .8, "power3.inOut", { pathDeviation: R.pathDeviation, scale: .8 });
+    vers(c, .8, "power3.inOut", { pathDeviation: R.pathDeviation, scale: R.scale * .8 / .85 });
     tweens.push({ debut: c + .75, duree: 0, k: "count", a: R.count, ease: E["power2.out"] });
     vers(c + .75, 2.5, "expo.out", { spread: 1, fadeIn: R.fadeIn, fadeOut: R.fadeOut, scale: R.scale, noiseSpeed: R.noiseSpeed }, { spread: 0, fadeIn: .5, noiseSpeed: 5 });
     vers(c + .75, 2.5, "power2.inOut", { mouseInfluence: 1 }, { mouseInfluence: 0 });
@@ -187,7 +193,7 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
       t -= Math.floor(t);
       point(pts, t, p); tangente(pts, t, n);
       const M = b1 * dev, X = p.x - n.y * M, Y = p.y + n.x * M;
-      const F = taille(t) * hP * Math.max(1 + b2 * s.sizeDeviation, 0);
+      const F = taille(t) * hP * s.tuiles * Math.max(1 + b2 * s.sizeDeviation, 0); // tuiles : trait plus épais que le « 20 » (tracé moins haut)
       const I = (((profAlea[r] + z + 1) % 2) + 2) % 2 - 1, ee = I * s.depth, te = FOCALE / (FOCALE - ee * PROF);
       let cible = 0;
       if (mx !== null && portee > 0) cible = 1 - lisse(0, portee, Math.hypot(X - mx, Y - my));
@@ -195,16 +201,24 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
       cote[r] = (F + (tSurvol - F) * survol[r]) * te;
       px[r] = cx + (X - cx) * te; py[r] = cy + (Y - cy) * te;
       prof[r] = I;
-      opa[r] = lisse(0, s.fadeIn, t) * lisse(0, s.fadeOut, 1 - t) * (1 - lisse(.75, 1, Math.abs(ee)));
+      let dansSaut = false;
+      for (let j = 0; j < pts.sauts.length; j += 2) if (t >= pts.sauts[j] - .002 && t <= pts.sauts[j + 1] + .002) dansSaut = true;
+      opa[r] = dansSaut ? 0 : lisse(0, s.fadeIn, t) * lisse(0, s.fadeOut, 1 - t) * (1 - lisse(.75, 1, Math.abs(ee)));
     }
     return S;
   }
 
   function dessiner(S) {
     const k = s.scale * L / VB.l; // pixels par unité du tracé : le « 20 » occupe scale × la largeur
-    const ox = L / 2 - (VB.x + VB.l / 2) * k, oy = H / 2 - (VB.y + VB.h / 2) * k;
+    const ox = L / 2 + s.offsetX * L - (VB.x + VB.l / 2) * k, oy = H / 2 + s.offsetY * H - (VB.y + VB.h / 2) * k;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, L, H);
+    // Colonne du bouton de menu laissée vide (le canvas reste centré sur la page, donc sur le logo).
+    const reserve = parseFloat(getComputedStyle(canvas).getPropertyValue("--reserve-menu")) || 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, L - reserve, H);
+    ctx.clip();
     // Ordre [KAT draw] : d'arrière en avant selon la profondeur, les petites d'abord, les grandes (survolées) par-dessus.
     ordre.length = 0; grands.length = 0;
     for (let i = 0; i < S; i++) ordre.push(i);
@@ -222,6 +236,7 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
     grands.sort((a, b) => cote[a] - cote[b] || a - b);
     for (const i of grands) tracer(i);
     ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   // Boucle, en pause quand l'accueil n'est plus visible
@@ -243,8 +258,8 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
     let mx = null, my = null;
     if (souris.dans) {
       const k = s.scale * L / VB.l;
-      mx = VB.x + VB.l / 2 + (souris.x - L / 2) / k;
-      my = VB.y + VB.h / 2 + (souris.y - H / 2) / k;
+      mx = VB.x + VB.l / 2 + (souris.x - L / 2 - s.offsetX * L) / k;
+      my = VB.y + VB.h / 2 + (souris.y - H / 2 - s.offsetY * H) / k;
     }
     dessiner(calculer(dt, v, mx, my));
     raf = requestAnimationFrame(boucle);

@@ -1,0 +1,70 @@
+/*
+ * Menu commun (js/menu.js) : bouton burger fixe en haut à droite, sur toutes les pages.
+ * Le bouton ne chevauche jamais d'image : une colonne de droite de largeur --reserve-menu est laissée libre
+ * par tous les conteneurs qui portent des images (voir aussi accueil.css : canvas du « 40 », frise).
+ * Bouton noir cerclé de clair : contraste ≥ 3:1 sur fond clair comme sur fond sombre (WCAG 1.4.11).
+ */
+:root { --reserve-menu: 76px; --menu-marge: 14px; }
+@media (max-width: 743px) { :root { --reserve-menu: 60px; --menu-marge: 8px; } }
+
+/* Sans JS : la navigation de l'en-tête reste visible ; avec le menu, elle laisse la place au bouton. */
+.avec-menu .entete .nav { display: none; }
+
+/* Colonne de droite réservée sur les pages de contenu */
+.avec-menu .conteneur {
+  padding-right: max(var(--espace, 1rem), calc(var(--reserve-menu) - max(0px, (100vw - var(--largeur, 72rem)) / 2)));
+}
+
+.menu-bouton {
+  position: fixed; top: var(--menu-marge); right: var(--menu-marge); z-index: 120;
+  display: grid; place-items: center; gap: 3px;
+  width: 48px; height: 48px; padding: 0; border-radius: 50%;
+  border: 2px solid #fffcf8; background: #1a1a1a; color: #fffcf8; cursor: pointer;
+  box-shadow: 0 0 0 1px #1a1a1a;
+  transition: transform .3s cubic-bezier(.165, .84, .44, 1);
+}
+.menu-bouton:hover { transform: scale(1.06); }
+.menu-bouton:focus-visible { outline: 3px solid #0b57d0; outline-offset: 3px; }
+.menu-bouton__traits { display: grid; gap: 6px; width: 18px; }
+.menu-bouton__traits span {
+  display: block; height: 2px; border-radius: 1px; background: currentColor;
+  transition: transform .4s cubic-bezier(.165, .84, .44, 1);
+}
+.menu-bouton__libelle {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.menu-bouton[aria-expanded="true"] .menu-bouton__traits span:first-child { transform: translateY(4px) rotate(45deg); }
+.menu-bouton[aria-expanded="true"] .menu-bouton__traits span:last-child { transform: translateY(-4px) rotate(-45deg); }
+
+/* Caché pendant l'intro plein écran de l'accueil (la page est inerte pendant ces 4 s) */
+.avec-intro .menu-bouton { visibility: hidden; }
+
+.menu-voile { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / .45); }
+.menu-voile[hidden] { display: none; }
+
+.menu {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 115;
+  width: min(26rem, 100%); overflow-y: auto;
+  padding: calc(var(--menu-marge) + 48px + 2.5rem) 2rem 2rem;
+  background: #1a1a1a; color: #fffcf8;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  transform: translateX(100%);
+  transition: transform .5s cubic-bezier(.165, .84, .44, 1);
+}
+.menu[hidden] { display: none; }
+.menu.est-visible { transform: none; }
+.menu__liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.menu__liste a {
+  display: block; padding: .4rem 0; min-height: 44px;
+  color: #fffcf8; text-decoration: none; letter-spacing: -.03em; line-height: 1.1;
+  font-size: clamp(28px, 22px + 1.5vw, 40px);
+}
+.menu__liste a:hover { text-decoration: underline; text-decoration-thickness: 2px; color: #fffcf8; }
+.menu__liste a[aria-current="page"] { font-family: "Instrument Serif", Georgia, serif; font-style: italic; }
+.menu__liste a[aria-current="page"]::before { content: "● "; font-size: .5em; vertical-align: .35em; font-style: normal; }
+.menu__liste a:focus-visible { outline: 3px solid #fffcf8; outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-bouton, .menu-bouton__traits span, .menu { transition: none; }
+  .menu-bouton:hover { transform: none; }
+}

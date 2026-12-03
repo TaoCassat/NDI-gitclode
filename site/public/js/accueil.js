@@ -239,6 +239,9 @@ function carteInvention(inv, k, salle, tousCredits, listeCredits) {
   const img = imageAvecRepli(sourcesImage(inv.id, tousCredits), {
     alt: (credit) => (credit?.description ? `${inv.titre} : ${credit.description}` : inv.titre),
     repli: aplat,
+    // Images de la frise chargées d'avance (le défilement horizontal est piloté en JS : le chargement
+    // différé du navigateur les chargeait trop tard quand on fait défiler vite).
+    chargement: "eager",
     surSucces: (credit) => {
       if (!credit) return;
       legende.replaceChildren(...morceauxCredit(credit));
@@ -473,7 +476,7 @@ function animerFrise({ conteneur, sections, index, grande }) {
   // Révélation des images au premier passage [AMP].
   const observateur = new IntersectionObserver(
     (entrees) => entrees.forEach((en) => en.isIntersecting && (en.target.classList.add("est-vue"), observateur.unobserve(en.target))),
-    { threshold: 0.2 },
+    { threshold: 0, rootMargin: "0px 15% 0px 0px" }, // dès le premier pixel (et un peu avant), pour ne rien sauter
   );
   conteneur.querySelectorAll(".invention").forEach((c) => observateur.observe(c));
 }
