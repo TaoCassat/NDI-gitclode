@@ -12,6 +12,8 @@ npm run dev        # http://localhost:3000  (PORT=xxxx pour changer)
 npm run check      # typecheck + tests
 ```
 
+Les images sont lues dans `../images/` ; pour un autre dossier : `IMAGES_DIR=/chemin/vers/images npm run dev`.
+
 Le serveur MCP peut pointer dessus : `MUSEE_API_URL=http://localhost:3000`.
 
 ## Arborescence

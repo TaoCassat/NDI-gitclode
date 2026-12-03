@@ -6,12 +6,15 @@
  */
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { readFile, stat } from "node:fs/promises";
-import { extname, join, normalize, sep } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { creerApi, HttpError, MAX_BODY, type MuseeData } from "./api.js";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
-const IMAGES_DIR = fileURLToPath(new URL("../../images/", import.meta.url));
+// Banque d'images : `../../images/` par défaut, ou le dossier donné par la variable d'environnement IMAGES_DIR.
+const IMAGES_DIR = process.env.IMAGES_DIR
+  ? resolve(process.env.IMAGES_DIR) + sep
+  : fileURLToPath(new URL("../../images/", import.meta.url));
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

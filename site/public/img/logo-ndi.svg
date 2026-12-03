@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" role="img" aria-labelledby="t">
+  <!-- EMPLACEMENT PROVISOIRE : remplacer ce fichier par le vrai logo de la Nuit de l'Info (même nom de fichier). -->
+  <title id="t">Nuit de l'Info</title>
+  <rect x="1" y="1" width="318" height="62" rx="31" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="160" y="41" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-size="26" fill="#1b1b1b">Nuit de l'Info</text>
+</svg>

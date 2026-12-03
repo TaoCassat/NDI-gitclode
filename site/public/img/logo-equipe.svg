@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" role="img" aria-labelledby="t">
+  <!-- EMPLACEMENT PROVISOIRE : remplacer ce fichier par le vrai logo de l'équipe « Git Clode » (même nom de fichier). -->
+  <title id="t">Équipe Git Clode</title>
+  <rect x="1" y="1" width="238" height="46" rx="23" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="120" y="31" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-size="19" fill="#1b1b1b">Équipe Git Clode</text>
+</svg>
