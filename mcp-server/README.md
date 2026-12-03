@@ -123,11 +123,11 @@ claude mcp add --transport http musee https://<projet>.vercel.app/mcp --header "
 
 MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authentication ». Claude Desktop : `mcp-remote` (voir §4).
 
-**URL publique** : **https://musee-mcp-one.vercel.app/mcp** (7 outils : `relire_fiche` n'est pas proposé en ligne pour l'instant, faute de `DOCAGENT_URL`). Page d'accueil : https://musee-mcp-one.vercel.app/ ; un `GET /mcp` répond 405 avec une explication, c'est normal.
+**URL publique** : **https://musee-mcp-one.vercel.app/mcp** (8 outils : les 7 de lecture, libres sans jeton, et `relire_fiche`, qui exige `Authorization: Bearer <MCP_TOKEN>` ; le jeton se demande à l'équipe, il n'est jamais écrit dans le dépôt). Elle utilise DocAgent en ligne, **https://musee-docagent.vercel.app** (protégé par son propre jeton, connu du seul serveur MCP ; une relecture prend une dizaine de secondes). Page d'accueil : https://musee-mcp-one.vercel.app/ ; un `GET /mcp` répond 405 avec une explication, c'est normal.
 
 ## 4. Brancher un client
 
-**Serveur en ligne (le plus simple, rien à installer)** : `https://musee-mcp-one.vercel.app/mcp` (Streamable HTTP, lecture libre, sans jeton).
+**Serveur en ligne (le plus simple, rien à installer)** : `https://musee-mcp-one.vercel.app/mcp` (Streamable HTTP, 8 outils). Les 7 outils de lecture sont libres, sans jeton ; `relire_fiche` exige le jeton `MCP_TOKEN` (à demander à l'équipe) : sans lui, il répond une erreur d'outil « Jeton requis » (401).
 
 - Claude Code : `claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp`, ou dans `.mcp.json` :
 
@@ -135,13 +135,17 @@ MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authen
   { "mcpServers": { "musee": { "type": "http", "url": "https://musee-mcp-one.vercel.app/mcp" } } }
   ```
 
+  Avec le jeton, pour `relire_fiche` : `claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp --header "Authorization: Bearer <MCP_TOKEN>"` (dans `.mcp.json` : `"headers": { "Authorization": "Bearer <MCP_TOKEN>" }`).
+
 - Claude Desktop : le pont `mcp-remote` (Node.js requis) dans `claude_desktop_config.json`, puis redémarrez :
 
   ```json
   { "mcpServers": { "musee": { "command": "npx", "args": ["-y", "mcp-remote", "https://musee-mcp-one.vercel.app/mcp"] } } }
   ```
 
-- MCP Inspector : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », même URL.
+  Avec le jeton : ajoutez `"--header", "Authorization: Bearer <MCP_TOKEN>"` à la fin de `args`.
+
+- MCP Inspector : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », même URL (jeton dans « Authentication » pour `relire_fiche`).
 
 **En local** : compilez d'abord (`npm run build`) et remplacez `/chemin/absolu/vers` par le chemin du dépôt.
 
