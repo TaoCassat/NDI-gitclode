@@ -33,7 +33,8 @@ export class MuseeApi {
     try {
       url = new URL(options.baseUrl);
     } catch {
-      throw new Error(`MUSEE_API_URL invalide : « ${options.baseUrl} ».`);
+      // La valeur n'est pas recopiée : le message peut finir dans les journaux d'un hébergeur.
+      throw new Error("MUSEE_API_URL invalide : URL complète attendue, ex. http://localhost:3000.");
     }
     if (url.protocol !== "http:" && url.protocol !== "https:")
       throw new Error("MUSEE_API_URL doit commencer par http:// ou https://.");
@@ -56,6 +57,7 @@ export class MuseeApi {
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const url = this.base + path;
     let res: Response;
+    let texte: string;
     try {
       res = await this.fetchImpl(url, {
         method,
@@ -63,12 +65,13 @@ export class MuseeApi {
         body: body !== undefined ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(this.timeoutMs),
       });
+      // Lu dans le même try : le délai couvre aussi un corps qui n'arrive jamais.
+      texte = await res.text();
     } catch (e) {
       const raison = e instanceof Error && e.name === "TimeoutError" ? "délai dépassé" : "connexion impossible";
       throw new ApiError(0, `API du musée injoignable (${raison}).`);
     }
 
-    const texte = await res.text();
     let donnees: unknown;
     try {
       donnees = texte ? JSON.parse(texte) : undefined;
@@ -78,7 +81,10 @@ export class MuseeApi {
 
     if (!res.ok) {
       const erreur = (donnees as { erreur?: unknown } | undefined)?.erreur;
-      throw new ApiError(res.status, typeof erreur === "string" ? erreur : `Erreur HTTP ${res.status} de l'API du musée.`);
+      throw new ApiError(
+        res.status,
+        typeof erreur === "string" ? erreur.slice(0, 300) : `Erreur HTTP ${res.status} de l'API du musée.`,
+      );
     }
     return donnees as T;
   }

@@ -1,7 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { MuseeApi } from "./api.js";
 import type { DocAgent } from "./docagent.js";
-import { enregistrerOutils, type OptionsOutils } from "./tools.js";
+import { enregistrerOutils, erreurAvantOutil, type OptionsOutils } from "./tools.js";
 
 export const NOM_SERVEUR = "musee-des-reussites";
 export const VERSION = "0.1.0";
@@ -12,7 +13,12 @@ export const VERSION = "0.1.0";
  * `options.jeton` (MCP_TOKEN, transport HTTP seulement) le réserve aux porteurs du jeton.
  */
 export function creerServeur(api: MuseeApi, docagent?: DocAgent, options: OptionsOutils = {}): McpServer {
-  const server = new McpServer({ name: NOM_SERVEUR, version: VERSION });
+  // Plafond d'éléments des arguments (§6.5) : le plus gros appel valide en compte 5 (`choix`).
+  const server = new McpServer({ name: NOM_SERVEUR, version: VERSION }, { maxToolInputElements: 50 });
+  // Les erreurs que le SDK produit avant l'outil (schéma zod refusé, outil inconnu) sortent en texte
+  // brut : on les remet au format JSON des autres erreurs, avec la nature. Méthode privée du SDK
+  // (1.32), surchargée sur l'instance ; test/robustesse.test.ts vérifie que la surcharge agit.
+  (server as unknown as { createToolError: (message: string) => CallToolResult }).createToolError = erreurAvantOutil;
   enregistrerOutils(server, api, docagent, options);
   return server;
 }

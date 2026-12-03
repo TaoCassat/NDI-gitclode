@@ -53,7 +53,7 @@ export class DocAgent {
     try {
       url = new URL(options.baseUrl);
     } catch {
-      throw new Error(`DOCAGENT_URL invalide : « ${options.baseUrl} ».`);
+      throw new Error("DOCAGENT_URL invalide : URL complète attendue, ex. http://localhost:3001.");
     }
     if (url.protocol !== "http:" && url.protocol !== "https:")
       throw new Error("DOCAGENT_URL doit commencer par http:// ou https://.");

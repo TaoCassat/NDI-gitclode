@@ -6,12 +6,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { ApiError, type MuseeApi } from "./api.js";
+import { ApiError, type MuseeApi, type Query } from "./api.js";
 import { jetonValide } from "./auth.js";
 import { DELAI_DOCAGENT_PROGRESSION_MS, MODES_DOCAGENT, type DocAgent } from "./docagent.js";
 
 type Nature = "historique" | "anticipation";
 type Invention = { id: string; nature?: unknown; [cle: string]: unknown };
+/** Nature d'une réponse : `nature` pour un seul contenu, `natures` pour une liste (vide : aucun contenu du musée). */
+type NatureReponse = { nature: Nature } | { natures: Nature[] };
 
 export const AVERTISSEMENT_ANTICIPATION =
   "Contenu d'anticipation : fiction imaginée pour 2027-2046, pas des faits réels.";
@@ -46,6 +48,25 @@ function resume(inv: Invention) {
   return { id, annee, nature, titre, resume, salle_id, origine };
 }
 
+/** Réponse de l'API qui n'a pas la forme du contrat §5 (liste ou objet attendu). */
+function reponseInattendue(): ApiError {
+  return new ApiError(502, "Réponse inattendue de l'API du musée.");
+}
+
+/** Lit une liste de l'API (§5) ; toute autre forme est une erreur propre, pas un plantage. */
+async function lireListe<T>(api: MuseeApi, chemin: string, query?: Query): Promise<T[]> {
+  const donnees = await api.get<unknown>(chemin, query);
+  if (!Array.isArray(donnees)) throw reponseInattendue();
+  return donnees.filter((x): x is T => typeof x === "object" && x !== null);
+}
+
+/** Lit un objet de l'API (§5). */
+async function lireObjet<T extends Objet>(promesse: Promise<unknown>): Promise<T> {
+  const donnees = await promesse;
+  if (typeof donnees !== "object" || donnees === null || Array.isArray(donnees)) throw reponseInattendue();
+  return donnees as T;
+}
+
 /** Garantit `nature` sur chaque invention, même si l'API l'omettait. */
 function avecNature<T extends Invention>(inv: T): T & { nature: Nature } {
   const nature: Nature =
@@ -54,8 +75,8 @@ function avecNature<T extends Invention>(inv: T): T & { nature: Nature } {
 }
 
 /** `fut-*` = anticipation (2027-2046), le reste (`inv-*`) = historique. */
-function natureDepuisId(id: string): Nature {
-  return id.startsWith("fut-") ? "anticipation" : "historique";
+function natureDepuisId(id: unknown): Nature {
+  return String(id ?? "").startsWith("fut-") ? "anticipation" : "historique";
 }
 
 /** Natures présentes, sans doublon, dans un ordre stable (historique puis anticipation). */
@@ -81,19 +102,33 @@ function resultat(donnees: Record<string, unknown>): CallToolResult {
   };
 }
 
-function erreur(message: string, codeHttp?: number): CallToolResult {
-  const donnees = { erreur: message, ...(codeHttp !== undefined && { code_http: codeHttp }) };
+/** Une erreur ne renvoie aucun contenu du musée (`natures: []`), sauf le futur, toujours marqué anticipation. */
+const AUCUN_CONTENU: NatureReponse = { natures: [] };
+const FUTUR: NatureReponse = { nature: "anticipation" };
+
+function erreur(message: string, codeHttp?: number, nature: NatureReponse = AUCUN_CONTENU): CallToolResult {
+  const donnees = { erreur: message, ...(codeHttp !== undefined && { code_http: codeHttp }), ...nature };
   return { content: [{ type: "text", text: JSON.stringify(donnees) }], structuredContent: donnees, isError: true };
 }
 
-/** Exécute un appel d'API et convertit les erreurs en résultat d'outil propre. */
-async function appel(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
+/**
+ * Erreurs produites par le SDK avant l'outil (arguments refusés par le schéma, outil inconnu) :
+ * même format JSON que les autres erreurs, avec la nature. Installé par `creerServeur`.
+ */
+export function erreurAvantOutil(message: string): CallToolResult {
+  const outil = /for tool ([a-z_]+)/.exec(message)?.[1];
+  const nature = outil === "consulter_futur" || outil === "obtenir_fin_du_futur" ? FUTUR : AUCUN_CONTENU;
+  return erreur(message.replace(/^MCP error -?\d+: /, ""), undefined, nature);
+}
+
+/** Exécute un appel d'API et convertit les erreurs en résultat d'outil propre (sans pile ni URL interne). */
+async function appel(fn: () => Promise<CallToolResult>, nature: NatureReponse = AUCUN_CONTENU): Promise<CallToolResult> {
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof ApiError) return erreur(e.message, e.status || undefined);
+    if (e instanceof ApiError) return erreur(e.message, e.status || undefined, nature);
     console.error(e);
-    return erreur("Erreur inattendue du serveur MCP.");
+    return erreur("Erreur inattendue du serveur MCP.", undefined, nature);
   }
 }
 
@@ -227,7 +262,8 @@ export function enregistrerOutils(
       description: DESCRIPTIONS.rechercher_inventions,
       inputSchema: z
         .object({
-          q: z.string().trim().min(1).max(200).optional().describe("Mot-clé (titre, résumé, tags, acteurs…)."),
+          // Chaîne vide (ou blanche) = pas de mot-clé : l'API ne reçoit pas `q`.
+          q: z.string().trim().max(200).optional().describe("Mot-clé (titre, résumé, tags, acteurs…)."),
           salle_id: z
             .string()
             .regex(/^[a-z_]{1,30}$/)
@@ -250,10 +286,11 @@ export function enregistrerOutils(
     ({ limit, ...filtres }) =>
       appel(async () => {
         if (filtres.annee_min !== undefined && filtres.annee_max !== undefined && filtres.annee_min > filtres.annee_max)
-          return erreur("annee_min doit être inférieure ou égale à annee_max.");
-        const liste = (await api.get<Invention[]>("/inventions", filtres)).map(avecNature);
+          return erreur("annee_min doit être inférieure ou égale à annee_max.", 400);
+        const liste = (await lireListe<Invention>(api, "/inventions", filtres)).map(avecNature);
         const inventions = liste.slice(0, limit).map(resume);
         return resultat({
+          natures: naturesPresentes(inventions.map((i) => i.nature)),
           total: liste.length,
           affichees: inventions.length,
           ...(liste.length > inventions.length && {
@@ -279,7 +316,7 @@ export function enregistrerOutils(
     },
     ({ id }) =>
       appel(async () => {
-        const invention = avecNature(await api.get<Invention>(`/inventions/${encodeURIComponent(id)}`));
+        const invention = avecNature(await lireObjet<Invention>(api.get(`/inventions/${encodeURIComponent(id)}`)));
         return resultat({
           nature: invention.nature,
           ...(invention.nature === "anticipation" && { avertissement: AVERTISSEMENT_ANTICIPATION }),
@@ -308,9 +345,9 @@ export function enregistrerOutils(
     },
     ({ choix }) =>
       appel(async () => {
-        const reponse = await api.post<Record<string, unknown>>("/futur/fin", { choix });
+        const reponse = await lireObjet<Objet>(api.post("/futur/fin", { choix }));
         // Tolère une API qui renverrait la fin directement plutôt que `{ fin: … }`.
-        const fin = (reponse.fin ?? reponse) as Record<string, unknown>;
+        const fin = (typeof reponse.fin === "object" && reponse.fin !== null ? reponse.fin : reponse) as Objet;
         return resultat({
           nature: "anticipation",
           avertissement: AVERTISSEMENT_ANTICIPATION,
@@ -318,7 +355,7 @@ export function enregistrerOutils(
           ...(reponse.decompte !== undefined && { decompte: reponse.decompte }),
           fin: { ...fin, nature: "anticipation" },
         });
-      }),
+      }, FUTUR),
   );
 
   server.registerTool(
@@ -329,8 +366,8 @@ export function enregistrerOutils(
         // Les salles (§4.1) ne listent pas leurs inventions : on les déduit de `GET /api/inventions`
         // (historiques + tronc commun du futur), pour donner les natures réellement présentes.
         const [liste, inventions] = await Promise.all([
-          api.get<Objet[]>("/salles"),
-          api.get<Invention[]>("/inventions"),
+          lireListe<Objet>(api, "/salles"),
+          lireListe<Invention>(api, "/inventions"),
         ]);
         const parSalle = new Map<unknown, Invention[]>();
         for (const inv of inventions) parSalle.set(inv.salle_id, [...(parSalle.get(inv.salle_id) ?? []), inv]);
@@ -355,7 +392,7 @@ export function enregistrerOutils(
     () =>
       appel(async () => {
         // Nature déduite des ids listés (`inv-*` historique, `fut-*` anticipation), jamais codée en dur.
-        const expositions = (await api.get<Objet[]>("/expositions")).map((expo) => ({
+        const expositions = (await lireListe<Objet>(api, "/expositions")).map((expo) => ({
           ...expo,
           natures: naturesPresentes(
             (Array.isArray(expo.inventions) ? expo.inventions : []).map((id) => natureDepuisId(String(id))),
@@ -372,15 +409,19 @@ export function enregistrerOutils(
     { title: "Lister les parcours", description: DESCRIPTIONS.lister_parcours, inputSchema: SANS_ARGUMENT, annotations: LECTURE },
     () =>
       appel(async () => {
-        const parcours = (await api.get<Objet[]>("/parcours")).map((p) => ({
+        const parcours = (await lireListe<Objet>(api, "/parcours")).map((p) => ({
           ...p,
-          // L'API renvoie les inventions résolues, dans l'ordre de visite : on garde un résumé.
-          inventions: ((p.inventions as Invention[] | undefined) ?? []).map(resume),
+          // L'API renvoie les inventions résolues, dans l'ordre de visite : on garde un résumé
+          // (un id seul, si l'API ne les résolvait pas, reste utilisable).
+          inventions: (Array.isArray(p.inventions) ? p.inventions : []).map((i) =>
+            resume(typeof i === "object" && i !== null ? (i as Invention) : { id: String(i) }),
+          ),
         }));
-        const futur = parcours.some((p) => p.inventions.some((i) => i.nature === "anticipation"));
+        const natures = naturesPresentes(parcours.flatMap((p) => p.inventions.map((i) => i.nature)));
         return resultat({
           // `nature` est donnée sur chaque invention ; avertissement si l'une est d'anticipation.
-          ...(futur && { avertissement: AVERTISSEMENT_ANTICIPATION }),
+          natures,
+          ...(natures.includes("anticipation") && { avertissement: AVERTISSEMENT_ANTICIPATION }),
           total: parcours.length,
           parcours,
         });
@@ -401,14 +442,14 @@ export function enregistrerOutils(
     },
     ({ epoque_id }) =>
       appel(async () => {
-        const toutes = await api.get<Objet[]>("/futur/epoques");
+        const toutes = await lireListe<Objet>(api, "/futur/epoques");
         const epoques = (epoque_id ? toutes.filter((e) => e.id === epoque_id) : toutes).map((e) => ({
           ...e,
           nature: "anticipation",
         }));
-        if (epoque_id && epoques.length === 0) return erreur(`Époque introuvable : « ${epoque_id} ».`, 404);
+        if (epoque_id && epoques.length === 0) return erreur(`Époque introuvable : « ${epoque_id} ».`, 404, FUTUR);
         return resultat({ nature: "anticipation", avertissement: AVERTISSEMENT_ANTICIPATION, epoques });
-      }),
+      }, FUTUR),
   );
   if (docagent) {
     server.registerTool(
@@ -443,7 +484,7 @@ export function enregistrerOutils(
           // absent ou faux, et le jeton n'apparaît dans aucun log, erreur ni réponse.
           if (jeton && !jetonValide(extra.requestInfo?.headers.authorization, jeton)) return erreur(JETON_REQUIS, 401);
 
-          const invention = avecNature(await api.get<Invention>(`/inventions/${encodeURIComponent(id)}`));
+          const invention = avecNature(await lireObjet<Invention>(api.get(`/inventions/${encodeURIComponent(id)}`)));
           const progressToken = extra._meta?.progressToken;
           const debut = Date.now();
           let progression = 0;
