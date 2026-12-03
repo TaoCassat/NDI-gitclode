@@ -3,8 +3,8 @@
  *
  * Respecte exactement le contrat du §5 du cahier des charges : routes,
  * paramètres, erreurs `{ "erreur": "message" }` (400 / 404). Il sert
- * `dev/musee_data.json` en corrigeant les écarts connus des données
- * (CLAUDE.md §2), comme le fera l'API réelle :
+ * `data/musee_data.json` (racine du dépôt, source unique du §3.3) en corrigeant
+ * les écarts connus des données (CLAUDE.md §2), comme le fera l'API réelle :
  *  - `expo-permanente.inventions` est une phrase -> liste des ids historiques ;
  *  - le tronc commun n'a pas `acteurs` / `lieu` / `impact` -> champs optionnels, laissés absents ;
  *  - les crises et les fins n'ont pas de `nature` -> ajout de `"anticipation"`.
@@ -24,7 +24,9 @@ export interface MuseeData {
   futur: { tronc_commun: Json[]; epoques: Json[]; fins: Json[] } & Json;
 }
 
-const DATA_PATH = new URL("../musee_data.json", import.meta.url);
+// Source unique (§3.3) : le fichier de l'équipe à la racine du dépôt, résolu depuis ce fichier
+// (mcp-server/dev/mock-api/ -> ../../../data). Aucune copie dans mcp-server/.
+const DATA_PATH = new URL("../../../data/musee_data.json", import.meta.url);
 const NATURES = ["historique", "anticipation"] as const;
 const AXES = ["tech", "planete", "humain"] as const;
 const MAX_BODY = 10_000;
