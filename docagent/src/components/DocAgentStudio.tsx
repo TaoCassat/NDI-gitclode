@@ -360,7 +360,11 @@ export function DocAgentStudio() {
   const natureMeta = result ? NATURE_META[result.natureDetectee] : null;
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-white text-[#191919]">
+    <div
+      className={`flex w-full bg-white text-[#191919] ${
+        isEmbed ? "min-h-screen flex-col" : "min-h-screen lg:h-screen lg:overflow-hidden"
+      }`}
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -550,7 +554,7 @@ export function DocAgentStudio() {
       {/* =================================================================== */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar minimaliste façon Notion / Vercel */}
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-neutral-200/80 bg-white/90 px-3 backdrop-blur-sm sm:px-4">
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-neutral-200/80 bg-white/90 px-3 backdrop-blur-sm sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             {!isEmbed && (
               <button
@@ -642,15 +646,27 @@ export function DocAgentStudio() {
         </header>
 
         {/* Corps : Canvas Document (centre) + Inspecteur IA (droite) */}
-        <div className={`flex min-h-0 flex-1 ${isEmbed ? "flex-col overflow-y-auto" : "flex-col lg:flex-row"}`}>
+        <div
+          className={`flex flex-1 ${
+            isEmbed ? "flex-col" : "flex-col lg:min-h-0 lg:flex-row"
+          }`}
+        >
           {/* =============================================================== */}
           {/* CANVAS DOCUMENT NOTION-LIKE                                     */}
           {/* =============================================================== */}
           <main
             id="principal"
-            className="flex min-h-0 flex-1 flex-col bg-white"
+            className={`flex flex-col bg-white ${
+              isEmbed ? "shrink-0" : "shrink-0 lg:min-h-0 lg:flex-1"
+            }`}
           >
-            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-10 sm:py-8">
+            <div
+              className={
+                isEmbed
+                  ? "px-4 py-4"
+                  : "px-5 py-6 sm:px-10 sm:py-8 lg:flex-1 lg:overflow-y-auto"
+              }
+            >
               <div className="mx-auto max-w-2xl space-y-5">
                 {/* Couverture Notion (image libre WebP du musée + crédit CC obligatoire) */}
                 {coverImage && (
@@ -735,9 +751,9 @@ export function DocAgentStudio() {
                   id="doc-editor"
                   value={documentText}
                   onChange={(e) => setDocumentText(e.target.value)}
-                  rows={isEmbed ? 9 : 16}
+                  rows={isEmbed ? 7 : 16}
                   placeholder="Commencez à écrire, importez un fichier (.md, .txt, .json) ou choisissez une fiche du musée dans la barre latérale…"
-                  className="w-full resize-none border-0 bg-transparent p-0 text-[15px] leading-[1.75] text-[#191919] placeholder:text-neutral-300 focus:outline-none"
+                  className="w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.75] text-[#191919] placeholder:text-neutral-300 focus:outline-none"
                 />
               </div>
             </div>
@@ -819,7 +835,9 @@ export function DocAgentStudio() {
           <aside
             aria-label="Inspecteur multi-agents DocAgent"
             className={`flex flex-col border-t border-neutral-200/80 bg-[#fafafa] ${
-              isEmbed ? "" : "lg:w-[440px] lg:shrink-0 lg:border-l lg:border-t-0 xl:w-[490px]"
+              isEmbed
+                ? "shrink-0"
+                : "shrink-0 lg:w-[440px] lg:border-l lg:border-t-0 xl:w-[490px]"
             }`}
           >
             {/* En-tête inspecteur : 4 agents + onglets segmentés */}
@@ -864,9 +882,16 @@ export function DocAgentStudio() {
             </div>
 
             {/* Contenu scrollable de l'inspecteur */}
-            <div className="flex-1 overflow-y-auto p-4" aria-live="polite">
+            <div
+              className={isEmbed ? "p-4" : "p-4 lg:flex-1 lg:overflow-y-auto"}
+              aria-live="polite"
+            >
               {isRunning ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
+                <div
+                  className={`flex flex-col items-center justify-center gap-3 text-center ${
+                    isEmbed ? "py-10" : "py-20"
+                  }`}
+                >
                   <Loader2 className="h-6 w-6 animate-spin text-neutral-700" aria-hidden="true" />
                   <p className="text-xs font-medium text-neutral-900">
                     Orchestration des 4 agents en cours…
@@ -876,7 +901,11 @@ export function DocAgentStudio() {
                   </p>
                 </div>
               ) : !result ? (
-                <div className="flex flex-col items-center justify-center gap-2.5 py-20 text-center">
+                <div
+                  className={`flex flex-col items-center justify-center gap-2.5 text-center ${
+                    isEmbed ? "py-10" : "py-20"
+                  }`}
+                >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-2xs">
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </div>
