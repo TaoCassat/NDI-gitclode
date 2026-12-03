@@ -1,4 +1,4 @@
-import { callGroqJson, getGroqModel } from "./groq";
+import { callLlmJson, getLlmModel } from "./llm";
 import { consulterInvention, rechercherInventions } from "./musee-api";
 import type {
   AgentTrace,
@@ -103,7 +103,7 @@ async function collecterContexteMusee(
 export async function runDocAgentPipeline(input: DocAgentRunInput): Promise<DocAgentRunResult> {
   const globalStart = Date.now();
   const traces: AgentTrace[] = [];
-  const modele = getGroqModel();
+  const modele = getLlmModel();
 
   const documentOriginal = input.document.trim();
   const mode = input.mode ?? "complet";
@@ -125,7 +125,7 @@ export async function runDocAgentPipeline(input: DocAgentRunInput): Promise<DocA
   // =========================================================================
   // AGENT 1 : ANALYSEUR (Structure, sens, entités, mots-clés pour le musée)
   // =========================================================================
-  const { data: analyse, dureeMs: t1 } = await callGroqJson<AnalyseurOutput>({
+  const { data: analyse, dureeMs: t1 } = await callLlmJson<AnalyseurOutput>({
     temperature: 0.1,
     maxTokens: 1200,
     messages: [
@@ -199,7 +199,7 @@ Renvoie UNIQUEMENT un objet JSON valide avec cette structure exacte :
         )
       : "Aucune fiche correspondante trouvée via l'API du musée.";
 
-  const { data: verif } = await callGroqJson<VerificateurOutput>({
+  const { data: verif } = await callLlmJson<VerificateurOutput>({
     temperature: 0.1,
     maxTokens: 1800,
     messages: [
@@ -263,7 +263,7 @@ Renvoie UNIQUEMENT un objet JSON valide :
   const anomaliesJson = JSON.stringify(anomalies, null, 2);
 
   const [redacRes, synthRes] = await Promise.all([
-    callGroqJson<RedacteurOutput>({
+    callLlmJson<RedacteurOutput>({
       temperature: 0.25,
       maxTokens: 2800,
       messages: [
@@ -311,7 +311,7 @@ ${contexteMuseeJson}
         },
       ],
     }),
-    callGroqJson<SynthetiseurOutput>({
+    callLlmJson<SynthetiseurOutput>({
       temperature: 0.15,
       maxTokens: 2000,
       messages: [

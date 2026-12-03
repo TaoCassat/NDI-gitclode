@@ -1,26 +1,26 @@
-const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+const MISTRAL_ENDPOINT = "https://api.mistral.ai/v1/chat/completions";
 
-export interface GroqMessage {
+export interface LlmMessage {
   role: "system" | "user" | "assistant";
   content: string;
 }
 
-export interface GroqJsonOptions {
-  messages: GroqMessage[];
+export interface LlmJsonOptions {
+  messages: LlmMessage[];
   temperature?: number;
   maxTokens?: number;
   model?: string;
 }
 
-export function getGroqModel(): string {
-  return process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
+export function getLlmModel(): string {
+  return process.env.MISTRAL_MODEL?.trim() || "mistral-medium-latest";
 }
 
-function getGroqApiKey(): string {
-  const key = process.env.GROQ_API_KEY?.trim();
+function getMistralApiKey(): string {
+  const key = process.env.MISTRAL_API_KEY?.trim();
   if (!key) {
     throw new Error(
-      "Clé GROQ_API_KEY absente. Ajoutez-la dans docagent/.env.local avant de lancer DocAgent.",
+      "Clé MISTRAL_API_KEY absente. Ajoutez-la dans docagent/.env.local avant de lancer DocAgent.",
     );
   }
   return key;
@@ -44,16 +44,16 @@ function parseJsonSafe<T>(raw: string): T {
     if (start !== -1 && end > start) {
       return JSON.parse(cleaned.slice(start, end + 1)) as T;
     }
-    throw new Error("Le modèle Groq n'a pas renvoyé un JSON exploitable.");
+    throw new Error("Le modèle Mistral n'a pas renvoyé un JSON exploitable.");
   }
 }
 
-export async function callGroqJson<T>(options: GroqJsonOptions): Promise<{ data: T; dureeMs: number }> {
+export async function callLlmJson<T>(options: LlmJsonOptions): Promise<{ data: T; dureeMs: number }> {
   const start = Date.now();
-  const apiKey = getGroqApiKey();
-  const model = options.model ?? getGroqModel();
+  const apiKey = getMistralApiKey();
+  const model = options.model ?? getLlmModel();
 
-  const res = await fetch(GROQ_ENDPOINT, {
+  const res = await fetch(MISTRAL_ENDPOINT, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -71,7 +71,7 @@ export async function callGroqJson<T>(options: GroqJsonOptions): Promise<{ data:
 
   if (!res.ok) {
     const errorText = await res.text().catch(() => "");
-    throw new Error(`Erreur Groq HTTP ${res.status}: ${errorText.slice(0, 300)}`);
+    throw new Error(`Erreur Mistral HTTP ${res.status}: ${errorText.slice(0, 300)}`);
   }
 
   const json = (await res.json()) as {
@@ -79,7 +79,7 @@ export async function callGroqJson<T>(options: GroqJsonOptions): Promise<{ data:
   };
   const content = json.choices?.[0]?.message?.content;
   if (!content) {
-    throw new Error("Réponse vide renvoyée par Groq.");
+    throw new Error("Réponse vide renvoyée par Mistral.");
   }
 
   const data = parseJsonSafe<T>(content);
