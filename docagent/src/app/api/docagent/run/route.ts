@@ -2,6 +2,59 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runDocAgentPipeline } from "@/lib/agents";
 
+// Durée max Vercel (les 4 agents Mistral prennent 8–20s)
+export const maxDuration = 60;
+
+// Rate-limit simple en mémoire par IP (protège le quota Mistral en ligne)
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 15;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(req: Request): { ok: boolean; retryAfterSec?: number } {
+  const forwarded = req.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  const now = Date.now();
+  const bucket = rateBuckets.get(ip);
+
+  if (!bucket || now > bucket.resetAt) {
+    rateBuckets.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return { ok: true };
+  }
+
+  if (bucket.count >= MAX_REQUESTS_PER_WINDOW) {
+    return { ok: false, retryAfterSec: Math.ceil((bucket.resetAt - now) / 1000) };
+  }
+
+  bucket.count += 1;
+  return { ok: true };
+}
+
+/**
+ * Authentification optionnelle via DOCAGENT_API_TOKEN :
+ * - Si non définie : libre (local / démo).
+ * - Si définie : autorise les appels Bearer <token> (ex. MCP) ET les requêtes même origine (UI web).
+ */
+function checkAuth(req: Request): boolean {
+  const expected = process.env.DOCAGENT_API_TOKEN?.trim();
+  if (!expected) return true;
+
+  const auth = req.headers.get("authorization");
+  if (auth === `Bearer ${expected}`) return true;
+
+  // Autorise l'interface web hébergée sur la même origine
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("host");
+  if (origin && host) {
+    try {
+      if (new URL(origin).host === host) return true;
+    } catch {
+      // ignore invalid origin
+    }
+  }
+
+  return false;
+}
+
 const runSchema = z.object({
   document: z
     .string()
@@ -29,6 +82,26 @@ const runSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!checkAuth(req)) {
+    return NextResponse.json(
+      { erreur: "Non autorisé : jeton Bearer DOCAGENT_API_TOKEN requis." },
+      { status: 401 },
+    );
+  }
+
+  const limit = checkRateLimit(req);
+  if (!limit.ok) {
+    return NextResponse.json(
+      {
+        erreur: `Trop de requêtes. Réessayez dans ${limit.retryAfterSec ?? 30} secondes.`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSec ?? 30) },
+      },
+    );
+  }
+
   try {
     const body = await req.json().catch(() => null);
     const parsed = runSchema.safeParse(body);

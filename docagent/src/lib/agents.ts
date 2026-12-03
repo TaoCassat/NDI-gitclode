@@ -199,6 +199,10 @@ Renvoie UNIQUEMENT un objet JSON valide avec cette structure exacte :
         )
       : "Aucune fiche correspondante trouvée via l'API du musée.";
 
+  const regleChampsOptionnels = input.inventionId
+    ? `\nIMPORTANT : Cette analyse porte sur une fiche officielle du musée (${input.inventionId}). Les champs "sources", "acteurs", "impact" et "lieu" sont OPTIONNELS dans le modèle de données (les fiches d'anticipation fut-* n'en ont jamais). NE SIGNALE PAS leur absence comme une anomalie. Concentre-toi uniquement sur les vraies contradictions factuelles, la qualité rédactionnelle, la clarté et la distinction réel/anticipation.`
+    : "";
+
   const { data: verif } = await callLlmJson<VerificateurOutput>({
     temperature: 0.1,
     maxTokens: 1800,
@@ -208,10 +212,10 @@ Renvoie UNIQUEMENT un objet JSON valide avec cette structure exacte :
         content: `Tu es l'Agent Chercheur & Vérificateur de DocAgent.
 Ton rôle : croiser le document avec les données officielles de l'API du Musée des réussites de l'Humanité, et détecter :
 - "contradiction" : erreurs factuelles (dates, noms, faits) par rapport au musée ou contradictions internes.
-- "manquant" : informations essentielles absentes (année, acteurs, impact, contexte, public, etc.).
+- "manquant" : informations essentielles absentes du texte (sauf champs optionnels sur une fiche musée existante).
 - "reel_vs_fiction" : mélange entre faits historiques (2006-2026) et anticipation/fiction (2027-2046) sans mention explicite.
-- "source" : affirmation historique sans source vérifiée.
-- "qualite" : fautes d'orthographe, phrases trop complexes ou ambiguës.
+- "source" : affirmation historique douteuse sans source (uniquement sur un brouillon libre, pas sur une fiche officielle avec inventionId).
+- "qualite" : fautes d'orthographe, phrases trop complexes ou ambiguës.${regleChampsOptionnels}
 ${REGLE_MUSEE}
 Renvoie UNIQUEMENT un objet JSON valide :
 {
