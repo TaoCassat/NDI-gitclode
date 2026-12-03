@@ -1,6 +1,6 @@
 # DocAgent · Atelier Éditorial du Musée (Nuit de l'Info 2026)
 
-Système **multi-agents** en Next.js (App Router + TypeScript + Tailwind + Groq) conçu pour analyser, vérifier, améliorer, structurer et exporter les contenus documentaires du **Musée des réussites de l'Humanité**.
+Système **multi-agents** en Next.js (App Router + TypeScript + Tailwind + Mistral) conçu pour analyser, vérifier, améliorer, structurer et exporter les contenus documentaires du **Musée des réussites de l'Humanité**.
 
 ## Architecture multi-agents (4 agents spécialisés)
 
@@ -19,7 +19,7 @@ npm run dev          # http://localhost:3000
 
 # 2. Lancer DocAgent
 cd ../docagent
-cp .env.example .env.local   # puis renseigner GROQ_API_KEY
+cp .env.example .env.local   # puis renseigner MISTRAL_API_KEY
 npm install
 npm run dev          # http://localhost:3001
 ```
