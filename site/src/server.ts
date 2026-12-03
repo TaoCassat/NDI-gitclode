@@ -11,10 +11,9 @@ import { fileURLToPath } from "node:url";
 import { creerApi, HttpError, MAX_BODY, type MuseeData } from "./api.js";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
-// Banque d'images : `../../images/` par défaut, ou le dossier donné par la variable d'environnement IMAGES_DIR.
-const IMAGES_DIR = process.env.IMAGES_DIR
-  ? resolve(process.env.IMAGES_DIR) + sep
-  : fileURLToPath(new URL("../../images/", import.meta.url));
+// Banque d'images : `site/public/images/` par défaut (servie en statique, donc déployée avec le site sur Vercel),
+// ou le dossier donné par la variable d'environnement IMAGES_DIR.
+const IMAGES_DIR = process.env.IMAGES_DIR ? resolve(process.env.IMAGES_DIR) + sep : join(PUBLIC_DIR, "images") + sep;
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
