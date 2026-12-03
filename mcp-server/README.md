@@ -20,6 +20,8 @@ Tous les outils sont en lecture seule (`obtenir_fin_du_futur` fait un calcul san
 | `obtenir_fin_du_futur` | Calcule la fin de 2046 pour 4 cartes, une par époque, dans l'ordre (fiction) | « … Quelle fin obtiens-tu ? » |
 | `relire_fiche` | Fait relire une fiche par DocAgent (`mode` : `verification` par défaut, `correction`, `simplification`, `synthese`, `complet` ; `instruction` libre, 500 car. max) : texte proposé, propositions, anomalies, synthèse. Proposé seulement si `DOCAGENT_URL` est définie | « Fais vérifier par DocAgent la fiche de CRISPR, puis simplifie-la pour un enfant de 10 ans. » |
 
+**Réponse de `relire_fiche`** (JSON, filtré et borné, sans les traces des agents) : `nature`, `avertissement` (contenu produit par une IA, rien modifié), `avertissement_anticipation` (seulement pour une fiche `fut-*`), `fiche` (`id`, `titre`, `annee`, `nature`), `mode`, et `docagent` : `natureDetectee`, `avertissementAnticipation` (renvoyé par DocAgent pour l'anticipation), `texte_propose`, `propositions` et `anomalies` (20 max chacune, `propositions_total` / `anomalies_total` au-delà), `synthese` (un objet, pas un texte : `{ titre, nature, avertissementAnticipation?, resumeExecutif, pointsCles, entites: { dates, acteurs, lieux, motsCles }, sections: [{ titre, contenu }], scoreQualite, recommandations }`) et `modele`. La fiche est envoyée en Markdown sans aucun texte de remplissage : un champ vide (sources, acteurs, lieu…) est simplement omis.
+
 Scénario de démo : posez les questions des lignes 1, 2, puis la question complète des lignes 6-7 (« Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? ») : l'IA enchaîne `consulter_futur` puis `obtenir_fin_du_futur`.
 
 ## 3. Lancer en local
