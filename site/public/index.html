@@ -4,37 +4,98 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Accueil · Musée des réussites de l'Humanité</title>
-  <meta name="description" content="Le musée des réussites de l'Humanité : inventions, découvertes et innovations de 2006 à 2046.">
+  <meta name="description" content="Le musée des réussites de l'Humanité : vingt ans de technologies, de 2006 à 2026, trois inventions par année.">
+  <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
-  <script type="module" src="/js/pages.js"></script>
+  <link rel="stylesheet" href="/css/accueil.css">
+  <script>
+    // Décidé avant le premier affichage : l'intro ne se joue qu'une fois par session,
+    // jamais en « mouvement réduit », jamais sans JavaScript (la classe .js est alors absente).
+    (function () {
+      var d = document.documentElement, vue = false;
+      d.classList.add("js");
+      try { vue = sessionStorage.getItem("musee-intro-vue") === "1"; } catch (e) { vue = true; }
+      if (!vue && !matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("avec-intro");
+    })();
+  </script>
+  <script type="module" src="/js/accueil.js"></script>
 </head>
-<body data-page="accueil">
-  <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete">
-    <div class="conteneur">
-      <a class="logo" href="/">Musée des réussites de l'Humanité</a>
-      <nav class="nav" aria-label="Navigation principale">
-        <ul>
-          <li><a href="/" aria-current="page">Frise 2006-2026</a></li>
-          <li><a href="/salles.html">Salles</a></li>
-          <li><a href="/parcours.html">Visites guidées</a></li>
-          <li><a href="/expositions.html">Expositions</a></li>
-          <li><a href="/futur.html">Le futur (2027-2046)</a></li>
-        </ul>
-      </nav>
+<body data-page="accueil" class="accueil">
+  <!-- Intro (4 s) : compteur d'années façon The Immortals, diaporama derrière, titre qui s'écrit, logo NDI au-dessus. Décorative. -->
+  <div class="intro" id="intro">
+    <div class="intro__scene" aria-hidden="true">
+      <div class="intro__diapo"></div>
+      <div class="intro__logo"><span><img src="/img/logo-ndi.svg" alt="" width="320" height="64"></span></div>
+      <div class="l-counter gauche"><div class="l-move"><span>20</span></div></div>
+      <div class="l-txt"><span>L'histoire commence</span></div>
+      <div class="l-counter droite"><div class="l-move"><span>06</span></div></div>
+      <div class="l-txt-fin"><span class="intro__titre"></span></div>
     </div>
-  </header>
-  <main class="conteneur" id="principal" tabindex="-1">
-    <p class="surtitre">2006 – 2026</p>
-    <h1>Vingt ans de réussites humaines</h1>
-    <p class="chapeau">Trois inventions par an, des laboratoires aux garages, du Concours Lépine aux hasards heureux.</p>
-    <div id="contenu" aria-live="polite"><p class="message" role="status">Chargement…</p></div>
-  </main>
-  <footer class="pied">
-    <div class="conteneur">
-      <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
-      <p>Crédits des images : voir chaque fiche.</p>
-    </div>
-  </footer>
+    <button type="button" class="intro__passer">Passer l'intro</button>
+  </div>
+
+  <div class="page" id="page">
+    <a class="lien-evitement" href="#principal">Aller au contenu</a>
+    <header class="entete">
+      <div class="conteneur">
+        <a class="logo" href="/">Musée des réussites de l'Humanité</a>
+        <nav class="nav" aria-label="Navigation principale">
+          <ul>
+            <li><a href="/" aria-current="page">Frise 2006-2026</a></li>
+            <li><a href="/salles.html">Salles</a></li>
+            <li><a href="/parcours.html">Visites guidées</a></li>
+            <li><a href="/expositions.html">Expositions</a></li>
+            <li><a href="/futur.html">Le futur (2027-2046)</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="principal" tabindex="-1">
+      <!-- Section 1 : écran d'accueil transposé de « 20 years of Kategora » (header). -->
+      <section class="hero" aria-labelledby="titre-accueil">
+        <div class="hero__oval" aria-hidden="true"></div>
+        <p class="hero__logo"><img src="/img/logo-ndi.svg" alt="Nuit de l'Info 2026" width="200" height="40"></p>
+        <h1 class="hero__titre" id="titre-accueil">
+          <span class="ligne ligne-1"><span><strong>20</strong> ans</span></span>
+          <span class="ligne ligne-2"><span>de <strong>technologies.</strong></span></span>
+        </h1>
+        <div class="hero__bas">
+          <div class="hero__action">
+            <a class="bouton" href="#frise"><span class="bouton__fond" aria-hidden="true"></span><span class="bouton__label">Entrer</span></a>
+          </div>
+          <div class="hero__note">
+            <p>Soixante-trois réussites humaines, <strong>de 2006 à 2026</strong>.</p>
+            <p>Trois par année, des laboratoires aux garages.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bloc éditorial rouge transposé de la section « History » de Kategora. -->
+      <section class="histoire" id="frise" aria-labelledby="titre-frise" tabindex="-1">
+        <h2 class="histoire__label" id="titre-frise">La frise 2006 – 2026</h2>
+        <p class="histoire__texte">Vingt et une années d'inventions, de découvertes et d'innovations : <strong>des réussites bien réelles</strong>, racontées année après année.</p>
+      </section>
+
+      <div class="frise" id="frise-annees">
+        <noscript>
+          <p class="message">La frise animée a besoin de JavaScript. Vous pouvez parcourir les inventions par <a href="/salles.html">salles</a> ou suivre une <a href="/parcours.html">visite guidée</a>.</p>
+        </noscript>
+      </div>
+
+      <section class="credits" id="credits" aria-labelledby="titre-credits" hidden>
+        <h2 id="titre-credits">Crédits des images</h2>
+        <ul class="credits__liste" id="liste-credits"></ul>
+      </section>
+    </main>
+
+    <footer class="pied">
+      <div class="conteneur">
+        <p><img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36"></p>
+        <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
+        <p>Polices : Bricolage Grotesque (SIL Open Font License 1.1).</p>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>
