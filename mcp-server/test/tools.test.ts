@@ -1,4 +1,4 @@
-/** Les 3 outils obligatoires, appelés par un vrai client MCP, contre le mock d'API. */
+/** Les 7 outils de lecture, appelés par un vrai client MCP, contre le mock d'API. */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
@@ -30,11 +30,13 @@ async function appeler(name: string, args: Record<string, unknown> = {}) {
 }
 
 describe("outils MCP", () => {
-  it("liste les 3 outils avec les descriptions du §6.4 mot pour mot", async () => {
+  it("liste les 7 outils avec les descriptions du §6.4 mot pour mot", async () => {
     const { tools } = await client.listTools();
     for (const [nom, description] of Object.entries(DESCRIPTIONS)) {
       assert.equal(tools.find((t) => t.name === nom)?.description, description);
     }
+    assert.equal(tools.length, 7);
+    assert.ok(tools.every((t) => t.annotations?.readOnlyHint === true));
     assert.match(DESCRIPTIONS.consulter_invention, /^Renvoie la fiche complète d'une invention à partir de son id \(ex\. inv-2012-01\)\./);
   });
 
@@ -106,6 +108,52 @@ describe("outils MCP", () => {
     const inconnue = await appeler("obtenir_fin_du_futur", { choix: ["c1-licorne", "c2-tech", "c3-tech", "c4-tech"] });
     assert.equal(inconnue.isError, true);
     assert.equal(inconnue.data.code_http, 400);
+  });
+
+  it("lister_salles : les 6 salles", async () => {
+    const { isError, data } = await appeler("lister_salles");
+    assert.equal(isError, false);
+    assert.equal(data.total, 6);
+    assert.ok(data.salles.some((s: any) => s.id === "numerique"));
+  });
+
+  it("lister_expositions : permanente et éphémères avec dates", async () => {
+    const { data } = await appeler("lister_expositions");
+    assert.equal(data.total, 3);
+    const lepine = data.expositions.find((e: any) => e.id === "expo-lepine");
+    assert.equal(lepine.type, "ephemere");
+    assert.match(lepine.debut, /^\d{4}-\d{2}-\d{2}$/);
+    const perm = data.expositions.find((e: any) => e.type === "permanente");
+    assert.ok(Array.isArray(perm.inventions) && perm.inventions.length > 0);
+  });
+
+  it("lister_parcours : inventions résumées, dans l'ordre, avec nature", async () => {
+    const { data } = await appeler("lister_parcours");
+    assert.equal(data.total, 3);
+    const p = data.parcours[0];
+    assert.ok(p.inventions.length > 0);
+    assert.ok(p.inventions.every((i: any) => i.id && i.titre && i.nature === "historique"));
+    assert.equal(p.inventions[0].auteurs, undefined);
+  });
+
+  it("consulter_futur : 4 époques, anticipation signalée", async () => {
+    const { isError, data } = await appeler("consulter_futur");
+    assert.equal(isError, false);
+    assert.equal(data.nature, "anticipation");
+    assert.match(data.avertissement, /anticipation/i);
+    assert.deepEqual(data.epoques.map((e: any) => e.id), ["epoque-1", "epoque-2", "epoque-3", "epoque-4"]);
+    const e1 = data.epoques[0];
+    assert.ok(e1.crise && e1.question);
+    assert.equal(e1.cartes.length, 3);
+    assert.ok(e1.cartes.every((c: any) => c.nature === "anticipation"));
+  });
+
+  it("consulter_futur : filtre epoque_id et rejet des ids invalides", async () => {
+    const { data } = await appeler("consulter_futur", { epoque_id: "epoque-3" });
+    assert.deepEqual(data.epoques.map((e: any) => e.id), ["epoque-3"]);
+    assert.equal(data.nature, "anticipation");
+    for (const epoque_id of ["epoque-5", "1", "../salles"])
+      assert.equal((await appeler("consulter_futur", { epoque_id })).isError, true, epoque_id);
   });
 
   it("API injoignable : erreur propre", async () => {
