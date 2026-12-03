@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { MuseeApi } from "./api.js";
 import type { DocAgent } from "./docagent.js";
 import { enregistrerOutils, erreurAvantOutil, type OptionsOutils } from "./tools.js";
+import { enregistrerPrompts } from "./prompts.js";
 
 export const NOM_SERVEUR = "musee-des-reussites";
 export const VERSION = "0.1.0";
@@ -20,6 +21,8 @@ export function creerServeur(api: MuseeApi, docagent?: DocAgent, options: Option
   // (1.32), surchargée sur l'instance ; test/robustesse.test.ts vérifie que la surcharge agit.
   (server as unknown as { createToolError: (message: string) => CallToolResult }).createToolError = erreurAvantOutil;
   enregistrerOutils(server, api, docagent, options);
+  // Prompts de démo (§6.1) : mêmes outils, aucun texte libre de l'utilisateur inséré.
+  enregistrerPrompts(server);
   return server;
 }
 

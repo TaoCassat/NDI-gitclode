@@ -147,3 +147,8 @@ export function creerServeurHttp(api: MuseeApi, options: Omit<OptionsHandler, "t
     void handler(req, res);
   });
 }
+
+/** Hôte d'écoute du serveur HTTP local : HOST, sinon 127.0.0.1 (jamais toutes les interfaces par défaut). */
+export function hoteDepuisEnv(env: NodeJS.ProcessEnv = process.env): string {
+  return env.HOST?.trim() || "127.0.0.1";
+}
