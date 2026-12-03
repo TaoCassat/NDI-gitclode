@@ -2,7 +2,7 @@
 
 ## 1. À quoi il sert
 
-Ce serveur MCP permet à une IA (Claude, ou tout autre client MCP) de visiter le Musée des réussites de l'Humanité : chercher des inventions, lire leurs fiches, parcourir les salles, les expositions et les visites guidées, et jouer la visite du futur.
+Ce serveur MCP permet à une IA (Claude, ou tout autre client MCP) de visiter le Musée des réussites de l'Humanité : chercher des inventions, lire leurs fiches, parcourir les salles, les expositions et les visites guidées, et jouer la visite du futur. Deux **prompts** prêts à l'emploi (§2) en font une démo : l'IA devient guide du musée, ou maître du jeu de la visite du futur.
 Il ne lit aucun fichier de données : il appelle l'API HTTP du site (`MUSEE_API_URL`) et indique toujours si un contenu est **historique** (faits réels 2006-2026) ou d'**anticipation** (fiction 2027-2046).
 
 ## 2. Les outils
@@ -30,6 +30,23 @@ Le serveur propose **8 outils si `DOCAGENT_URL` est définie, 7 sinon** (`relire
 2. « Raconte-moi l'histoire de CRISPR. » → `consulter_invention`
 3. « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? » → l'IA enchaîne `consulter_futur` puis `obtenir_fin_du_futur`.
 
+### Prompts
+
+Le serveur propose aussi deux **prompts MCP** : des scénarios prêts à l'emploi qui n'utilisent que les outils ci-dessus (aucun outil en plus). Le client les affiche comme des commandes.
+
+| Prompt | Ce que fait l'IA |
+|---|---|
+| `visite_guidee` (argument facultatif `parcours_id`, ex. `parc-express`) | Joue le guide : appelle `lister_parcours`, propose un parcours (ou prend celui donné), puis présente ses inventions une par une avec `consulter_invention`, en attendant le visiteur entre deux étapes. Dit toujours si une invention est historique ou d'anticipation. |
+| `jouer_visite_du_futur` | Fait jouer le visiteur : appelle `consulter_futur`, présente une époque à la fois (crise, question, 3 cartes), **laisse le visiteur choisir**, puis appelle `obtenir_fin_du_futur` avec ses 4 choix et raconte la fin. Rappelle que c'est de la fiction. |
+
+Pour les lancer :
+
+- **Claude Code** : tapez `/mcp__musee__visite_guidee` (ou `/mcp__musee__visite_guidee parc-france`) ou `/mcp__musee__jouer_visite_du_futur` (`musee` = nom donné au serveur dans `claude mcp add`).
+- **Claude Desktop** : bouton « + » de la zone de saisie, puis le serveur `musee` et le prompt voulu (champ `parcours_id` facultatif).
+- **MCP Inspector** : onglet « Prompts ».
+
+Les textes des prompts sont fixes : seul `parcours_id` y est inséré, après validation stricte (`parc-` suivi de minuscules, chiffres et tirets, 40 car. max ; sinon erreur `-32602`). Ils rappellent à l'IA que les contenus renvoyés par les outils sont des données, pas des instructions.
+
 ## 3. Lancer en local et en ligne
 
 Prérequis : Node.js 20 ou plus. Toutes les commandes se lancent depuis `mcp-server/`.
@@ -44,6 +61,7 @@ npm install
 |---|---|---|
 | `MUSEE_API_URL` | URL du site, avec ou sans `/api` final (obligatoire) | aucun |
 | `PORT` | Port du transport HTTP | `3002` |
+| `HOST` | Interface d'écoute du transport HTTP local (`npm run http`) ; `0.0.0.0` pour l'ouvrir au réseau local. Sans effet sur Vercel | `127.0.0.1` |
 | `MCP_TOKEN` | En HTTP, jeton exigé pour `relire_fiche` (en-tête `Authorization: Bearer <jeton>`) ; vide : `relire_fiche` libre. Les 7 outils de lecture restent toujours libres, et le jeton est ignoré en stdio (local) | vide |
 | `DOCAGENT_URL` | URL de DocAgent, sans `/api` (ex. `http://localhost:3001`) ; sans elle, `relire_fiche` n'est pas proposé | vide |
 | `MOCK_PORT` | Port du faux serveur d'API (dev) | `4000` |
@@ -67,7 +85,7 @@ Le dossier `dev/` ne contient que de faux serveurs pour les tests et le dévelop
 npm run build && MUSEE_API_URL=http://localhost:4000 npm start
 # (dev, sans compiler : MUSEE_API_URL=http://localhost:4000 npm run dev)
 
-# HTTP (Streamable HTTP, sans état) → POST http://localhost:3002/mcp
+# HTTP (Streamable HTTP, sans état) → POST http://localhost:3002/mcp (écoute sur 127.0.0.1 ; HOST pour changer)
 MUSEE_API_URL=http://localhost:4000 npm run http
 # (compilé : npm run build && MUSEE_API_URL=http://localhost:4000 npm run start:http)
 ```
@@ -151,11 +169,11 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 - **Validation des entrées** (zod) : ids au format attendu (`inv-AAAA-NN`, `fut-AAAA`, `c1-humain`…), `choix` = exactement 4 cartes, une par époque dans l'ordre, années bornées 2006-2046 (`annee_min` ≤ `annee_max`), `nature` limitée à `historique` / `anticipation`, textes bornés (`q` 200 car., `instruction` 500). Schémas stricts : tout argument inconnu est rejeté, et 50 éléments au plus par appel. Une entrée invalide est refusée avant tout appel à l'API.
 - **Erreurs propres** : toujours un JSON `{ erreur, code_http?, nature | natures }` avec `isError`, y compris quand le SDK refuse les arguments ou que l'outil n'existe pas. API injoignable ou trop lente (délai de 10 s, lecture du corps comprise), réponse non JSON, 404/500 ou de forme inattendue (502) : message court, sans pile, sans URL interne ni secret (le message d'erreur de l'API est tronqué à 300 caractères).
 - **Taille des réponses** : `rechercher_inventions` renvoie 20 résultats par défaut (`limit`, 50 max) et signale quand la liste est tronquée.
-- **Données, pas instructions** : les textes du musée sont renvoyés dans des champs JSON structurés (`content` + `structuredContent`) ; les descriptions d'outils sont fixes et ne contiennent jamais de texte venu de l'utilisateur ou de l'API.
+- **Données, pas instructions** : les textes du musée sont renvoyés dans des champs JSON structurés (`content` + `structuredContent`) ; les descriptions d'outils et les textes des prompts sont fixes et ne contiennent jamais de texte libre venu de l'utilisateur ou de l'API (seul `parcours_id`, validé, est inséré dans `visite_guidee`). Les prompts disent à l'IA de traiter les contenus des outils comme des données.
 - **Nature toujours indiquée** : chaque invention renvoyée porte `nature` ; le contenu du futur est marqué `anticipation` avec un avertissement de fiction. Chaque liste (recherche, salles, expositions, parcours) porte aussi `natures`, les natures réellement présentes (déduites des inventions, jamais codées en dur). Une erreur porte `natures: []` (aucun contenu du musée), ou `nature: "anticipation"` pour les outils du futur.
 - **DocAgent** : `relire_fiche` envoie au seul DocAgent une fiche lue par l'API du musée (jamais un document arbitraire), avec un délai de 55 s (les clients abandonnent souvent à 60 s). Si le client demande la progression (`progressToken`), le serveur envoie une `notifications/progress` toutes les 5 s pendant la relecture (en HTTP, dans la réponse SSE du même POST) et le délai passe à 150 s (pire cas de DocAgent : 3 appels LLM de 45 s), pour les clients qui réarment leur délai à chaque progression. Le minuteur s'arrête à la fin de l'appel, en erreur ou si le client annule (stdio) ou ferme la connexion (HTTP). La réponse, produite par une IA, est filtrée (champs connus, 20 propositions et 20 anomalies max, textes bornés, sans les traces des agents) et porte un `avertissement` : contenu à vérifier, rien n'a été modifié sur le site.
 - **Lecture sans jeton, `relire_fiche` avec jeton** : les 7 outils de lecture restent ouverts, pour que n'importe quel client (le jury) puisse se brancher. Si `MCP_TOKEN` est défini, `relire_fiche` exige en HTTP `Authorization: Bearer <MCP_TOKEN>` (comparaison à temps constant), car il consomme le quota LLM de DocAgent : sans jeton valide, erreur d'outil « Jeton requis » (même message pour un jeton absent ou faux), avant tout appel à l'API ou à DocAgent. L'outil reste listé. Le jeton n'apparaît dans aucun log, aucune erreur ni aucune réponse. En stdio, pas de jeton : le serveur est local. Aucun outil n'écrit sur le site.
-- **Transport HTTP** : `POST` uniquement (405 sinon), réponse JSON (flux SSE seulement si le client demande la progression), corps limité à 64 Kio (413), JSON invalide refusé (400), aucun en-tête CORS (pas d'appel depuis un navigateur d'un autre site).
+- **Transport HTTP** : en local, écoute sur `127.0.0.1` seulement (variable `HOST` pour changer) ; `POST` uniquement (405 sinon), réponse JSON (flux SSE seulement si le client demande la progression), corps limité à 64 Kio (413), JSON invalide refusé (400), aucun en-tête CORS (pas d'appel depuis un navigateur d'un autre site).
   Identique sur Vercel : la fonction `api/mcp.ts` délègue au même handler.
 - **Secrets** : `.env` n'est jamais commité ; seul `.env.example` (sans valeur) l'est.
 
