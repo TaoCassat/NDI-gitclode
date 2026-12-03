@@ -80,8 +80,6 @@ function jouerIntro(tousCredits) {
 
   const page = document.getElementById("page");
   page.inert = true;
-  const passer = intro.querySelector(".intro__passer");
-  passer.focus({ preventScroll: true });
 
   const q = (s) => intro.querySelector(s);
   const gauche = q(".l-counter.gauche"), droite = q(".l-counter.droite");
@@ -90,17 +88,18 @@ function jouerIntro(tousCredits) {
   const titre = q(".intro__titre");
   const diapo = q(".intro__diapo");
   const TEXTE = "Musée des réussites de l'Humanité";
-  const ANNEES = ANNEE_MAX - ANNEE_MIN + 1;
+  // Compteur : de 2046 (le futur d'où l'on revient) jusqu'à 2006.
+  const ANNEE_DEPART = 2046;
+  const ANNEES = ANNEE_DEPART - ANNEE_MIN + 1;
+  const PAS_DIAPO = 80; // ms par image
 
-  // Diaporama : 8 vues, une toutes les 400 ms (2,5 changements/s max), fondu de 200 ms.
-  const vues = ["inv-2006-01", "inv-2006-02", "inv-2006-03", 2008, 2012, 2016, 2020, 2024].map((v, i) => {
-    const id = typeof v === "string" ? v : `inv-${v}-0${(i % 3) + 1}`;
-    const theme = THEMES[i % THEMES.length];
-    // Aplat sans texte : le compteur affiche déjà l'année, un 2e chiffre derrière le brouillerait.
-    const aplat = () => el("div", { class: "aplat", "data-theme": theme, style: "background:var(--fond)" });
-    return imageAvecRepli(sourcesImage(id, tousCredits), { repli: aplat, chargement: "eager" });
-  });
+  // Diaporama plein écran : toutes les inventions qui ont une image, dans l'ordre, en commençant par Twitter (inv-2006-01).
+  const ids = tousCredits && Object.keys(tousCredits).length
+    ? Object.keys(tousCredits).filter((id) => /^inv-\d{4}-\d{2}$/.test(id) && tousCredits[id]?.images?.length).sort()
+    : ["inv-2006-01", "inv-2006-02", "inv-2006-03"];
+  const vues = ids.map((id) => imageAvecRepli(sourcesImage(id, tousCredits), { repli: () => el("span", { hidden: "" }), chargement: "eager" }));
   diapo.replaceChildren(...vues);
+  const prete = (v) => v.tagName === "IMG" && v.complete && v.naturalWidth > 0;
 
   // Distances de rapprochement (measureMerge de [IMM]).
   const scene = q(".intro__scene").getBoundingClientRect();
@@ -126,14 +125,11 @@ function jouerIntro(tousCredits) {
       a ? (a.onfinish = retirer) : retirer();
       setTimeout(retirer, 900);
     };
-    passer.addEventListener("click", () => terminer(true));
-    if (introPassee) return terminer(true);
     document.addEventListener("keydown", (e) => e.key === "Escape" && terminer(true), { once: true });
     setTimeout(() => terminer(false), 3200); // + 800 ms de fondu = 4 s ; ne dépend pas de requestAnimationFrame
 
     // Entrées [IMM] playIntro / showCounters / hideIntroCopy (durées resserrées pour tenir en 4 s).
     const monte = [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }];
-    anime(q(".intro__logo span"), monte, { duration: 700, easing: EASE_OUT_CUBIC });
     anime(q(".l-txt span"), monte, { duration: 700, easing: EASE_OUT_CUBIC });
     anime(chiffresG, monte, { duration: 700, delay: 300, easing: EASE_OUT_CUBIC });
     anime(chiffresD, monte, { duration: 700, delay: 400, easing: EASE_OUT_CUBIC });
@@ -144,22 +140,31 @@ function jouerIntro(tousCredits) {
       duration: 600, delay: 1000, easing: EASE_OUT_CUBIC,
     });
 
-    let derniereAnnee = -1, derniereVue = -1;
+    let derniereAnnee = -1, dernierPas = -1, vue = -1;
     const image = (t) => {
       if (termine) return;
       const ecoule = t - debut;
-      // Diaporama
-      const vue = Math.min(vues.length - 1, Math.floor(ecoule / 400));
-      if (vue !== derniereVue) {
-        diapo.querySelector(".est-active")?.classList.remove("est-active");
-        diapo.children[vue]?.classList.add("est-active");
-        derniereVue = vue;
+      // Diaporama : une nouvelle image tous les PAS_DIAPO ms, en sautant celles pas encore chargées.
+      const pas = Math.floor(ecoule / PAS_DIAPO);
+      // On commence toujours par la première image (Twitter) : on l'attend jusqu'à 0,8 s.
+      const attendPremiere = vue === -1 && vues.length && !prete(vues[0]) && ecoule < 800;
+      if (pas !== dernierPas && vues.length && !attendPremiere) {
+        dernierPas = pas;
+        for (let i = 1; i <= vues.length; i++) {
+          const k = (vue + i) % vues.length;
+          if (prete(vues[k])) {
+            vues[vue]?.classList.remove("est-active");
+            vues[k].classList.add("est-active");
+            vue = k;
+            break;
+          }
+        }
       }
-      // Compteur 2006 → 2026 + rapprochement (setTournament / setMerge de [IMM])
+      // Compteur 2046 → 2006 + rapprochement (setTournament / setMerge de [IMM])
       const e = borne(0, 1, (ecoule - 1000) / 2000);
       const indice = Math.min(ANNEES - 1, Math.floor(e * ANNEES));
       if (indice !== derniereAnnee) {
-        const annee = String(ANNEE_MIN + indice);
+        const annee = String(ANNEE_DEPART - indice);
         chiffresG.textContent = annee.slice(0, 2);
         chiffresD.textContent = annee.slice(2);
         derniereAnnee = indice;
@@ -451,14 +456,12 @@ function animerFrise({ conteneur, sections, index, grande }) {
 const hero = document.querySelector(".hero");
 const avecIntro = racine.classList.contains("avec-intro");
 if (avecIntro) hero?.classList.add("est-cachee");
-let introPassee = false; // clic sur « Passer l'intro » avant que l'intro n'ait démarré
-document.querySelector(".intro__passer")?.addEventListener("click", () => (introPassee = true), { once: true });
 const frisePrete = construireFrise();
 // credits.json sert à choisir les images du diaporama ; on ne l'attend pas plus de 400 ms.
 const creditsIntro = avecIntro ? await Promise.race([credits(), new Promise((r) => setTimeout(() => r(null), 400))]) : null;
 await jouerIntro(creditsIntro);
 requestAnimationFrame(() => hero?.classList.remove("est-cachee"));
-// Le bouton « Passer l'intro » a disparu : on ramène le focus au début du contenu.
+// Fin de l'intro : on ramène le focus au début du contenu.
 if (avecIntro && (!document.activeElement || document.activeElement === document.body)) {
   document.getElementById("principal").focus({ preventScroll: true });
 }

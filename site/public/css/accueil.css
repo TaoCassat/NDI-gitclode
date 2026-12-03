@@ -84,21 +84,12 @@
 .intro.est-finie { pointer-events: none; }
 .intro__scene { position: absolute; inset: 0; }
 
-/* Diaporama derrière le compteur : cadre centré (pas de plein écran), fondu enchaîné, ≤ 2,5 images/s */
-.intro__diapo {
-  position: absolute; inset: 0; margin: auto;
-  width: min(44vw, 70vh); aspect-ratio: 3 / 2; height: auto; overflow: hidden;
-}
-.intro__diapo > * {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  opacity: 0; transition: opacity .2s linear;
-}
+/* Diaporama plein écran derrière le compteur, coupes franches (une image toutes les 80 ms). */
+.intro__diapo { position: absolute; inset: 0; overflow: hidden; }
+.intro__diapo > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .intro__diapo > .est-active { opacity: 1; }
-.intro__diapo .aplat { display: grid; place-items: center; font-family: var(--serif); font-style: italic; font-size: calc(var(--r) * 8); }
-
-.intro__logo { position: absolute; top: calc(var(--r) * 6); left: 50%; transform: translateX(-50%); overflow: hidden; }
-.intro__logo span { display: block; transform: translateY(100%); will-change: transform; }
-.intro__logo img { display: block; width: calc(var(--r) * 26); min-width: 160px; height: auto; }
+/* Texte lisible sur n'importe quelle photo : blanc en « difference », comme la grande année de [KAT]. */
+.l-counter, .l-txt-fin { color: #fff; mix-blend-mode: difference; z-index: 1; }
 
 .l-counter, .l-txt { position: absolute; top: 50%; }
 .l-counter { line-height: 1; letter-spacing: calc(var(--r) * -.6); font-size: calc(var(--r) * 8); }
@@ -120,15 +111,6 @@
 .l-txt-fin span { opacity: 0; will-change: transform, opacity; display: block; transform: translateY(60%); min-height: 1.1em; }
 .intro__titre::after { content: ""; display: inline-block; width: .06em; height: .9em; margin-left: .08em; background: currentColor; vertical-align: -.1em; }
 
-.intro__passer {
-  position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 2;
-  font: 400 clamp(14px, 13.415px + .15vw, 16px)/1 var(--sans);
-  padding: .9rem 1.4rem; border-radius: 999px; cursor: pointer;
-  color: var(--texte-intro); background: var(--fond-intro);
-  border: 1px solid color-mix(in srgb, var(--texte-intro) 40%, transparent);
-  transition: background-color .5s var(--ease-kat), color .5s var(--ease-kat);
-}
-.intro__passer:hover { background: var(--texte-intro); color: var(--fond-intro); }
 
 /* ───────────── Section 1 : header [KAT] ───────────── */
 .hero {
@@ -172,20 +154,6 @@
 .js .hero__titre .ligne-2 > span { transition-delay: .1s; }
 
 /* ───────────── Bloc « History » [KAT] ───────────── */
-.histoire {
-  background: var(--rouge); color: var(--noir); /* noir pur : 4,5:1 sur le rouge */
-  margin-top: -1px; padding: clamp(84px, 67.347px + 4.27vw, 140px) var(--grid-margin) clamp(84px, 67.347px + 4.27vw, 140px);
-  padding-inline: max(1rem, var(--grid-margin)); position: relative; overflow: hidden;
-}
-.histoire__label {
-  text-align: center; margin: 0 0 clamp(40px, 9.034px + 7.94vw, 144px);
-  font: 400 clamp(14px, 13.415px + .15vw, 16px)/1.1em var(--serif); text-transform: uppercase; letter-spacing: .14em;
-}
-.histoire__texte {
-  margin: 0; text-wrap: balance; letter-spacing: -.05em; line-height: 1em;
-  font-size: clamp(40px, 28.105px + 3.05vw, 80px); text-indent: 31.25vw;
-}
-@media (max-width: 1023px) { .histoire__texte { text-indent: 0; } }
 
 /* ───────────── Frise ───────────── */
 /* Thèmes de couleur par invention : palette [KAT] ; texte choisi pour ≥ 4,5:1 */
