@@ -5,7 +5,7 @@
 //    durée 1 s, expo.out, décalage 0,06 s) ; défilement horizontal piloté par le scroll vertical d'Appelle Moi Papa
 //    (inertie 0,075 de app.*.js).
 // Le texte des données est inséré via textContent uniquement.
-import { api, badgeNature, credits, el } from "./musee.js";
+import { api, credits, el } from "./musee.js";
 
 const ANNEE_MIN = 2006;
 const ANNEE_MAX = 2026;
@@ -91,7 +91,7 @@ function jouerIntro(tousCredits) {
   // Compteur : de 2046 (le futur d'où l'on revient) jusqu'à 2006.
   const ANNEE_DEPART = 2046;
   const ANNEES = ANNEE_DEPART - ANNEE_MIN + 1;
-  const PAS_DIAPO = 80; // ms par image
+  const PAS_DIAPO = 350; // ms par image : moins de 3 changements par seconde (seuil de clignotement WCAG 2.3.1)
 
   // Diaporama plein écran : toutes les inventions qui ont une image, dans l'ordre, en commençant par Twitter (inv-2006-01).
   const ids = tousCredits && Object.keys(tousCredits).length
@@ -251,12 +251,9 @@ function carteInvention(inv, k, salle, tousCredits, listeCredits) {
   return el("li", { class: ["invention", ...variante].join(" "), "data-couleur": theme, "data-id": inv.id },
     el("figure", { class: "invention__galerie" }, el("div", { class: "invention__cadre" }, img), legende),
     el("div", { class: "invention__corps" },
-      el("p", { class: "invention__meta" },
-        badgeNature(inv.nature),
-        el("span", {}, String(inv.annee)),
-        salle ? el("a", { href: `/salles.html?id=${encodeURIComponent(salle.id)}` }, `Salle ${salle.nom}`) : null,
-      ),
-      el("h4", { class: "invention__titre" }, el("a", { href: lien }, inv.titre)),
+      // Pas de ligne badge/année/salle (demande de l'humain) : la nature reste dite aux lecteurs d'écran.
+      el("h4", { class: "invention__titre" }, el("a", { href: lien }, inv.titre),
+        el("span", { class: "visuellement-cache" }, ` (${inv.annee}, ${inv.nature === "anticipation" ? "anticipation, fiction" : "fait historique réel"})`)),
       el("p", { class: "invention__resume" }, inv.resume),
       el("a", { class: "invention__lien", href: lien, "aria-label": `Voir la fiche : ${inv.titre}` }, "Voir la fiche"),
     ),
@@ -312,7 +309,19 @@ function animerFrise({ conteneur, sections, index, grande }) {
   const horizontal = matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
   const liensIndex = new Map([...index.querySelectorAll("li")].map((li) => [li.dataset.annee, li]));
   let mesures = [];
-  let anneeCourante = null, themeCourant = null;
+  let anneeCourante = null, themeCourant = null, themeVise = null, minuterieTheme = 0;
+  // La couleur de fond ne change qu'une fois le défilement arrêté depuis DELAI_THEME ms (pas de rafale de couleurs).
+  const DELAI_THEME = 350;
+  const viserTheme = (theme) => {
+    themeVise = theme;
+    clearTimeout(minuterieTheme);
+    minuterieTheme = setTimeout(() => {
+      if (themeVise && themeVise !== themeCourant) {
+        conteneur.dataset.theme = themeVise;
+        themeCourant = themeVise;
+      }
+    }, DELAI_THEME);
+  };
   let enCours = false;
 
   const mesurer = () => {
@@ -363,10 +372,7 @@ function animerFrise({ conteneur, sections, index, grande }) {
         if (d < ecart) [ecart, meilleure] = [d, i];
       });
       const theme = active.cartes[meilleure]?.dataset.couleur;
-      if (theme && theme !== themeCourant) {
-        conteneur.dataset.theme = theme;
-        themeCourant = theme;
-      }
+      if (theme) viserTheme(theme);
     }
   };
 
@@ -396,7 +402,8 @@ function animerFrise({ conteneur, sections, index, grande }) {
   const appliquerMode = () => {
     conteneur.classList.toggle("frise--horizontale", horizontal.matches);
     if (!horizontal.matches) delete conteneur.dataset.theme;
-    themeCourant = null;
+    clearTimeout(minuterieTheme);
+    themeCourant = themeVise = null;
     mesurer();
     if (horizontal.matches) for (const m of mesures) m.piste.style.transform = `translate3d(${m.x}px, 0, 0)`;
   };
