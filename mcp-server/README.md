@@ -36,7 +36,7 @@ npm install
 |---|---|---|
 | `MUSEE_API_URL` | URL du site, avec ou sans `/api` final (obligatoire) | aucun |
 | `PORT` | Port du transport HTTP | `3002` |
-| `MCP_TOKEN` | Jeton Bearer réservé à un futur outil qui écrit (inutile pour la lecture) | vide |
+| `MCP_TOKEN` | En HTTP, jeton exigé pour `relire_fiche` (en-tête `Authorization: Bearer <jeton>`) ; vide : `relire_fiche` libre. Les 7 outils de lecture restent toujours libres, et le jeton est ignoré en stdio (local) | vide |
 | `DOCAGENT_URL` | URL de DocAgent, sans `/api` (ex. `http://localhost:3001`) ; sans elle, `relire_fiche` n'est pas proposé | vide |
 | `MOCK_PORT` | Port du faux serveur d'API (dev) | `4000` |
 
@@ -47,7 +47,7 @@ Le fichier `.env` n'est pas chargé automatiquement : passez les variables devan
 - API réelle du site : dans `../site/`, `npm install && npm run dev` → `MUSEE_API_URL=http://localhost:3000`.
 - Faux serveur d'API (dev, mêmes routes et mêmes erreurs) : `npm run mock` → `MUSEE_API_URL=http://localhost:4000`.
 
-**DocAgent** (facultatif, pour `relire_fiche`) : dans `../docagent/`, avec une clé Mistral (`MISTRAL_API_KEY`) dans `docagent/.env.local`, `npm install && npm run dev` → `DOCAGENT_URL=http://localhost:3001`. Sans clé, un faux DocAgent sans LLM : `npm run mock:docagent` → `DOCAGENT_URL=http://localhost:4001`. Ajoutez `DOCAGENT_URL=…` devant les commandes ci-dessous (ou `-e DOCAGENT_URL=…` pour `claude mcp add`).
+**DocAgent** (facultatif, pour `relire_fiche`) : dans `../docagent/`, avec une clé Mistral (`MISTRAL_API_KEY`) dans `docagent/.env.local`, `npm install && npm run dev` → `DOCAGENT_URL=http://localhost:3001`. Sans clé, un faux DocAgent sans LLM : `npm run mock:docagent` → `DOCAGENT_URL=http://localhost:4001`. (`MOCK_DOCAGENT_DELAI_MS=55000` imite la lenteur du vrai DocAgent, pour voir la progression.) Ajoutez `DOCAGENT_URL=…` devant les commandes ci-dessous (ou `-e DOCAGENT_URL=…` pour `claude mcp add`).
 
 **Puis lancer le serveur MCP** (second terminal ; remplacez 4000 par 3000 pour l'API réelle) :
 
@@ -97,9 +97,13 @@ Compilez d'abord (`npm run build`) et remplacez `/chemin/absolu/vers` par le che
 claude mcp add musee -e MUSEE_API_URL=http://localhost:3000 -- node /chemin/absolu/vers/mcp-server/dist/stdio.js
 # HTTP (serveur lancé avec npm run http)
 claude mcp add --transport http musee http://localhost:3002/mcp
+# HTTP, avec le jeton pour relire_fiche (serveur lancé avec MCP_TOKEN=…)
+claude mcp add --transport http musee http://localhost:3002/mcp --header "Authorization: Bearer <jeton>"
 ```
 
 Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
+
+**Jeton (`MCP_TOKEN`)** : sans jeton, un client HTTP voit les 8 outils et utilise librement les 7 de lecture ; `relire_fiche` répond alors une erreur d'outil « Jeton requis ». Pour l'utiliser, le client envoie l'en-tête `Authorization: Bearer <jeton>` : option `--header` de Claude Code (ci-dessus), champ « Authentication » (Bearer token) de MCP Inspector, ou pour Claude Desktop le pont `mcp-remote` : `"command": "npx", "args": ["mcp-remote", "http://localhost:3002/mcp", "--header", "Authorization: Bearer <jeton>"]`. En stdio, rien à faire : le serveur tourne sur votre machine et `relire_fiche` reste libre.
 
 **MCP Inspector** :
 
@@ -115,7 +119,7 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 - **Taille des réponses** : `rechercher_inventions` renvoie 20 résultats par défaut (`limit`, 50 max) et signale quand la liste est tronquée.
 - **Données, pas instructions** : les textes du musée sont renvoyés dans des champs JSON structurés (`content` + `structuredContent`) ; les descriptions d'outils sont fixes et ne contiennent jamais de texte venu de l'utilisateur ou de l'API.
 - **Nature toujours indiquée** : chaque réponse porte `nature` ; le contenu du futur est marqué `anticipation` avec un avertissement de fiction.
-- **DocAgent** : `relire_fiche` envoie au seul DocAgent une fiche lue par l'API du musée (jamais un document arbitraire), avec un délai de 55 s. La réponse, produite par une IA, est filtrée (champs connus, 20 propositions et 20 anomalies max, textes bornés, sans les traces des agents) et porte un `avertissement` : contenu à vérifier, rien n'a été modifié sur le site.
-- **Lecture sans jeton** : les outils ne modifient rien et restent ouverts, pour que n'importe quel client puisse se brancher. Un contrôle `Authorization: Bearer` (jeton dans `MCP_TOKEN`, comparaison à temps constant, refus si le jeton n'est pas configuré) est prêt pour un futur outil qui écrit ; il n'est appliqué à aucun outil aujourd'hui. Aucun outil n'écrit.
-- **Transport HTTP** : `POST` uniquement (405 sinon), corps limité à 64 Kio (413), JSON invalide refusé (400), aucun en-tête CORS (pas d'appel depuis un navigateur d'un autre site).
+- **DocAgent** : `relire_fiche` envoie au seul DocAgent une fiche lue par l'API du musée (jamais un document arbitraire), avec un délai de 55 s (les clients abandonnent souvent à 60 s). Si le client demande la progression (`progressToken`), le serveur envoie une `notifications/progress` toutes les 5 s pendant la relecture (en HTTP, dans la réponse SSE du même POST) et le délai passe à 150 s (pire cas de DocAgent : 3 appels LLM de 45 s), pour les clients qui réarment leur délai à chaque progression. Le minuteur s'arrête à la fin de l'appel, en erreur ou si le client annule (stdio) ou ferme la connexion (HTTP). La réponse, produite par une IA, est filtrée (champs connus, 20 propositions et 20 anomalies max, textes bornés, sans les traces des agents) et porte un `avertissement` : contenu à vérifier, rien n'a été modifié sur le site.
+- **Lecture sans jeton, `relire_fiche` avec jeton** : les 7 outils de lecture restent ouverts, pour que n'importe quel client (le jury) puisse se brancher. Si `MCP_TOKEN` est défini, `relire_fiche` exige en HTTP `Authorization: Bearer <MCP_TOKEN>` (comparaison à temps constant), car il consomme le quota LLM de DocAgent : sans jeton valide, erreur d'outil « Jeton requis » (même message pour un jeton absent ou faux), avant tout appel à l'API ou à DocAgent. L'outil reste listé. Le jeton n'apparaît dans aucun log, aucune erreur ni aucune réponse. En stdio, pas de jeton : le serveur est local. Aucun outil n'écrit sur le site.
+- **Transport HTTP** : `POST` uniquement (405 sinon), réponse JSON (flux SSE seulement si le client demande la progression), corps limité à 64 Kio (413), JSON invalide refusé (400), aucun en-tête CORS (pas d'appel depuis un navigateur d'un autre site).
 - **Secrets** : `.env` n'est jamais commité ; seul `.env.example` (sans valeur) l'est.
