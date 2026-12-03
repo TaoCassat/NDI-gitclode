@@ -19,7 +19,7 @@
   style.textContent = `
     #docagent-fab {
       position: fixed;
-      right: 20px;
+      right: calc(var(--reserve-menu, 0px) + 20px);
       bottom: 20px;
       z-index: 9998;
       display: inline-flex;
@@ -40,10 +40,10 @@
 
     #docagent-drawer {
       position: fixed;
-      right: 20px;
+      right: calc(var(--reserve-menu, 0px) + 20px);
       bottom: 76px;
       z-index: 9999;
-      width: min(600px, calc(100vw - 24px));
+      width: min(600px, calc(100vw - var(--reserve-menu, 0px) - 32px));
       height: min(82vh, 780px);
       display: none;
       flex-direction: column;
