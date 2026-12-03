@@ -176,7 +176,7 @@ function creerGrandeAnnee() {
     });
     valeur = texte;
   };
-  return { noeud, changer };
+  return { noeud, changer, valeur: () => valeur };
 }
 
 // ───────────── Construction de la frise ─────────────
@@ -350,8 +350,10 @@ function animerFrise({ conteneur, sections, index, grande }) {
       liensIndex.get(annee)?.classList.add("est-courante");
       liensIndex.get(annee)?.querySelector("a").setAttribute("aria-current", "true");
       anneeCourante = annee;
-      grande.changer(annee);
     }
+    // Le roulement des chiffres ne part qu'une fois l'année calée et la grande année de nouveau visible :
+    // lancé pendant le masquage, il était encore à mi-course (chiffres coupés, deux années mêlées) au retour.
+    if (!enTransition || !grande.valeur()) grande.changer(anneeCourante);
     if (horizontal.matches) {
       // Invention dont le centre est le plus proche du milieu de l'écran → couleur de fond.
       let meilleure = 0, ecart = Infinity;
