@@ -1,0 +1,22 @@
+{
+  "name": "musee-site",
+  "version": "0.1.0",
+  "description": "Site du Musée des réussites de l’Humanité (Nuit de l’Info 2026) : API du §5 + pages publiques",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test --test-reporter=dot test/*.test.ts",
+    "check": "npm -s run typecheck && npm -s test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
