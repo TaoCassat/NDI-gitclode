@@ -2,7 +2,7 @@
 
 ## 1. À quoi il sert
 
-Ce serveur MCP permet à une IA (Claude, ou tout autre client MCP) de visiter le Musée des réussites de l'Humanité : chercher des inventions, lire leurs fiches, parcourir les salles, les expositions et les visites guidées, et jouer la visite du futur. Deux **prompts** prêts à l'emploi (§2) en font une démo : l'IA devient guide du musée, ou maître du jeu de la visite du futur.
+Ce serveur MCP permet à une IA (Claude, ou tout autre client MCP) de visiter le Musée des réussites de l'Humanité : chercher des inventions, lire leurs fiches, parcourir les salles, les expositions et les visites guidées, et jouer la visite du futur, seule ou avec deux **prompts** prêts à l'emploi (§2 : l'IA devient guide du musée, ou maître du jeu de la visite du futur).
 Il ne lit aucun fichier de données : il appelle l'API HTTP du site (`MUSEE_API_URL`) et indique toujours si un contenu est **historique** (faits réels 2006-2026) ou d'**anticipation** (fiction 2027-2046).
 
 ## 2. Les outils
