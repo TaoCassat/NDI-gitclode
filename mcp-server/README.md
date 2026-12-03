@@ -123,7 +123,7 @@ claude mcp add --transport http musee https://<projet>.vercel.app/mcp --header "
 
 MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authentication ». Claude Desktop : `mcp-remote` (voir §4).
 
-**URL publique** : **https://musee-mcp-one.vercel.app/mcp** (8 outils : les 7 de lecture, libres sans jeton, et `relire_fiche`, qui exige `Authorization: Bearer <MCP_TOKEN>` ; le jeton se demande à l'équipe, il n'est jamais écrit dans le dépôt). Elle utilise DocAgent en ligne, **https://musee-docagent.vercel.app** (protégé par son propre jeton, connu du seul serveur MCP ; une relecture prend une dizaine de secondes). Page d'accueil : https://musee-mcp-one.vercel.app/ ; un `GET /mcp` répond 405 avec une explication, c'est normal.
+**URL publique** : **https://musee-mcp-one.vercel.app/mcp** (8 outils : les 7 de lecture, libres sans jeton, et `relire_fiche`, qui exige `Authorization: Bearer <MCP_TOKEN>` ; le jeton se demande à l'équipe, il n'est jamais écrit dans le dépôt). Elle utilise DocAgent en ligne, **https://musee-docagent.vercel.app** (public, sans jeton, pour que l'atelier et le widget du site marchent pour les visiteurs ; limité par DocAgent à 15 requêtes par minute et par IP ; une relecture prend une dizaine de secondes). Page d'accueil : https://musee-mcp-one.vercel.app/ ; un `GET /mcp` répond 405 avec une explication, c'est normal.
 
 ## 4. Brancher un client
 
