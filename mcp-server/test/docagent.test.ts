@@ -124,6 +124,9 @@ describe("relire_fiche (DocAgent)", () => {
     assert.equal((await appeler(ok, { id: "inv-12" })).isError, true);
     assert.equal((await appeler(ok, { id: "inv-2012-01", mode: "supprimer" })).isError, true);
     assert.equal((await appeler(ok, { id: "inv-2012-01", instruction: "x".repeat(501) })).isError, true);
+    const intrus = await appeler(ok, { id: "inv-2012-01", ecrire: true });
+    assert.equal(intrus.isError, true, "argument inconnu rejeté (schéma strict)");
+    assert.match(intrus.text, /ecrire|nrecognized/);
     const absente = await appeler(ok, { id: "inv-2099-99" });
     assert.equal(absente.isError, true);
     assert.equal(absente.data.code_http, 404);
