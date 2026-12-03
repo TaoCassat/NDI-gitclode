@@ -189,3 +189,12 @@ describe("entrée Vercel (api/mcp.ts)", () => {
     assert.equal(journal.join("\n").includes(JETON), false);
   });
 });
+
+describe("vercel.json", () => {
+  it("framework: null (sinon Vercel prend src/server.ts pour un serveur Node et répond 500 partout)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+    assert.ok("framework" in config);
+    assert.equal(config.framework, null);
+  });
+});

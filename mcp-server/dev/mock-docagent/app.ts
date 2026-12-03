@@ -15,19 +15,37 @@ export interface MockDocAgent extends Server {
   /** Nombre de requêtes reçues, et nombre de requêtes abandonnées par l'appelant avant la réponse. */
   recues: number;
   abandonnees: number;
+  /** En-tête Authorization de la dernière requête, et requêtes passées le contrôle du jeton. */
+  autorisation?: string;
+  servies: number;
 }
 
 /**
  * `echec: true` : répond toujours 500, comme DocAgent sans clé LLM.
  * `delaiMs` : attend avant de répondre, comme le vrai DocAgent (~55 s avec le LLM).
+ * `jeton` : exige `Authorization: Bearer <jeton>` (DOCAGENT_API_TOKEN de DocAgent), sinon 401.
+ * `limite` : au-delà de `limite` requêtes, 429 avec `Retry-After: 42` (limite par IP de DocAgent).
  */
-export function createMockDocAgent({ echec = false, delaiMs = 0 } = {}): MockDocAgent {
+export function createMockDocAgent({
+  echec = false,
+  delaiMs = 0,
+  jeton = undefined as string | undefined,
+  limite = Infinity,
+} = {}): MockDocAgent {
   const serveur = createServer(async (req, res) => {
     const repondre = (status: number, corps: unknown) => {
       res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify(corps));
     };
     if (req.method !== "POST" || req.url !== "/api/docagent/run") return repondre(404, { erreur: "Introuvable." });
+    serveur.autorisation = req.headers.authorization;
+    if (jeton && req.headers.authorization !== `Bearer ${jeton}`)
+      return repondre(401, { erreur: `Non autorisé : jeton Bearer DOCAGENT_API_TOKEN requis (reçu ${req.headers.authorization}).` });
+    serveur.servies += 1;
+    if (serveur.servies > limite) {
+      res.writeHead(429, { "Content-Type": "application/json; charset=utf-8", "Retry-After": "42" });
+      return res.end(JSON.stringify({ erreur: "Trop de requêtes. Réessayez dans 42 secondes. <script>" }));
+    }
 
     let texte = "";
     for await (const morceau of req) texte += morceau;
@@ -103,5 +121,6 @@ export function createMockDocAgent({ echec = false, delaiMs = 0 } = {}): MockDoc
   }) as MockDocAgent;
   serveur.recues = 0;
   serveur.abandonnees = 0;
+  serveur.servies = 0;
   return serveur;
 }

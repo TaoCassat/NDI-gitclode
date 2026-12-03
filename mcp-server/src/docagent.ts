@@ -20,6 +20,8 @@ export interface DocAgentOptions {
   baseUrl: string;
   timeoutMs?: number;
   fetch?: typeof fetch;
+  /** DOCAGENT_API_TOKEN : envoyé en `Authorization: Bearer` ; jamais journalisé ni renvoyé. */
+  jeton?: string;
 }
 
 /**
@@ -47,6 +49,7 @@ export class DocAgent {
   private readonly base: string;
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
+  readonly #jeton: string | undefined;
 
   constructor(options: DocAgentOptions) {
     let url: URL;
@@ -60,6 +63,7 @@ export class DocAgent {
     this.base = url.origin + url.pathname.replace(/\/+$/, "").replace(/\/api$/, "") + "/api";
     this.timeoutMs = options.timeoutMs ?? DELAI_DOCAGENT_MS;
     this.fetchImpl = options.fetch ?? fetch;
+    this.#jeton = options.jeton?.trim() || undefined;
   }
 
   async relire(requete: RequeteDocAgent, options: OptionsRelecture = {}): Promise<Record<string, unknown>> {
@@ -71,7 +75,11 @@ export class DocAgent {
     try {
       res = await this.fetchImpl(`${this.base}/docagent/run`, {
         method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...(this.#jeton && { Authorization: `Bearer ${this.#jeton}` }),
+        },
         body: JSON.stringify(requete),
         signal,
       });
@@ -80,6 +88,18 @@ export class DocAgent {
       if (options.signal?.aborted && !delai.aborted) throw new ApiError(0, "Relecture annulée par le client.");
       const raison = delai.aborted ? `délai de ${Math.round(timeoutMs / 1000)} s dépassé` : "connexion impossible";
       throw new ApiError(0, `DocAgent injoignable (${raison}).`);
+    }
+
+    // Accès refusé ou quota : message fixe, sans recopier le corps de DocAgent.
+    if (res.status === 401 || res.status === 403)
+      throw new ApiError(
+        res.status,
+        `DocAgent a refusé l'accès (HTTP ${res.status}) : jeton DOCAGENT_API_TOKEN absent ou invalide sur le serveur MCP.`,
+      );
+    if (res.status === 429) {
+      const attente = Number.parseInt(res.headers.get("retry-after") ?? "", 10);
+      const quand = attente > 0 && attente <= 3600 ? `dans ${attente} s` : "dans une minute";
+      throw new ApiError(429, `DocAgent reçoit trop de demandes (HTTP 429) : réessayez ${quand}.`);
     }
 
     let donnees: unknown;
@@ -101,8 +121,11 @@ export class DocAgent {
   }
 }
 
-/** Client DocAgent si DOCAGENT_URL est définie, sinon `undefined` (l'outil n'est pas proposé). */
-export function docAgentDepuisEnv(): DocAgent | undefined {
-  const url = process.env.DOCAGENT_URL?.trim();
-  return url ? new DocAgent({ baseUrl: url }) : undefined;
+/**
+ * Client DocAgent si DOCAGENT_URL est définie, sinon `undefined` (l'outil n'est pas proposé).
+ * DOCAGENT_API_TOKEN (facultatif) : jeton exigé par DocAgent quand lui-même le définit.
+ */
+export function docAgentDepuisEnv(env: NodeJS.ProcessEnv = process.env): DocAgent | undefined {
+  const url = env.DOCAGENT_URL?.trim();
+  return url ? new DocAgent({ baseUrl: url, jeton: env.DOCAGENT_API_TOKEN }) : undefined;
 }
