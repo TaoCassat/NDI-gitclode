@@ -46,17 +46,42 @@ export function envoyerErreur(
   res.end(JSON.stringify({ jsonrpc: "2.0", error: { code, message }, id: null }));
 }
 
-/** Lit le corps en s'arrêtant dès que la limite est dépassée. */
-async function lireCorps(req: IncomingMessage, max: number): Promise<string | "trop-gros"> {
-  if (Number(req.headers["content-length"] ?? 0) > max) return "trop-gros";
-  const morceaux: Buffer[] = [];
-  let taille = 0;
-  for await (const morceau of req as AsyncIterable<Buffer>) {
-    taille += morceau.length;
-    if (taille > max) return "trop-gros";
-    morceaux.push(morceau);
-  }
-  return Buffer.concat(morceaux).toString("utf8");
+/**
+ * Lit le corps en s'arrêtant dès que la limite est dépassée. Écoute `data` / `end`
+ * plutôt que l'itérateur asynchrone : sur Vercel, les « helpers » Node lisent le flux
+ * avant nous puis le rejouent uniquement via ces deux événements.
+ */
+function lireCorps(req: IncomingMessage, max: number): Promise<string | "trop-gros"> {
+  if (Number(req.headers["content-length"] ?? 0) > max) return Promise.resolve("trop-gros");
+  return new Promise((resolve, reject) => {
+    const morceaux: Buffer[] = [];
+    let taille = 0;
+    let fini = false;
+    const surDonnees = (morceau: Buffer | string) => {
+      if (fini) return;
+      const m = typeof morceau === "string" ? Buffer.from(morceau) : morceau;
+      taille += m.length;
+      if (taille > max) {
+        fini = true;
+        req.removeListener("data", surDonnees);
+        req.pause();
+        resolve("trop-gros");
+        return;
+      }
+      morceaux.push(m);
+    };
+    req.on("data", surDonnees);
+    req.on("end", () => {
+      if (fini) return;
+      fini = true;
+      resolve(Buffer.concat(morceaux).toString("utf8"));
+    });
+    req.on("error", (e) => {
+      if (fini) return;
+      fini = true;
+      reject(e);
+    });
+  });
 }
 
 export interface OptionsHandler extends OptionsOutils {
