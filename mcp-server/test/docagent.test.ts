@@ -8,7 +8,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMockApi } from "../dev/mock-api/app.js";
 import { createMockDocAgent } from "../dev/mock-docagent/app.js";
 import { MuseeApi } from "../src/api.js";
-import { DocAgent } from "../src/docagent.js";
+import { DocAgent, docAgentDepuisEnv } from "../src/docagent.js";
 import { creerServeur } from "../src/server.js";
 import { AVERTISSEMENT_IA, DESCRIPTIONS } from "../src/tools.js";
 
@@ -152,5 +152,60 @@ describe("relire_fiche (DocAgent)", () => {
       .catch((e) => e);
     assert.equal(r.status, 400);
     assert.match(r.message, /^DocAgent a refusé la requête \(HTTP 400\) : Le document doit contenir/);
+  });
+
+});
+
+describe("DOCAGENT_API_TOKEN (jeton de DocAgent) et limite de débit", () => {
+  const JETON_DA = "jeton-docagent-de-test-7f3c";
+  const protege = createMockDocAgent({ jeton: JETON_DA });
+  const limite = createMockDocAgent({ limite: 1 });
+  serveurs.push(protege, limite);
+  let urlProtege: string;
+  let urlLimite: string;
+  before(async () => {
+    urlProtege = await ecouter(protege);
+    urlLimite = await ecouter(limite);
+  });
+
+  it("avec le jeton : en-tête Bearer envoyé, relecture OK", async () => {
+    const c = await client(new DocAgent({ baseUrl: urlProtege, jeton: JETON_DA }));
+    const { isError, data, text } = await appeler(c, { id: "inv-2012-01" });
+    assert.equal(isError, false);
+    assert.equal(protege.autorisation, `Bearer ${JETON_DA}`);
+    assert.equal(data.fiche.id, "inv-2012-01");
+    assert.doesNotMatch(text, new RegExp(JETON_DA));
+  });
+
+  it("sans jeton ou jeton faux : erreur 401 claire, corps de DocAgent non recopié, jeton jamais affiché", async () => {
+    for (const jeton of [undefined, "mauvais-jeton-123"]) {
+      const c = await client(new DocAgent({ baseUrl: urlProtege, jeton }));
+      const { isError, data, text } = await appeler(c, { id: "inv-2012-01" });
+      assert.equal(isError, true);
+      assert.equal(data.code_http, 401);
+      assert.match(data.erreur, /^DocAgent a refusé l'accès \(HTTP 401\) : jeton DOCAGENT_API_TOKEN absent ou invalide/);
+      assert.equal(protege.autorisation, jeton ? `Bearer ${jeton}` : undefined);
+      assert.doesNotMatch(text, /reçu|Bearer|mauvais-jeton/);
+    }
+  });
+
+  it("429 : erreur claire avec le délai de Retry-After, corps non recopié", async () => {
+    const c = await client(new DocAgent({ baseUrl: urlLimite }));
+    assert.equal((await appeler(c, { id: "inv-2012-01" })).isError, false);
+    const { isError, data, text } = await appeler(c, { id: "inv-2012-01" });
+    assert.equal(isError, true);
+    assert.equal(data.code_http, 429);
+    assert.equal(data.erreur, "DocAgent reçoit trop de demandes (HTTP 429) : réessayez dans 42 s.");
+    assert.doesNotMatch(text, /<script>/);
+  });
+
+  it("docAgentDepuisEnv lit DOCAGENT_API_TOKEN, sans l'exposer", async () => {
+    assert.equal(docAgentDepuisEnv({ DOCAGENT_API_TOKEN: JETON_DA }), undefined);
+    const da = docAgentDepuisEnv({ DOCAGENT_URL: urlProtege, DOCAGENT_API_TOKEN: ` ${JETON_DA} ` })!;
+    assert.doesNotMatch(JSON.stringify(da) + String(Object.values(da)), new RegExp(JETON_DA));
+    const r = await da.relire({ document: "Une fiche assez longue.", mode: "verification", inventionId: "inv-2012-01" });
+    assert.equal(protege.autorisation, `Bearer ${JETON_DA}`);
+    assert.equal(typeof r, "object");
+    assert.equal(docAgentDepuisEnv({ DOCAGENT_URL: urlProtege, DOCAGENT_API_TOKEN: "  " })!.constructor, DocAgent);
   });
 });
