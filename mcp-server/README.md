@@ -24,7 +24,7 @@ Tous les outils sont en lecture seule (`obtenir_fin_du_futur` fait un calcul san
 
 Scénario de démo : posez les questions des lignes 1, 2, puis la question complète des lignes 6-7 (« Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? ») : l'IA enchaîne `consulter_futur` puis `obtenir_fin_du_futur`.
 
-## 3. Lancer en local
+## 3. Lancer en local et en ligne
 
 Prérequis : Node.js 20 ou plus. Toutes les commandes se lancent depuis `mcp-server/`.
 
@@ -72,7 +72,29 @@ curl -s -X POST http://localhost:3002/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-**En ligne** : _à venir_, l'hébergement du serveur n'est pas encore décidé.
+### Déploiement sur Vercel
+
+Le serveur en ligne tourne sur Vercel, comme le site : une fonction Node (`api/mcp.ts`, qui réutilise le même handler qu'en local), `/mcp` réécrit vers elle, `maxDuration` 300 s et Fluid Compute dans [`vercel.json`](vercel.json).
+
+1. **Dossier racine** du projet Vercel : `mcp-server/`.
+2. **Variables d'environnement** (Settings → Environment Variables, ou `npx vercel env add <NOM> production`) :
+   - `MUSEE_API_URL` : URL publique du site (obligatoire) ;
+   - `DOCAGENT_URL` : URL publique de DocAgent (facultatif ; sans elle, pas de `relire_fiche`) ;
+   - `MCP_TOKEN` : jeton long et aléatoire (`openssl rand -hex 32`), **obligatoire en ligne** si `DOCAGENT_URL` est définie.
+3. **Déployer**, au choix : depuis `mcp-server/`, `npx vercel --prod` (la première fois, la CLI demande de lier le projet) ; ou import du dépôt Git dans Vercel avec `mcp-server` comme « Root Directory ».
+4. **Vérifier** : `https://<projet>.vercel.app/mcp` en GET répond 405 avec un message d'explication ; le `curl` ci-dessus, avec cette URL, liste les outils.
+
+**Brancher un client** sur l'URL obtenue :
+
+```bash
+claude mcp add --transport http musee https://<projet>.vercel.app/mcp
+# avec le jeton, pour relire_fiche :
+claude mcp add --transport http musee https://<projet>.vercel.app/mcp --header "Authorization: Bearer <MCP_TOKEN>"
+```
+
+MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authentication ». Claude Desktop : `mcp-remote` (voir §4).
+
+**URL publique** : _à venir_.
 
 ## 4. Brancher un client
 
@@ -113,7 +135,7 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 - HTTP : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », URL `http://localhost:3002/mcp`.
 - En ligne de commande : `npx @modelcontextprotocol/inspector --cli -e MUSEE_API_URL=http://localhost:4000 node dist/stdio.js --method tools/list`.
 
-**URL HTTP** : en local `http://localhost:3002/mcp` ; en ligne : _à venir_.
+**URL HTTP** : en local `http://localhost:3002/mcp` ; en ligne (Vercel, §3) : _à venir_.
 
 ## 5. Sécurité
 
@@ -124,4 +146,5 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 - **DocAgent** : `relire_fiche` envoie au seul DocAgent une fiche lue par l'API du musée (jamais un document arbitraire), avec un délai de 55 s (les clients abandonnent souvent à 60 s). Si le client demande la progression (`progressToken`), le serveur envoie une `notifications/progress` toutes les 5 s pendant la relecture (en HTTP, dans la réponse SSE du même POST) et le délai passe à 150 s (pire cas de DocAgent : 3 appels LLM de 45 s), pour les clients qui réarment leur délai à chaque progression. Le minuteur s'arrête à la fin de l'appel, en erreur ou si le client annule (stdio) ou ferme la connexion (HTTP). La réponse, produite par une IA, est filtrée (champs connus, 20 propositions et 20 anomalies max, textes bornés, sans les traces des agents) et porte un `avertissement` : contenu à vérifier, rien n'a été modifié sur le site.
 - **Lecture sans jeton, `relire_fiche` avec jeton** : les 7 outils de lecture restent ouverts, pour que n'importe quel client (le jury) puisse se brancher. Si `MCP_TOKEN` est défini, `relire_fiche` exige en HTTP `Authorization: Bearer <MCP_TOKEN>` (comparaison à temps constant), car il consomme le quota LLM de DocAgent : sans jeton valide, erreur d'outil « Jeton requis » (même message pour un jeton absent ou faux), avant tout appel à l'API ou à DocAgent. L'outil reste listé. Le jeton n'apparaît dans aucun log, aucune erreur ni aucune réponse. En stdio, pas de jeton : le serveur est local. Aucun outil n'écrit sur le site.
 - **Transport HTTP** : `POST` uniquement (405 sinon), réponse JSON (flux SSE seulement si le client demande la progression), corps limité à 64 Kio (413), JSON invalide refusé (400), aucun en-tête CORS (pas d'appel depuis un navigateur d'un autre site).
+  Identique sur Vercel : la fonction `api/mcp.ts` délègue au même handler.
 - **Secrets** : `.env` n'est jamais commité ; seul `.env.example` (sans valeur) l'est.
