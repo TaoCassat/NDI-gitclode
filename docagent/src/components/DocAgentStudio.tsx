@@ -56,6 +56,14 @@ interface MuseeCatalogue {
   parcours: ParcoursItem[];
 }
 
+interface CoverImage {
+  url: string;
+  auteur: string;
+  licence: string;
+  licenceUrl?: string;
+  description?: string;
+}
+
 type RunMode = "complet" | "correction" | "verification" | "synthese" | "simplification";
 type ResultTab = "diff" | "anomalies" | "synthese" | "chat";
 
@@ -136,6 +144,7 @@ export function DocAgentStudio() {
   const [sidebarQuery, setSidebarQuery] = useState<string>("");
   const [documentText, setDocumentText] = useState<string>(BROUILLON_DEMO);
   const [activeDocId, setActiveDocId] = useState<string | undefined>(initialInventionId);
+  const [coverImage, setCoverImage] = useState<CoverImage | null>(null);
   const [instruction, setInstruction] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -179,12 +188,17 @@ export function DocAgentStudio() {
     setErrorMsg(null);
     try {
       const res = await fetch(`/api/musee?type=${type}&id=${encodeURIComponent(id)}`);
-      const data = (await res.json()) as { document?: string; erreur?: string };
+      const data = (await res.json()) as {
+        document?: string;
+        coverImage?: CoverImage | null;
+        erreur?: string;
+      };
       if (!res.ok || !data.document) {
         throw new Error(data.erreur || "Impossible de charger ce document.");
       }
       setDocumentText(data.document);
       setActiveDocId(type === "invention" ? id : undefined);
+      setCoverImage(type === "invention" ? (data.coverImage ?? null) : null);
       setResult(null);
       setAppliedProposalIds(new Set());
       setRejectedProposalIds(new Set());
@@ -396,6 +410,7 @@ export function DocAgentStudio() {
               onClick={() => {
                 setDocumentText("# Nouveau document\n\n");
                 setActiveDocId(undefined);
+                setCoverImage(null);
                 setResult(null);
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-200/60 hover:text-neutral-900"
@@ -408,6 +423,7 @@ export function DocAgentStudio() {
               onClick={() => {
                 setDocumentText(BROUILLON_DEMO);
                 setActiveDocId("inv-2012-01");
+                setCoverImage(null);
                 setResult(null);
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-200/60 hover:text-neutral-900"
@@ -636,6 +652,34 @@ export function DocAgentStudio() {
           >
             <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-10 sm:py-8">
               <div className="mx-auto max-w-2xl space-y-5">
+                {/* Couverture Notion (image libre WebP du musée + crédit CC obligatoire) */}
+                {coverImage && (
+                  <figure className="overflow-hidden rounded-xl border border-neutral-200/80 bg-neutral-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={coverImage.url}
+                      alt={coverImage.description || docTitle}
+                      className="h-44 w-full object-cover"
+                      loading="lazy"
+                    />
+                    <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 bg-white px-3 py-1.5 text-[11px] text-neutral-500">
+                      <span>Crédit : {coverImage.auteur}</span>
+                      {coverImage.licenceUrl ? (
+                        <a
+                          href={coverImage.licenceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900"
+                        >
+                          {coverImage.licence}
+                        </a>
+                      ) : (
+                        <span>{coverImage.licence}</span>
+                      )}
+                    </figcaption>
+                  </figure>
+                )}
+
                 {/* Métadonnées de page style Notion */}
                 <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400">
                   <span className="inline-flex items-center gap-1.5 text-neutral-500">

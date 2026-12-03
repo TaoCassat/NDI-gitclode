@@ -6,6 +6,7 @@ import {
   getMuseeApiUrl,
   listerParcours,
   listerSalles,
+  obtenirImageInvention,
   rechercherInventions,
 } from "@/lib/musee-api";
 
@@ -20,9 +21,13 @@ export async function GET(req: Request) {
 
   try {
     if (type === "invention" && id) {
-      const inv = await consulterInvention(id);
+      const [inv, coverImage] = await Promise.all([
+        consulterInvention(id),
+        obtenirImageInvention(id),
+      ]);
       return NextResponse.json({
         invention: inv,
+        coverImage,
         document: formaterInventionEnDocument(inv),
       });
     }

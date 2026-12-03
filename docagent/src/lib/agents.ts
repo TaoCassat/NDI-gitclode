@@ -323,6 +323,7 @@ ${contexteMuseeJson}
           role: "system",
           content: `Tu es l'Agent Synthétiseur & Structuration de DocAgent.
 Ton rôle : transformer le document en une synthèse structurée, claire, fidèle et directement exploitable/exportable.
+RÈGLE DE FIDÉLITÉ : Ne déduis, n'extrapole ni n'invente AUCUN fait extérieur au document soumis et aux fiches du musée fournies.
 ${REGLE_MUSEE}
 Renvoie UNIQUEMENT un objet JSON valide :
 {

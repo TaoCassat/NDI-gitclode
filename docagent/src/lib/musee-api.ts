@@ -10,9 +10,69 @@ import type {
  * Client HTTP strictement branché sur l'API du site (§5 du cahier des charges).
  * Règle #3 : DocAgent lit les données via l'API du site, jamais directement dans le JSON.
  */
-export function getMuseeApiUrl(): string {
+export function getMuseeOrigin(): string {
   const raw = process.env.MUSEE_API_URL?.trim() || "http://localhost:3000";
-  return raw.replace(/\/+$/, "").replace(/\/api$/, "") + "/api";
+  return raw.replace(/\/+$/, "").replace(/\/api$/, "");
+}
+
+export function getMuseeApiUrl(): string {
+  return `${getMuseeOrigin()}/api`;
+}
+
+export interface MuseeCoverImage {
+  url: string;
+  auteur: string;
+  licence: string;
+  licenceUrl?: string;
+  description?: string;
+}
+
+type CreditsMap = Record<
+  string,
+  {
+    invention?: string;
+    images?: {
+      chemin?: string;
+      auteur?: string;
+      licence?: string;
+      licence_url?: string;
+      description?: string;
+    }[];
+  }
+>;
+
+let creditsCache: { origin: string; data: CreditsMap; fetchedAt: number } | null = null;
+
+export async function obtenirImageInvention(id: string): Promise<MuseeCoverImage | null> {
+  const origin = getMuseeOrigin();
+  const now = Date.now();
+
+  try {
+    if (!creditsCache || creditsCache.origin !== origin || now - creditsCache.fetchedAt > 300_000) {
+      const res = await fetch(`${origin}/images/credits.json`, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as CreditsMap;
+      creditsCache = { origin, data, fetchedAt: now };
+    }
+
+    const entry = creditsCache.data[id];
+    const first = entry?.images?.[0];
+    if (!first?.chemin) return null;
+
+    const cleanPath = first.chemin.replace(/^\/+/, "");
+    return {
+      url: `${origin}/${cleanPath}`,
+      auteur: first.auteur || "Auteur inconnu",
+      licence: first.licence || "Licence libre",
+      licenceUrl: first.licence_url,
+      description: first.description,
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function fetchMusee<T>(path: string): Promise<T> {
