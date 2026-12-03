@@ -8,8 +8,9 @@
     "start": "node dist/stdio.js",
     "dev": "tsx src/stdio.ts",
     "mock": "tsx dev/mock-api/server.ts",
-    "test": "tsx --test test/*.test.ts",
-    "inspector": "npx @modelcontextprotocol/inspector tsx src/stdio.ts"
+    "test": "tsx --test --test-reporter=dot test/*.test.ts",
+    "inspector": "npx @modelcontextprotocol/inspector tsx src/stdio.ts",
+    "check": "npm -s run typecheck && npm -s run build && npm -s test"
   },
   "type": "module",
   "dependencies": {
