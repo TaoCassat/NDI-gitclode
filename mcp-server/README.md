@@ -1,5 +1,13 @@
 # Serveur MCP du Musée des réussites de l'Humanité
 
+> **Essayer en 30 secondes** (rien à installer) : le serveur est en ligne sur **https://musee-mcp-one.vercel.app/mcp** (Streamable HTTP). Les 7 outils de lecture marchent sans jeton ; seul `relire_fiche` demande l'en-tête `Authorization: Bearer <MCP_TOKEN>` (jeton à demander à l'équipe).
+>
+> ```bash
+> claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp
+> ```
+>
+> Puis demandez : « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? ». Autres clients (VS Code / Copilot, Cursor, ChatGPT, Claude Desktop, Inspector) : §4.
+
 ## 1. À quoi il sert
 
 Ce serveur MCP permet à une IA (Claude, ou tout autre client MCP) de visiter le Musée des réussites de l'Humanité : chercher des inventions, lire leurs fiches, parcourir les salles, les expositions et les visites guidées, et jouer la visite du futur, seule ou avec deux **prompts** prêts à l'emploi (§2 : l'IA devient guide du musée, ou maître du jeu de la visite du futur).
@@ -10,6 +18,8 @@ Il ne lit aucun fichier de données : il appelle l'API HTTP du site (`MUSEE_API_
 Le serveur propose **8 outils si `DOCAGENT_URL` est définie, 7 sinon** (`relire_fiche` n'existe qu'avec DocAgent).
 
 **Lecture seule, et c'est voulu.** Le cahier des charges (§6.3) n'accepte un outil qui agit que s'il correspond à une fonctionnalité qui existe vraiment sur le site, sans rien ajouter juste pour le MCP. Or aucune fonctionnalité du site n'écrit : l'API (§5) est en lecture seule, sauf le calcul de la fin du futur, qui ne stocke rien. Le serveur n'a donc **aucun outil qui écrit** : `obtenir_fin_du_futur` calcule sans rien enregistrer, et `relire_fiche` lance l'atelier DocAgent du site et renvoie des propositions, sans rien modifier.
+
+**L'outil qui lance une action : `relire_fiche`.** Il déclenche une vraie fonctionnalité du site, l'atelier DocAgent (relecture d'une fiche par des agents IA : vérification, correction, simplification, synthèse), celui que les visiteurs utilisent sur le site. Il n'écrit rien : DocAgent renvoie des propositions et des anomalies, la fiche du musée reste inchangée.
 
 | Outil | Ce qu'il fait | Exemple de question |
 |---|---|---|
@@ -146,6 +156,24 @@ MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authen
   Avec le jeton : ajoutez `"--header", "Authorization: Bearer <MCP_TOKEN>"` à la fin de `args`.
 
 - MCP Inspector : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », même URL (jeton dans « Authentication » pour `relire_fiche`).
+
+- VS Code / GitHub Copilot : `.vscode/mcp.json` à la racine du projet :
+
+  ```json
+  { "servers": { "musee": { "type": "http", "url": "https://musee-mcp-one.vercel.app/mcp" } } }
+  ```
+
+  Avec le jeton : `"headers": { "Authorization": "Bearer <MCP_TOKEN>" }` dans l'entrée `musee`. (Les versions récentes de Copilot lisent aussi un `.mcp.json` à la racine, au format `mcpServers` ci-dessus, celui de Claude Code.)
+
+- Cursor : `~/.cursor/mcp.json` (tous les projets) ou `.cursor/mcp.json` (ce projet) :
+
+  ```json
+  { "mcpServers": { "musee": { "url": "https://musee-mcp-one.vercel.app/mcp" } } }
+  ```
+
+  Avec le jeton : `"headers": { "Authorization": "Bearer <MCP_TOKEN>" }` dans l'entrée `musee`.
+
+- ChatGPT (web) : ajoutez un serveur MCP personnalisé (selon la version, « connecteur » en mode développeur, ou chatgpt.com/plugins → « + » → « Add custom MCP server »), avec l'URL `https://musee-mcp-one.vercel.app/mcp` et l'authentification « No authentication » (les 7 outils de lecture ; `relire_fiche` répondra « Jeton requis »).
 
 **En local** : compilez d'abord (`npm run build`) et remplacez `/chemin/absolu/vers` par le chemin du dépôt.
 
