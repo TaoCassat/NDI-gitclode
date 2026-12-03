@@ -10,6 +10,20 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { MuseeApi } from "./api.js";
 import type { DocAgent } from "./docagent.js";
 import { creerServeur } from "./server.js";
+import type { OptionsOutils } from "./tools.js";
+
+/**
+ * Vrai si le corps contient une requête qui demande la progression (`_meta.progressToken`).
+ * La réponse est alors un flux SSE dans le même POST, pour y glisser les
+ * `notifications/progress` avant le résultat ; sinon, réponse JSON simple (inchangée).
+ */
+function demandeProgression(corps: unknown): boolean {
+  const messages = Array.isArray(corps) ? corps : [corps];
+  return messages.some((m) => {
+    const token = (m as { params?: { _meta?: { progressToken?: unknown } } } | null)?.params?._meta?.progressToken;
+    return typeof token === "string" || typeof token === "number";
+  });
+}
 
 /** Taille maximale du corps d'une requête (les appels d'outils font quelques centaines d'octets). */
 export const TAILLE_MAX_CORPS = 64 * 1024;
@@ -45,9 +59,14 @@ async function lireCorps(req: IncomingMessage, max: number): Promise<string | "t
   return Buffer.concat(morceaux).toString("utf8");
 }
 
+export interface OptionsHandler extends OptionsOutils {
+  tailleMax?: number;
+  docagent?: DocAgent;
+}
+
 export function creerHandlerMcp(
   api: MuseeApi,
-  { tailleMax = TAILLE_MAX_CORPS, docagent }: { tailleMax?: number; docagent?: DocAgent } = {},
+  { tailleMax = TAILLE_MAX_CORPS, docagent, ...outils }: OptionsHandler = {},
 ): HandlerMcp {
   return async (req, res) => {
     if (req.method !== "POST") {
@@ -72,8 +91,11 @@ export function creerHandlerMcp(
       return;
     }
 
-    const server = creerServeur(api, docagent);
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    const server = creerServeur(api, docagent, outils);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: !demandeProgression(corps),
+    });
     res.on("close", () => {
       void transport.close();
       void server.close();
@@ -89,8 +111,8 @@ export function creerHandlerMcp(
 }
 
 /** Serveur HTTP local (sans listen) : `/mcp` → handler, tout autre chemin → 404. */
-export function creerServeurHttp(api: MuseeApi, docagent?: DocAgent): Server {
-  const handler = creerHandlerMcp(api, { docagent });
+export function creerServeurHttp(api: MuseeApi, options: Omit<OptionsHandler, "tailleMax"> = {}): Server {
+  const handler = creerHandlerMcp(api, options);
   return createServer((req, res) => {
     const chemin = new URL(req.url ?? "/", "http://localhost").pathname;
     if (chemin !== "/mcp") {

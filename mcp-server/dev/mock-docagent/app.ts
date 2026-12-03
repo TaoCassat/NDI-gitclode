@@ -12,11 +12,17 @@ const ID = /^(inv|fut)-\d{4}(-\d{2})?$/;
 export interface MockDocAgent extends Server {
   /** Dernier corps JSON reçu (pour les tests). */
   dernier?: Record<string, any>;
+  /** Nombre de requêtes reçues, et nombre de requêtes abandonnées par l'appelant avant la réponse. */
+  recues: number;
+  abandonnees: number;
 }
 
-/** `echec: true` : répond toujours 500, comme DocAgent sans clé LLM. */
-export function createMockDocAgent({ echec = false } = {}): MockDocAgent {
-  const serveur: MockDocAgent = createServer(async (req, res) => {
+/**
+ * `echec: true` : répond toujours 500, comme DocAgent sans clé LLM.
+ * `delaiMs` : attend avant de répondre, comme le vrai DocAgent (~55 s avec le LLM).
+ */
+export function createMockDocAgent({ echec = false, delaiMs = 0 } = {}): MockDocAgent {
+  const serveur = createServer(async (req, res) => {
     const repondre = (status: number, corps: unknown) => {
       res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify(corps));
@@ -32,6 +38,20 @@ export function createMockDocAgent({ echec = false } = {}): MockDocAgent {
       return repondre(400, { erreur: "Paramètres invalides." });
     }
     serveur.dernier = b;
+    serveur.recues += 1;
+    if (delaiMs > 0) {
+      const fini = await new Promise<boolean>((r) => {
+        const t = setTimeout(() => r(true), delaiMs);
+        res.once("close", () => {
+          clearTimeout(t);
+          r(false);
+        });
+      });
+      if (!fini) {
+        serveur.abandonnees += 1;
+        return;
+      }
+    }
     const doc = typeof b.document === "string" ? b.document.trim() : "";
     if (doc.length < 10) return repondre(400, { erreur: "Le document doit contenir au moins 10 caractères." });
     if (doc.length > 25_000) return repondre(400, { erreur: "Le document dépasse la limite de 25 000 caractères." });
@@ -74,6 +94,8 @@ export function createMockDocAgent({ echec = false } = {}): MockDocAgent {
       dureeTotaleMs: 1,
       modele: "faux-docagent",
     });
-  });
+  }) as MockDocAgent;
+  serveur.recues = 0;
+  serveur.abandonnees = 0;
   return serveur;
 }

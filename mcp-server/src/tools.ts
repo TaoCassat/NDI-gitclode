@@ -7,7 +7,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { ApiError, type MuseeApi } from "./api.js";
-import { MODES_DOCAGENT, type DocAgent } from "./docagent.js";
+import { jetonValide } from "./auth.js";
+import { DELAI_DOCAGENT_PROGRESSION_MS, MODES_DOCAGENT, type DocAgent } from "./docagent.js";
 
 type Nature = "historique" | "anticipation";
 type Invention = { id: string; nature?: unknown; [cle: string]: unknown };
@@ -179,7 +180,28 @@ function propositionsDocAgent(r: Objet) {
   };
 }
 
-export function enregistrerOutils(server: McpServer, api: MuseeApi, docagent?: DocAgent): void {
+export const JETON_REQUIS =
+  "Jeton requis : sur ce serveur, relire_fiche exige l'en-tête HTTP « Authorization: Bearer <jeton> ». Les autres outils restent libres.";
+
+/** Intervalle par défaut des `notifications/progress` pendant l'appel à DocAgent. */
+export const INTERVALLE_PROGRESSION_MS = 5_000;
+
+export interface OptionsOutils {
+  /**
+   * Jeton exigé pour `relire_fiche` (MCP_TOKEN, transport HTTP seulement).
+   * Absent : l'outil reste libre (stdio local, ou MCP_TOKEN non défini).
+   */
+  jeton?: string;
+  /** Intervalle des notifications de progression (tests). */
+  intervalleProgressionMs?: number;
+}
+
+export function enregistrerOutils(
+  server: McpServer,
+  api: MuseeApi,
+  docagent?: DocAgent,
+  { jeton, intervalleProgressionMs = INTERVALLE_PROGRESSION_MS }: OptionsOutils = {},
+): void {
   server.registerTool(
     "rechercher_inventions",
     {
@@ -341,7 +363,9 @@ export function enregistrerOutils(server: McpServer, api: MuseeApi, docagent?: D
       "relire_fiche",
       {
         title: "Faire relire une fiche par DocAgent",
-        description: DESCRIPTIONS.relire_fiche,
+        description: jeton
+          ? `${DESCRIPTIONS.relire_fiche} Sur ce serveur, l'outil exige un jeton (en-tête Authorization: Bearer).`
+          : DESCRIPTIONS.relire_fiche,
         inputSchema: {
           id: z.string().regex(ID_INVENTION, "Id attendu : inv-AAAA-NN ou fut-AAAA.").describe("Fiche du musée, ex. inv-2012-01 ou fut-2030."),
           mode: z
@@ -359,15 +383,44 @@ export function enregistrerOutils(server: McpServer, api: MuseeApi, docagent?: D
         // N'écrit rien : DocAgent renvoie des propositions. Monde ouvert : DocAgent appelle un LLM.
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       },
-      ({ id, mode, instruction }) =>
+      ({ id, mode, instruction }, extra) =>
         appel(async () => {
+          // Jeton contrôlé avant tout appel (API du musée, DocAgent). Même message pour un jeton
+          // absent ou faux, et le jeton n'apparaît dans aucun log, erreur ni réponse.
+          if (jeton && !jetonValide(extra.requestInfo?.headers.authorization, jeton)) return erreur(JETON_REQUIS, 401);
+
           const invention = avecNature(await api.get<Invention>(`/inventions/${encodeURIComponent(id)}`));
-          const reponse = await docagent.relire({
-            document: ficheEnDocument(invention),
-            mode,
-            inventionId: id,
-            ...(instruction && { instruction }),
-          });
+          const progressToken = extra._meta?.progressToken;
+          const debut = Date.now();
+          let progression = 0;
+          // Progression régulière si le client l'a demandée : il peut réarmer son délai à chaque
+          // notification, d'où un délai DocAgent plus long dans ce cas (voir docagent.ts).
+          const minuteur =
+            progressToken === undefined
+              ? undefined
+              : setInterval(() => {
+                  if (extra.signal.aborted) return;
+                  progression += 1;
+                  const secondes = Math.round((Date.now() - debut) / 1000);
+                  extra
+                    .sendNotification({
+                      method: "notifications/progress",
+                      params: { progressToken, progress: progression, message: `DocAgent relit la fiche ${id} (${secondes} s)…` },
+                    })
+                    .catch(() => {});
+                }, intervalleProgressionMs);
+          let reponse: Record<string, unknown>;
+          try {
+            reponse = await docagent.relire(
+              { document: ficheEnDocument(invention), mode, inventionId: id, ...(instruction && { instruction }) },
+              {
+                signal: extra.signal,
+                ...(progressToken !== undefined && { timeoutMs: DELAI_DOCAGENT_PROGRESSION_MS }),
+              },
+            );
+          } finally {
+            clearInterval(minuteur);
+          }
           return resultat({
             nature: invention.nature,
             avertissement: AVERTISSEMENT_IA,

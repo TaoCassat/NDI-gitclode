@@ -28,6 +28,21 @@ export interface DocAgentOptions {
  */
 export const DELAI_DOCAGENT_MS = 55_000;
 
+/**
+ * Délai quand le client a demandé la progression (`progressToken`) : le serveur émet
+ * alors des `notifications/progress` régulières, et un client qui réarme son délai à
+ * chaque progression ne coupe plus à 60 s. 150 s couvrent le pire cas de DocAgent
+ * (3 appels LLM en série de 45 s chacun, plus les lectures de l'API du musée).
+ */
+export const DELAI_DOCAGENT_PROGRESSION_MS = 150_000;
+
+export interface OptionsRelecture {
+  /** Annulation par le client (ou fermeture de la connexion). */
+  signal?: AbortSignal;
+  /** Remplace le délai par défaut du client DocAgent pour cet appel. */
+  timeoutMs?: number;
+}
+
 export class DocAgent {
   private readonly base: string;
   private readonly timeoutMs: number;
@@ -47,24 +62,26 @@ export class DocAgent {
     this.fetchImpl = options.fetch ?? fetch;
   }
 
-  async relire(requete: RequeteDocAgent): Promise<Record<string, unknown>> {
+  async relire(requete: RequeteDocAgent, options: OptionsRelecture = {}): Promise<Record<string, unknown>> {
+    const timeoutMs = options.timeoutMs ?? this.timeoutMs;
+    const delai = AbortSignal.timeout(timeoutMs);
+    const signal = options.signal ? AbortSignal.any([delai, options.signal]) : delai;
     let res: Response;
+    let texte: string;
     try {
       res = await this.fetchImpl(`${this.base}/docagent/run`, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify(requete),
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal,
       });
-    } catch (e) {
-      const raison =
-        e instanceof Error && e.name === "TimeoutError"
-          ? `délai de ${Math.round(this.timeoutMs / 1000)} s dépassé`
-          : "connexion impossible";
+      texte = await res.text();
+    } catch {
+      if (options.signal?.aborted && !delai.aborted) throw new ApiError(0, "Relecture annulée par le client.");
+      const raison = delai.aborted ? `délai de ${Math.round(timeoutMs / 1000)} s dépassé` : "connexion impossible";
       throw new ApiError(0, `DocAgent injoignable (${raison}).`);
     }
 
-    const texte = await res.text();
     let donnees: unknown;
     try {
       donnees = texte ? JSON.parse(texte) : undefined;
