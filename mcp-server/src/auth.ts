@@ -1,15 +1,17 @@
 /**
- * Contrôle du jeton `Authorization: Bearer …` (§6.5), réservé à un futur outil qui écrit.
- * Les outils de lecture restent accessibles sans jeton : rien ici ne leur est appliqué.
+ * Contrôle du jeton `Authorization: Bearer …` (§6.5). Il sert aujourd'hui à `relire_fiche`
+ * en HTTP quand `MCP_TOKEN` est défini (l'outil consomme le quota LLM de DocAgent) ; voir le
+ * handler de l'outil dans `tools.ts`. Les 7 outils de lecture restent accessibles sans jeton,
+ * et aucun jeton n'est demandé en stdio (serveur local).
  *
- * Usage prévu dans un outil qui écrit (le transport HTTP transmet les en-têtes) :
- *   if (!jetonValide(extra.requestInfo?.headers.authorization, process.env.MCP_TOKEN)) → erreur
+ * Usage (le transport HTTP transmet les en-têtes) :
+ *   if (jeton && !jetonValide(extra.requestInfo?.headers.authorization, jeton)) → erreur JETON_REQUIS
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 
 /**
  * Vrai si l'en-tête `Authorization` porte exactement le jeton attendu (schéma Bearer).
- * Faux si aucun jeton n'est configuré : un outil qui écrit reste alors fermé.
+ * Faux si aucun jeton n'est configuré.
  * Comparaison à temps constant (empreintes SHA-256 de même longueur).
  */
 export function jetonValide(enTete: string | string[] | undefined, attendu: string | undefined): boolean {

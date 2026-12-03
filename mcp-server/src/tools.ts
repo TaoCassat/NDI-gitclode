@@ -49,12 +49,29 @@ function resume(inv: Invention) {
 /** Garantit `nature` sur chaque invention, même si l'API l'omettait. */
 function avecNature<T extends Invention>(inv: T): T & { nature: Nature } {
   const nature: Nature =
-    inv.nature === "historique" || inv.nature === "anticipation"
-      ? inv.nature
-      : inv.id.startsWith("fut-")
-        ? "anticipation"
-        : "historique";
+    inv.nature === "historique" || inv.nature === "anticipation" ? inv.nature : natureDepuisId(inv.id);
   return { ...inv, nature };
+}
+
+/** `fut-*` = anticipation (2027-2046), le reste (`inv-*`) = historique. */
+function natureDepuisId(id: string): Nature {
+  return id.startsWith("fut-") ? "anticipation" : "historique";
+}
+
+/** Natures présentes, sans doublon, dans un ordre stable (historique puis anticipation). */
+function naturesPresentes(natures: Nature[]): Nature[] {
+  return (["historique", "anticipation"] as const).filter((n) => natures.includes(n));
+}
+
+/** Pour une liste qui regroupe des inventions : natures réellement présentes, note, avertissement si du futur. */
+function avecNaturesDeduites(natures: Nature[], donnees: Record<string, unknown>): Record<string, unknown> {
+  const presentes = naturesPresentes(natures);
+  return {
+    natures: presentes,
+    note: "La nature (historique ou anticipation) est donnée sur chaque invention : rechercher_inventions ou consulter_invention.",
+    ...(presentes.includes("anticipation") && { avertissement: AVERTISSEMENT_ANTICIPATION }),
+    ...donnees,
+  };
 }
 
 function resultat(donnees: Record<string, unknown>): CallToolResult {
@@ -79,6 +96,9 @@ async function appel(fn: () => Promise<CallToolResult>): Promise<CallToolResult>
     return erreur("Erreur inattendue du serveur MCP.");
   }
 }
+
+/** Schémas stricts (§6.5) : tout argument inconnu est rejeté par le SDK avec une erreur d'outil. */
+const SANS_ARGUMENT = z.object({}).strict();
 
 const LECTURE = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -205,24 +225,26 @@ export function enregistrerOutils(
     {
       title: "Rechercher des inventions",
       description: DESCRIPTIONS.rechercher_inventions,
-      inputSchema: {
-        q: z.string().trim().min(1).max(200).optional().describe("Mot-clé (titre, résumé, tags, acteurs…)."),
-        salle_id: z
-          .string()
-          .regex(/^[a-z_]{1,30}$/)
-          .optional()
-          .describe("Id de salle : numerique, espace, sante, sciences, planete ou atelier."),
-        annee_min: z.number().int().min(2006).max(2046).optional().describe("Année minimale (incluse)."),
-        annee_max: z.number().int().min(2006).max(2046).optional().describe("Année maximale (incluse)."),
-        nature: z.enum(["historique", "anticipation"]).optional().describe("Sans valeur : les deux."),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(50)
-          .default(LIMITE_DEFAUT)
-          .describe(`Nombre maximal de résultats (${LIMITE_DEFAUT} par défaut).`),
-      },
+      inputSchema: z
+        .object({
+          q: z.string().trim().min(1).max(200).optional().describe("Mot-clé (titre, résumé, tags, acteurs…)."),
+          salle_id: z
+            .string()
+            .regex(/^[a-z_]{1,30}$/)
+            .optional()
+            .describe("Id de salle : numerique, espace, sante, sciences, planete ou atelier."),
+          annee_min: z.number().int().min(2006).max(2046).optional().describe("Année minimale (incluse)."),
+          annee_max: z.number().int().min(2006).max(2046).optional().describe("Année maximale (incluse)."),
+          nature: z.enum(["historique", "anticipation"]).optional().describe("Sans valeur : les deux."),
+          limit: z
+            .number()
+            .int()
+            .min(1)
+            .max(50)
+            .default(LIMITE_DEFAUT)
+            .describe(`Nombre maximal de résultats (${LIMITE_DEFAUT} par défaut).`),
+        })
+        .strict(),
       annotations: LECTURE,
     },
     ({ limit, ...filtres }) =>
@@ -248,9 +270,11 @@ export function enregistrerOutils(
     {
       title: "Consulter une invention",
       description: DESCRIPTIONS.consulter_invention,
-      inputSchema: {
-        id: z.string().regex(ID_INVENTION, "Id attendu : inv-AAAA-NN ou fut-AAAA.").describe("Ex. inv-2012-01 ou fut-2030."),
-      },
+      inputSchema: z
+        .object({
+          id: z.string().regex(ID_INVENTION, "Id attendu : inv-AAAA-NN ou fut-AAAA.").describe("Ex. inv-2012-01 ou fut-2030."),
+        })
+        .strict(),
       annotations: LECTURE,
     },
     ({ id }) =>
@@ -269,15 +293,17 @@ export function enregistrerOutils(
     {
       title: "Obtenir la fin du futur",
       description: DESCRIPTIONS.obtenir_fin_du_futur,
-      inputSchema: {
-        choix: z
-          .array(z.string().regex(/^c[1-4]-[a-z]+$/, "Id de carte attendu, ex. c1-humain."))
-          .length(4)
-          .refine((ids) => ids.every((id, i) => id.startsWith(`c${i + 1}-`)), {
-            message: "Une carte par époque, dans l'ordre : c1-…, c2-…, c3-…, c4-….",
-          })
-          .describe("4 ids de cartes, une par époque dans l'ordre, ex. [\"c1-humain\",\"c2-tech\",\"c3-humain\",\"c4-planete\"]."),
-      },
+      inputSchema: z
+        .object({
+          choix: z
+            .array(z.string().regex(/^c[1-4]-[a-z]+$/, "Id de carte attendu, ex. c1-humain."))
+            .length(4)
+            .refine((ids) => ids.every((id, i) => id.startsWith(`c${i + 1}-`)), {
+              message: "Une carte par époque, dans l'ordre : c1-…, c2-…, c3-…, c4-….",
+            })
+            .describe("4 ids de cartes, une par époque dans l'ordre, ex. [\"c1-humain\",\"c2-tech\",\"c3-humain\",\"c4-planete\"]."),
+        })
+        .strict(),
       annotations: LECTURE,
     },
     ({ choix }) =>
@@ -297,27 +323,53 @@ export function enregistrerOutils(
 
   server.registerTool(
     "lister_salles",
-    { title: "Lister les salles", description: DESCRIPTIONS.lister_salles, inputSchema: {}, annotations: LECTURE },
+    { title: "Lister les salles", description: DESCRIPTIONS.lister_salles, inputSchema: SANS_ARGUMENT, annotations: LECTURE },
     () =>
       appel(async () => {
-        const salles = await api.get<Objet[]>("/salles");
-        return resultat({ nature: "historique", total: salles.length, salles });
+        // Les salles (§4.1) ne listent pas leurs inventions : on les déduit de `GET /api/inventions`
+        // (historiques + tronc commun du futur), pour donner les natures réellement présentes.
+        const [liste, inventions] = await Promise.all([
+          api.get<Objet[]>("/salles"),
+          api.get<Invention[]>("/inventions"),
+        ]);
+        const parSalle = new Map<unknown, Invention[]>();
+        for (const inv of inventions) parSalle.set(inv.salle_id, [...(parSalle.get(inv.salle_id) ?? []), inv]);
+        const salles = liste.map((salle) => {
+          const contenu = (parSalle.get(salle.id) ?? []).map(avecNature);
+          return {
+            ...salle,
+            natures: naturesPresentes(contenu.map((i) => i.nature)),
+            nombre_inventions: {
+              historique: contenu.filter((i) => i.nature === "historique").length,
+              anticipation: contenu.filter((i) => i.nature === "anticipation").length,
+            },
+          };
+        });
+        return resultat(avecNaturesDeduites(salles.flatMap((s) => s.natures), { total: salles.length, salles }));
       }),
   );
 
   server.registerTool(
     "lister_expositions",
-    { title: "Lister les expositions", description: DESCRIPTIONS.lister_expositions, inputSchema: {}, annotations: LECTURE },
+    { title: "Lister les expositions", description: DESCRIPTIONS.lister_expositions, inputSchema: SANS_ARGUMENT, annotations: LECTURE },
     () =>
       appel(async () => {
-        const expositions = await api.get<Objet[]>("/expositions");
-        return resultat({ nature: "historique", total: expositions.length, expositions });
+        // Nature déduite des ids listés (`inv-*` historique, `fut-*` anticipation), jamais codée en dur.
+        const expositions = (await api.get<Objet[]>("/expositions")).map((expo) => ({
+          ...expo,
+          natures: naturesPresentes(
+            (Array.isArray(expo.inventions) ? expo.inventions : []).map((id) => natureDepuisId(String(id))),
+          ),
+        }));
+        return resultat(
+          avecNaturesDeduites(expositions.flatMap((e) => e.natures), { total: expositions.length, expositions }),
+        );
       }),
   );
 
   server.registerTool(
     "lister_parcours",
-    { title: "Lister les parcours", description: DESCRIPTIONS.lister_parcours, inputSchema: {}, annotations: LECTURE },
+    { title: "Lister les parcours", description: DESCRIPTIONS.lister_parcours, inputSchema: SANS_ARGUMENT, annotations: LECTURE },
     () =>
       appel(async () => {
         const parcours = (await api.get<Objet[]>("/parcours")).map((p) => ({
@@ -340,9 +392,11 @@ export function enregistrerOutils(
     {
       title: "Consulter le futur",
       description: DESCRIPTIONS.consulter_futur,
-      inputSchema: {
-        epoque_id: z.enum(EPOQUES).optional().describe("Une seule époque (epoque-1 à epoque-4). Sans valeur : les 4."),
-      },
+      inputSchema: z
+        .object({
+          epoque_id: z.enum(EPOQUES).optional().describe("Une seule époque (epoque-1 à epoque-4). Sans valeur : les 4."),
+        })
+        .strict(),
       annotations: LECTURE,
     },
     ({ epoque_id }) =>
@@ -364,20 +418,22 @@ export function enregistrerOutils(
         description: jeton
           ? `${DESCRIPTIONS.relire_fiche} Sur ce serveur, l'outil exige un jeton (en-tête Authorization: Bearer).`
           : DESCRIPTIONS.relire_fiche,
-        inputSchema: {
-          id: z.string().regex(ID_INVENTION, "Id attendu : inv-AAAA-NN ou fut-AAAA.").describe("Fiche du musée, ex. inv-2012-01 ou fut-2030."),
-          mode: z
-            .enum(MODES_DOCAGENT)
-            .default("verification")
-            .describe("verification (défaut), correction, simplification, synthese ou complet."),
-          instruction: z
-            .string()
-            .trim()
-            .min(1)
-            .max(500)
-            .optional()
-            .describe("Consigne libre pour DocAgent, ex. « pour un enfant de 10 ans »."),
-        },
+        inputSchema: z
+          .object({
+            id: z.string().regex(ID_INVENTION, "Id attendu : inv-AAAA-NN ou fut-AAAA.").describe("Fiche du musée, ex. inv-2012-01 ou fut-2030."),
+            mode: z
+              .enum(MODES_DOCAGENT)
+              .default("verification")
+              .describe("verification (défaut), correction, simplification, synthese ou complet."),
+            instruction: z
+              .string()
+              .trim()
+              .min(1)
+              .max(500)
+              .optional()
+              .describe("Consigne libre pour DocAgent, ex. « pour un enfant de 10 ans »."),
+          })
+          .strict(),
         // N'écrit rien : DocAgent renvoie des propositions. Monde ouvert : DocAgent appelle un LLM.
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       },
