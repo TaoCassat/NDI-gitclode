@@ -61,10 +61,11 @@ const panneau = creer("nav", { class: "menu", id: "menu-principal", "aria-label"
 );
 document.body.append(panneau, bouton);
 
-// Widget DocAgent (bulle « ✦ DocAgent » en bas à droite), chargé ici une seule fois pour les 7 pages.
-// Il se place à gauche de la colonne --reserve-menu ; menu.css le masque pendant l'intro et sous le menu ouvert.
+// Widget DocAgent (bulle « ✦ DocAgent » en bas à droite), chargé ici une seule fois pour les pages intérieures.
+// Il se place à gauche de la colonne --reserve-menu ; menu.css le masque sous le menu ouvert.
 const WIDGET_DOCAGENT = "https://musee-docagent.vercel.app/widget.js";
-if (!document.querySelector(`script[src="${WIDGET_DOCAGENT}"]`)) {
+// Pas de widget sur l'accueil (page épurée, décision de l'équipe) : seulement sur les 6 autres pages.
+if (pageCourante !== "accueil" && !document.querySelector(`script[src="${WIDGET_DOCAGENT}"]`)) {
   document.body.append(creer("script", { src: WIDGET_DOCAGENT, async: "" }));
 }
 
