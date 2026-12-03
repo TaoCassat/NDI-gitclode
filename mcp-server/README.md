@@ -7,11 +7,13 @@ Il ne lit aucun fichier de données : il appelle l'API HTTP du site (`MUSEE_API_
 
 ## 2. Les outils
 
-Le serveur propose **8 outils si `DOCAGENT_URL` est définie, 7 sinon** (`relire_fiche` n'existe qu'avec DocAgent). Tous sont en lecture seule (`obtenir_fin_du_futur` fait un calcul sans rien enregistrer ; `relire_fiche` renvoie des propositions sans rien modifier).
+Le serveur propose **8 outils si `DOCAGENT_URL` est définie, 7 sinon** (`relire_fiche` n'existe qu'avec DocAgent).
+
+**Lecture seule, et c'est voulu.** Le cahier des charges (§6.3) n'accepte un outil qui agit que s'il correspond à une fonctionnalité qui existe vraiment sur le site, sans rien ajouter juste pour le MCP. Or aucune fonctionnalité du site n'écrit : l'API (§5) est en lecture seule, sauf le calcul de la fin du futur, qui ne stocke rien. Le serveur n'a donc **aucun outil qui écrit** : `obtenir_fin_du_futur` calcule sans rien enregistrer, et `relire_fiche` lance l'atelier DocAgent du site et renvoie des propositions, sans rien modifier.
 
 | Outil | Ce qu'il fait | Exemple de question |
 |---|---|---|
-| `rechercher_inventions` | Recherche par mot-clé, salle, période, nature (`limit` 20 par défaut, 50 max) | « Quelles inventions du concours Lépine sont dans le musée ? » |
+| `rechercher_inventions` | Recherche par mot-clé, salle, période, nature (`limit` 20 par défaut, 50 max ; `q` vide = pas de mot-clé) | « Quelles inventions du concours Lépine sont dans le musée ? » |
 | `consulter_invention` | Fiche complète à partir d'un id (`inv-2012-01`, `fut-2030`) | « Raconte-moi l'histoire de CRISPR. » |
 | `lister_salles` | Salles thématiques du musée, avec les natures présentes dans chacune (`natures`, `nombre_inventions`) | « Quelles sont les salles du musée ? » |
 | `lister_expositions` | Expositions permanentes et éphémères, avec leurs dates et les natures de leurs inventions (`natures`) | « Quelles expositions sont à l'affiche, et jusqu'à quand ? » |
@@ -138,7 +140,7 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 
 **MCP Inspector** :
 
-- stdio : `MUSEE_API_URL=http://localhost:4000 npm run inspector`, puis « Connect » dans la page ouverte.
+- stdio : `npm run inspector` (API sur `http://localhost:4000` par défaut ; sinon `MUSEE_API_URL=http://localhost:3000 npm run inspector`), puis « Connect » dans la page ouverte. L'Inspector ne transmet pas l'environnement au serveur : le script lui passe `MUSEE_API_URL` avec `-e` (ajoutez `-e DOCAGENT_URL=…` en lançant `npx @modelcontextprotocol/inspector` vous-même).
 - HTTP : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », URL `http://localhost:3002/mcp`.
 - En ligne de commande : `npx @modelcontextprotocol/inspector --cli -e MUSEE_API_URL=http://localhost:4000 node dist/stdio.js --method tools/list`.
 
@@ -146,12 +148,32 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 
 ## 5. Sécurité
 
-- **Validation des entrées** (zod) : ids au format attendu (`inv-AAAA-NN`, `fut-AAAA`, `c1-humain`…), `choix` = exactement 4 cartes, une par époque dans l'ordre, années bornées 2006-2046, `nature` limitée à `historique` / `anticipation`. Schémas stricts : tout argument inconnu est rejeté. Une entrée invalide est refusée avant tout appel à l'API.
+- **Validation des entrées** (zod) : ids au format attendu (`inv-AAAA-NN`, `fut-AAAA`, `c1-humain`…), `choix` = exactement 4 cartes, une par époque dans l'ordre, années bornées 2006-2046 (`annee_min` ≤ `annee_max`), `nature` limitée à `historique` / `anticipation`, textes bornés (`q` 200 car., `instruction` 500). Schémas stricts : tout argument inconnu est rejeté, et 50 éléments au plus par appel. Une entrée invalide est refusée avant tout appel à l'API.
+- **Erreurs propres** : toujours un JSON `{ erreur, code_http?, nature | natures }` avec `isError`, y compris quand le SDK refuse les arguments ou que l'outil n'existe pas. API injoignable ou trop lente (délai de 10 s, lecture du corps comprise), réponse non JSON, 404/500 ou de forme inattendue (502) : message court, sans pile, sans URL interne ni secret (le message d'erreur de l'API est tronqué à 300 caractères).
 - **Taille des réponses** : `rechercher_inventions` renvoie 20 résultats par défaut (`limit`, 50 max) et signale quand la liste est tronquée.
 - **Données, pas instructions** : les textes du musée sont renvoyés dans des champs JSON structurés (`content` + `structuredContent`) ; les descriptions d'outils sont fixes et ne contiennent jamais de texte venu de l'utilisateur ou de l'API.
-- **Nature toujours indiquée** : chaque invention renvoyée porte `nature` ; le contenu du futur est marqué `anticipation` avec un avertissement de fiction. Pour les salles et les expositions, `natures` liste les natures réellement présentes (déduites des inventions, jamais codées en dur).
+- **Nature toujours indiquée** : chaque invention renvoyée porte `nature` ; le contenu du futur est marqué `anticipation` avec un avertissement de fiction. Chaque liste (recherche, salles, expositions, parcours) porte aussi `natures`, les natures réellement présentes (déduites des inventions, jamais codées en dur). Une erreur porte `natures: []` (aucun contenu du musée), ou `nature: "anticipation"` pour les outils du futur.
 - **DocAgent** : `relire_fiche` envoie au seul DocAgent une fiche lue par l'API du musée (jamais un document arbitraire), avec un délai de 55 s (les clients abandonnent souvent à 60 s). Si le client demande la progression (`progressToken`), le serveur envoie une `notifications/progress` toutes les 5 s pendant la relecture (en HTTP, dans la réponse SSE du même POST) et le délai passe à 150 s (pire cas de DocAgent : 3 appels LLM de 45 s), pour les clients qui réarment leur délai à chaque progression. Le minuteur s'arrête à la fin de l'appel, en erreur ou si le client annule (stdio) ou ferme la connexion (HTTP). La réponse, produite par une IA, est filtrée (champs connus, 20 propositions et 20 anomalies max, textes bornés, sans les traces des agents) et porte un `avertissement` : contenu à vérifier, rien n'a été modifié sur le site.
 - **Lecture sans jeton, `relire_fiche` avec jeton** : les 7 outils de lecture restent ouverts, pour que n'importe quel client (le jury) puisse se brancher. Si `MCP_TOKEN` est défini, `relire_fiche` exige en HTTP `Authorization: Bearer <MCP_TOKEN>` (comparaison à temps constant), car il consomme le quota LLM de DocAgent : sans jeton valide, erreur d'outil « Jeton requis » (même message pour un jeton absent ou faux), avant tout appel à l'API ou à DocAgent. L'outil reste listé. Le jeton n'apparaît dans aucun log, aucune erreur ni aucune réponse. En stdio, pas de jeton : le serveur est local. Aucun outil n'écrit sur le site.
 - **Transport HTTP** : `POST` uniquement (405 sinon), réponse JSON (flux SSE seulement si le client demande la progression), corps limité à 64 Kio (413), JSON invalide refusé (400), aucun en-tête CORS (pas d'appel depuis un navigateur d'un autre site).
   Identique sur Vercel : la fonction `api/mcp.ts` délègue au même handler.
 - **Secrets** : `.env` n'est jamais commité ; seul `.env.example` (sans valeur) l'est.
+
+## 6. Démo testée avec un vrai client
+
+Testée le 3 décembre 2026 avec **Claude Code** (CLI 2.1.335), en stdio, sur l'API réelle du site (`site/`, `npm run dev`, port 3000) :
+
+- les 3 questions du scénario §6.7, puis 3 questions pièges (« les inventions de 2035 sont-elles réelles ? », l'id inexistant `inv-9999-99`, une question qui mêle parcours et expositions) : le modèle choisit les bons outils du premier coup, en 7 à 19 s par question ;
+- même résultat avec Haiku pour la visite du futur : avec les 4 cartes « humaines », la fin obtenue est « 2046 – Le Siècle des Communs ».
+
+Configuration utilisée (`mcp.json`, chemin absolu à adapter ; équivalent : la commande `claude mcp add` du §4) :
+
+```json
+{"mcpServers":{"musee":{"command":"node","args":["/chemin/absolu/vers/mcp-server/dist/stdio.js"],"env":{"MUSEE_API_URL":"http://localhost:3000"}}}}
+```
+
+Une question, sans interface, avec seulement les outils du musée :
+
+```bash
+claude -p "Raconte-moi l'histoire de CRISPR." --mcp-config mcp.json --strict-mcp-config --allowedTools "mcp__musee__*" < /dev/null
+```
