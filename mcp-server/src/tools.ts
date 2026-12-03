@@ -87,7 +87,7 @@ const MAX_ELEMENTS = 20;
 const MAX_TEXTE = 2_000;
 const MAX_DOCUMENT = 25_000;
 
-/** Met une fiche du musée en texte pour DocAgent (même plan que la fiche éditable de DocAgent). */
+/** Met une fiche du musée en texte pour DocAgent (même plan que la fiche éditable de DocAgent). Champ vide = ligne ou section omise. */
 export function ficheEnDocument(inv: Invention & { nature: Nature }): string {
   const txt = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
   const liste = (v: unknown) => (Array.isArray(v) ? v.map(txt).filter(Boolean).join(", ") : txt(v));
@@ -111,10 +111,8 @@ export function ficheEnDocument(inv: Invention & { nature: Nature }): string {
     ...section("Description", txt(inv.description)),
     ...section("Impact", txt(inv.impact)),
     ...section("Mots-clés", liste(inv.tags)),
-    ...section(
-      "Sources",
-      sources.length ? sources.map((s) => `- ${s}`).join("\n") : "- Aucune source enregistrée (à vérifier avant mise en ligne)",
-    ),
+    // Section absente si la fiche n'a pas de sources : aucun texte de remplissage qui inciterait le LLM à signaler un manque.
+    ...section("Sources", sources.map((s) => `- ${s}`).join("\n")),
   ]
     .join("\n")
     .slice(0, MAX_DOCUMENT);
