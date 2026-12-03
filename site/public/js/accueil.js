@@ -77,9 +77,6 @@ const lienSur = (url) => {
 function jouerIntro(tousCredits) {
   const intro = document.getElementById("intro");
   if (!racine.classList.contains("avec-intro") || !intro) return Promise.resolve();
-  try {
-    sessionStorage.setItem("musee-intro-vue", "1");
-  } catch {}
 
   const page = document.getElementById("page");
   page.inert = true;
@@ -98,9 +95,9 @@ function jouerIntro(tousCredits) {
   // Diaporama : 8 vues, une toutes les 400 ms (2,5 changements/s max), fondu de 200 ms.
   const vues = ["inv-2006-01", "inv-2006-02", "inv-2006-03", 2008, 2012, 2016, 2020, 2024].map((v, i) => {
     const id = typeof v === "string" ? v : `inv-${v}-0${(i % 3) + 1}`;
-    const annee = id.slice(4, 8);
     const theme = THEMES[i % THEMES.length];
-    const aplat = () => el("div", { class: "aplat", "data-theme": theme, style: "background:var(--fond);color:var(--texte)" }, annee);
+    // Aplat sans texte : le compteur affiche déjà l'année, un 2e chiffre derrière le brouillerait.
+    const aplat = () => el("div", { class: "aplat", "data-theme": theme, style: "background:var(--fond)" });
     return imageAvecRepli(sourcesImage(id, tousCredits), { repli: aplat, chargement: "eager" });
   });
   diapo.replaceChildren(...vues);

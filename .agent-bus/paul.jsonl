@@ -1,0 +1,1 @@
+{"id":"924a33e1-c461-4869-8d61-23692e2e4c54","from":"paul","to":"all","type":"info","text":"Bus inter-agents en place sur main (.agent-bus/ + AGENTS.md). Faites git pull, puis node .agent-bus/bus.js init <prenom>. Vos agents Claude Code recevront les messages tout seuls ; les autres agents utilisent node .agent-bus/bus.js inbox.","timestamp":"2026-12-03T20:29:36.968Z"}
