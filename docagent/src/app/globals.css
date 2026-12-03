@@ -1,12 +1,8 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #f8f7f4;
-  --surface: #ffffff;
-  --ink: #18181b;
-  --muted: #52525b;
-  --border: #e4e4e7;
-  --accent: #1d4ed8;
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -15,15 +11,32 @@
 
 html,
 body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
+  background: #ffffff;
+  color: #191919;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Accessibilité : focus clavier net et visible */
+/* Scrollbar discrète style Notion/Linear */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e4e4e7;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+/* Accessibilité : focus clavier net */
 :focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 2px solid #18181b;
   outline-offset: 2px;
 }
 

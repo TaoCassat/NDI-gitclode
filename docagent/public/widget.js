@@ -28,14 +28,15 @@
       padding: 12px 18px;
       border: 0;
       border-radius: 999px;
-      background: #1d4ed8;
+      background: #18181b;
       color: #ffffff;
-      font: 600 14px/1 system-ui, -apple-system, sans-serif;
+      font: 600 13px/1 Inter, system-ui, -apple-system, sans-serif;
       cursor: pointer;
-      box-shadow: 0 10px 25px rgba(29, 78, 216, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    #docagent-fab:hover { background: #1e40af; }
-    #docagent-fab:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
+    #docagent-fab:hover { background: #27272a; }
+    #docagent-fab:focus-visible { outline: 2px solid #18181b; outline-offset: 3px; }
 
     #docagent-drawer {
       position: fixed;
