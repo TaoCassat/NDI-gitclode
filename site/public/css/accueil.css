@@ -36,8 +36,6 @@
   --vert: #d1ffaa;       /* --color-branded-green-kategora */
   --violet: #e7aaff;     /* --color-branded-purple-kategora */
   --noir: #000;          /* --color-black */
-  --fond-intro: #f1f1f1; /* [IMM] #loader */
-  --texte-intro: #1a1a1a;
 
   /* Easings */
   --ease-kat: cubic-bezier(.23, 1, .32, 1);        /* [KAT] year-progress */
@@ -69,54 +67,27 @@
 .accueil .pied { margin-top: 0; background: var(--beige); color: var(--noir-doux); }
 .pied__logo { width: 180px; height: auto; }
 
-/* ───────────── Intro [IMM] #loader ───────────── */
-.intro { display: none; }
-.avec-intro .intro {
+/* ───────────── Chargement : compteur [IMM] #loader par-dessus l'entrée du « 40 » ───────────── */
+/* Une seule séquence, sur le fond du hero : les photos forment le « 40 » (vingt.js) pendant que le compteur défile.
+   Titre, texte, logo et menu (menu.css) restent cachés tant que <html> porte .avec-intro. */
+.avec-intro { overflow: hidden; }
+.hero__compteur { display: none; }
+.avec-intro .hero__compteur {
   /* 1rem du site d'origine = .520833vw (bureau) / 1.20773vw (mobile) */
   --r: .520833vw;
-  display: flex; position: fixed; inset: 0; z-index: 99;
-  justify-content: center; align-items: center;
-  background: var(--fond-intro); color: var(--texte-intro);
-  font-family: var(--sans);
+  display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  color: var(--noir-doux); font-family: var(--sans);
 }
-@media (max-width: 48rem) { .avec-intro .intro { --r: 1.20773vw; } }
-.avec-intro { overflow: hidden; }
-.intro.est-finie { pointer-events: none; }
-.intro__scene { position: absolute; inset: 0; align-self: stretch; justify-self: stretch; }
-
-/* Diaporama plein écran derrière le compteur : fondu enchaîné (une image toutes les 350 ms).
-   La nouvelle image apparaît par-dessus la précédente, qui reste visible dessous : jamais de fond vide entre deux images. */
-.intro__diapo { position: absolute; inset: 0; overflow: hidden; background: #000; z-index: 0; isolation: isolate; } /* contexte d'empilement : les photos restent sous le texte */
-.intro__diapo > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; z-index: 0; }
-.intro__diapo > .est-precedente { opacity: 1; z-index: 1; }
-.intro__diapo > .est-active { opacity: 1; z-index: 2; transition: opacity .3s cubic-bezier(.165, .84, .44, 1); }
-@starting-style { .intro__diapo > .est-active { opacity: 0; } }
-/* Voile sombre sur les photos : le texte blanc reste lisible même sur une photo toute blanche
-   (fond au plus clair #666 → contraste 5,7:1, AA). */
-.intro__diapo::after { content: ""; position: absolute; inset: 0; z-index: 3; background: rgb(0 0 0 / .7); }
-.l-counter, .l-txt, .l-txt-fin { z-index: 1; }
-.l-counter, .l-txt-fin { color: #fff; }
-
-.l-counter, .l-txt { position: absolute; top: 50%; }
-.l-counter { line-height: 1; letter-spacing: calc(var(--r) * -.6); font-size: calc(var(--r) * 8); }
-@media (max-width: 48rem) { .l-counter { letter-spacing: calc(var(--r) * -.4); font-size: calc(var(--r) * 6.4); } }
+@media (max-width: 48rem) { .avec-intro .hero__compteur { --r: 1.20773vw; } }
+.l-counter { position: absolute; top: 62%; line-height: 1; letter-spacing: calc(var(--r) * -.6); font-size: calc(var(--r) * 8); }
+@media (max-width: 48rem) { .l-counter { top: 56%; letter-spacing: calc(var(--r) * -.4); font-size: calc(var(--r) * 6.4); } }
 .l-counter.gauche { left: 0; transform: translateY(-50%); }
 .l-counter.droite { left: auto; right: 0; transform: translateY(-50%); }
 .l-counter span { will-change: transform; line-height: .82; display: block; transform: translateY(100%); }
 .l-counter.droite span { padding-right: .2rem; }
 .l-move { margin-bottom: 1rem; overflow: hidden; }
 .l-counter.gauche .l-move { padding-right: .2rem; }
-.l-txt, .l-txt-fin { letter-spacing: calc(var(--r) * -.1); font-size: calc(var(--r) * 3.2); }
-@media (max-width: 48rem) { .l-txt, .l-txt-fin { font-size: calc(var(--r) * 2.4); } }
-.l-txt { padding-right: 1rem; line-height: 1.1; left: 50%; overflow: hidden; transform: translate(-50%, -50%); white-space: nowrap; }
-.l-txt span { will-change: transform, opacity; display: block; transform: translateY(100%); background: var(--fond-intro); padding: 0 .3em; }
-.l-txt-fin {
-  padding-right: 1rem; line-height: 1.1; position: absolute; bottom: calc(50% - var(--r) * 24);
-  left: 50%; overflow: hidden; transform: translate(-50%, 50%); white-space: nowrap;
-}
-.l-txt-fin span { opacity: 0; will-change: transform, opacity; display: block; transform: translateY(60%); min-height: 1.1em; }
-.intro__titre::after { content: ""; display: inline-block; width: .06em; height: .9em; margin-left: .08em; background: currentColor; vertical-align: -.1em; }
-
+.avec-intro .logo-ndi { display: none; } /* réaffiché à la fin : ses propres animations d'entrée se rejouent alors */
 
 /* ───────────── Section 1 : header [KAT] ───────────── */
 .hero {
@@ -188,8 +159,11 @@
 
 /* Apparition des lignes du titre (masque + translation) [IMM] .l-txt span, 700 ms easeOutCubic */
 .js .hero__titre .ligne > span { transition: transform .7s var(--ease-out-cubic), opacity .7s var(--ease-out-cubic); }
-.js .hero.est-cachee .hero__titre .ligne > span { transform: translateY(40%); opacity: 0; }
+.js .hero.est-cachee .hero__titre .ligne > span, .avec-intro .hero__titre .ligne > span { transform: translateY(40%); opacity: 0; }
 .js .hero__titre .ligne-2 > span { transition-delay: .1s; }
+/* Puis le texte, en simple fondu */
+.js .hero__note { transition: opacity .7s var(--ease-out-cubic) .25s; }
+.js .hero.est-cachee .hero__note, .avec-intro .hero__note { opacity: 0; }
 
 /* ───────────── Bloc « History » [KAT] ───────────── */
 
@@ -347,9 +321,9 @@
 .credits__liste li { break-inside: avoid; margin-bottom: .5rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .avec-intro .intro { display: none; }
   .js .invention__cadre::after { display: none; }
   .js .hero.est-cachee .hero__titre .ligne > span { transform: none; opacity: 1; }
+  .js .hero.est-cachee .hero__note { opacity: 1; }
 }
 
 /* ───────────── Logo Nuit de l'Info 2026, en haut au centre ───────────── */
@@ -359,7 +333,6 @@
   pointer-events: none;
 }
 .logo-ndi svg { display: block; width: 100%; height: auto; }
-.avec-intro .logo-ndi { position: fixed; color: #fff; } /* blanc sur le voile sombre de l'intro */
 
 /* Rien ne doit élargir la page en mobile (le bouton de menu reste collé au bord droit de l'écran). */
 html:has(body.accueil), body.accueil { overflow-x: clip; }

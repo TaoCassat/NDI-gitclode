@@ -1,6 +1,7 @@
 // Accueil animé 2006-2026.
-//  - Intro (4 s) : préchargeur de The Immortals (inspirations/1/miroir/main.js : compteur « 19 | 30 » qui se rejoint,
-//    easeOutCubic 700 ms, easeInOutCubic pour le rapprochement, fondu final 800 ms).
+//  - Chargement (≈ 4 s) : le « 40 » en photos se forme (vingt.js) pendant que le compteur de The Immortals
+//    (inspirations/1/miroir/main.js : « 19 | 30 » qui se rejoint, easeOutCubic 700 ms, easeInOutCubic pour le rapprochement)
+//    défile de 2046 à 2006 ; puis le titre, le texte, le logo et le menu apparaissent.
 //  - Frise : index des années + grande année qui « roule » de 20 years of Kategora (_nuxt/C967Uxrq.js : CurrentYear,
 //    durée 1 s, expo.out, décalage 0,06 s) ; défilement horizontal piloté par le scroll vertical d'Appelle Moi Papa
 //    (inertie 0,075 de app.*.js).
@@ -74,113 +75,78 @@ const lienSur = (url) => {
   }
 };
 
-// ───────────── Intro ─────────────
-function jouerIntro(tousCredits) {
-  const intro = document.getElementById("intro");
-  if (!racine.classList.contains("avec-intro") || !intro) return Promise.resolve();
+// ───────────── Chargement : compteur d'années par-dessus l'entrée du « 40 » ─────────────
+/**
+ * Seule animation de chargement : pendant que les photos forment le « 40 » (vingt.js), le compteur [IMM]
+ * « 20 | 46 » monte, défile de 2046 à 2006 en se rejoignant au centre, puis sort par le haut.
+ * `depart` : promesse résolue quand l'entrée du « 40 » commence. Échap passe directement à la fin.
+ */
+function jouerCompteur(depart) {
+  const compteur = document.querySelector(".hero__compteur");
+  if (!racine.classList.contains("avec-intro") || !compteur) return Promise.resolve();
 
   const page = document.getElementById("page");
   page.inert = true;
 
-  const q = (s) => intro.querySelector(s);
-  const gauche = q(".l-counter.gauche"), droite = q(".l-counter.droite");
+  const gauche = compteur.querySelector(".l-counter.gauche"), droite = compteur.querySelector(".l-counter.droite");
   const moveG = gauche.querySelector(".l-move"), moveD = droite.querySelector(".l-move");
   const chiffresG = moveG.querySelector("span"), chiffresD = moveD.querySelector("span");
-  const titre = q(".intro__titre");
-  const diapo = q(".intro__diapo");
-  const TEXTE = "Musée des réussites de l'Humanité";
   // Compteur : de 2046 (le futur d'où l'on revient) jusqu'à 2006.
   const ANNEE_DEPART = 2046;
   const ANNEES = ANNEE_DEPART - ANNEE_MIN + 1;
-  const PAS_DIAPO = 350; // ms par image : moins de 3 changements par seconde (seuil de clignotement WCAG 2.3.1)
-
-  // Diaporama plein écran : toutes les inventions qui ont une image, dans l'ordre, en commençant par Twitter (inv-2006-01).
-  const ids = tousCredits && Object.keys(tousCredits).length
-    ? Object.keys(tousCredits).filter((id) => /^inv-\d{4}-\d{2}$/.test(id) && tousCredits[id]?.images?.length).sort()
-    : ["inv-2006-01", "inv-2006-02", "inv-2006-03"];
-  const vues = ids.map((id) => imageAvecRepli(sourcesImage(id, tousCredits), { repli: () => el("span", { hidden: "" }), chargement: "eager" }));
-  diapo.replaceChildren(...vues);
-  const prete = (v) => v.tagName === "IMG" && v.complete && v.naturalWidth > 0;
-
-  // Distances de rapprochement (measureMerge de [IMM]).
-  const scene = q(".intro__scene").getBoundingClientRect();
-  const centre = scene.left + scene.width / 2;
-  const distG = centre - gauche.getBoundingClientRect().right;
-  const distD = droite.getBoundingClientRect().left - centre;
 
   return new Promise((fin) => {
-    let termine = false;
-    const debut = performance.now();
-    const terminer = (immediat) => {
+    let termine = false, debut = null;
+    const terminer = () => {
       if (termine) return;
       termine = true;
-      intro.classList.add("est-finie");
-      const retirer = () => {
-        intro.remove();
-        racine.classList.remove("avec-intro");
-        page.inert = false;
-        fin();
-      };
-      if (immediat) return retirer();
-      const a = anime(intro, [{ opacity: 1 }, { opacity: 0 }], { duration: 800, easing: EASE_IN_OUT_CUBIC });
-      a ? (a.onfinish = retirer) : retirer();
-      setTimeout(retirer, 900);
+      compteur.remove();
+      racine.classList.remove("avec-intro");
+      page.inert = false;
+      fin();
     };
-    document.addEventListener("keydown", (e) => e.key === "Escape" && terminer(true), { once: true });
-    setTimeout(() => terminer(false), 3200); // + 800 ms de fondu = 4 s ; ne dépend pas de requestAnimationFrame
+    document.addEventListener("keydown", (e) => e.key === "Escape" && terminer(), { once: true });
 
-    // Entrées [IMM] playIntro / showCounters / hideIntroCopy (durées resserrées pour tenir en 4 s).
-    const monte = [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }];
-    anime(q(".l-txt span"), monte, { duration: 700, easing: EASE_OUT_CUBIC });
-    anime(chiffresG, monte, { duration: 700, delay: 300, easing: EASE_OUT_CUBIC });
-    anime(chiffresD, monte, { duration: 700, delay: 400, easing: EASE_OUT_CUBIC });
-    anime(q(".l-txt span"), [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-40px)", opacity: 0 }], {
-      duration: 600, delay: 900, easing: EASE_IN_OUT_CUBIC, composite: "replace",
-    });
-    anime(q(".l-txt-fin span"), [{ transform: "translateY(60%)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], {
-      duration: 600, delay: 1000, easing: EASE_OUT_CUBIC,
-    });
+    const lancer = () => {
+      if (debut !== null || termine) return;
+      // Distances de rapprochement (measureMerge de [IMM]), mesurées une fois le compteur affiché.
+      const boite = compteur.getBoundingClientRect();
+      const centre = boite.left + boite.width / 2;
+      const distG = centre - gauche.getBoundingClientRect().right;
+      const distD = droite.getBoundingClientRect().left - centre;
+      debut = performance.now();
+      // Entrées [IMM] showCounters, puis sortie par le haut une fois 2006 atteint.
+      const monte = [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }];
+      const sort = [{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }];
+      anime(chiffresG, monte, { duration: 700, delay: 300, easing: EASE_OUT_CUBIC });
+      anime(chiffresD, monte, { duration: 700, delay: 400, easing: EASE_OUT_CUBIC });
+      anime(chiffresG, sort, { duration: 500, delay: 3300, easing: EASE_IN_OUT_CUBIC, composite: "replace" });
+      anime(chiffresD, sort, { duration: 500, delay: 3350, easing: EASE_IN_OUT_CUBIC, composite: "replace" });
+      setTimeout(terminer, 3850); // ne dépend pas de requestAnimationFrame
 
-    let derniereAnnee = -1, dernierPas = -1, vue = -1;
-    const image = (t) => {
-      if (termine) return;
-      const ecoule = t - debut;
-      // Diaporama : une nouvelle image tous les PAS_DIAPO ms, en sautant celles pas encore chargées.
-      const pas = Math.floor(ecoule / PAS_DIAPO);
-      // On commence toujours par la première image (Twitter) : on l'attend jusqu'à 0,8 s.
-      const attendPremiere = vue === -1 && vues.length && !prete(vues[0]) && ecoule < 800;
-      if (pas !== dernierPas && vues.length && !attendPremiere) {
-        dernierPas = pas;
-        for (let i = 1; i <= vues.length; i++) {
-          const k = (vue + i) % vues.length;
-          if (prete(vues[k])) {
-            // Fondu enchaîné : l'image courante passe dessous (« précédente »), la nouvelle apparaît par-dessus.
-            diapo.querySelector(".est-precedente")?.classList.remove("est-precedente");
-            vues[vue]?.classList.replace("est-active", "est-precedente");
-            vues[k].classList.add("est-active");
-            vue = k;
-            break;
-          }
+      let derniereAnnee = -1;
+      const image = (t) => {
+        if (termine) return;
+        const ecoule = t - debut;
+        // Compteur 2046 → 2006 + rapprochement (setTournament / setMerge de [IMM])
+        const e = borne(0, 1, (ecoule - 1000) / 2000);
+        const indice = Math.min(ANNEES - 1, Math.floor(e * ANNEES));
+        if (indice !== derniereAnnee) {
+          const annee = String(ANNEE_DEPART - indice);
+          chiffresG.textContent = annee.slice(0, 2);
+          chiffresD.textContent = annee.slice(2);
+          derniereAnnee = indice;
         }
-      }
-      // Compteur 2046 → 2006 + rapprochement (setTournament / setMerge de [IMM])
-      const e = borne(0, 1, (ecoule - 1000) / 2000);
-      const indice = Math.min(ANNEES - 1, Math.floor(e * ANNEES));
-      if (indice !== derniereAnnee) {
-        const annee = String(ANNEE_DEPART - indice);
-        chiffresG.textContent = annee.slice(0, 2);
-        chiffresD.textContent = annee.slice(2);
-        derniereAnnee = indice;
-      }
-      const r = easeInOutCubic(borne(0, 1, (e - 0.08) / 0.92));
-      moveG.style.transform = `translate3d(${distG * r * 0.9}px, 0, 0)`;
-      moveD.style.transform = `translate3d(${-distD * r * 1.03}px, 0, 0)`;
-      // Titre qui s'écrit lettre à lettre (1,1 s → 2,9 s)
-      const n = Math.round(borne(0, 1, (ecoule - 1100) / 1800) * TEXTE.length);
-      if (titre.textContent.length !== n) titre.textContent = TEXTE.slice(0, n);
+        const r = easeInOutCubic(borne(0, 1, (e - 0.08) / 0.92));
+        moveG.style.transform = `translate3d(${distG * r * 0.9}px, 0, 0)`;
+        moveD.style.transform = `translate3d(${-distD * r * 1.03}px, 0, 0)`;
+        requestAnimationFrame(image);
+      };
       requestAnimationFrame(image);
     };
-    requestAnimationFrame(image);
+    // Calé sur le début de l’entrée du « 40 », sans attendre plus de 1,5 s (images lentes ou absentes).
+    depart.then(lancer);
+    setTimeout(lancer, 1500);
   });
 }
 
@@ -486,17 +452,18 @@ const hero = document.querySelector(".hero");
 const avecIntro = racine.classList.contains("avec-intro");
 if (avecIntro) hero?.classList.add("est-cachee");
 const frisePrete = construireFrise();
-// credits.json sert à choisir les images du diaporama ; on ne l'attend pas plus de 400 ms.
-const creditsIntro = avecIntro ? await Promise.race([credits(), new Promise((r) => setTimeout(() => r(null), 400))]) : null;
-const introFinie = jouerIntro(creditsIntro);
 // Grand « 40 » en photos derrière le titre [KAT scene-header] : première image de chaque invention illustrée.
+// Son entrée est la seule animation de chargement ; le compteur d'années se cale dessus.
+let surDepartVingt;
+const departVingt = new Promise((r) => (surDepartVingt = r));
 credits().then((tous) => {
   const urls = Object.keys(tous ?? {}).filter((id) => /^inv-\d{4}-\d{2}$/.test(id)).sort()
     .map((id) => sourcesImage(id, tous)[0]?.src).filter(Boolean);
-  if (hero && urls.length) animerVingt(hero, urls, introFinie);
+  if (hero && urls.length) animerVingt(hero, urls, Promise.resolve(), surDepartVingt);
 }).catch(() => {});
-await introFinie;
-requestAnimationFrame(() => hero?.classList.remove("est-cachee"));
+await jouerCompteur(departVingt);
+// Après un premier rendu sans .avec-intro (transition jouée), même dans un onglet en arrière-plan.
+setTimeout(() => hero?.classList.remove("est-cachee"), 30);
 // Fin de l'intro : on ramène le focus au début du contenu.
 if (avecIntro && (!document.activeElement || document.activeElement === document.body)) {
   document.getElementById("principal").focus({ preventScroll: true });

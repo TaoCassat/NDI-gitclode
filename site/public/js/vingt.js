@@ -74,30 +74,42 @@ function tangente(pts, t, o) {
   return o;
 }
 
-/** Charge les images en vignettes de 256 px (une seule fois), en ignorant celles qui échouent. */
-async function vignettes(urls) {
-  const res = await Promise.all(urls.map(async (u) => {
-    try {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = u;
-      await img.decode();
-      const r = img.naturalWidth / img.naturalHeight;
-      const l = r >= 1 ? 256 : Math.round(256 * r), h = r >= 1 ? Math.round(256 / r) : 256;
-      const bmp = await createImageBitmap(img, { resizeWidth: l, resizeHeight: h, resizeQuality: "medium" });
-      return { bmp, r };
-    } catch {
-      return null;
-    }
+/**
+ * Charge les images en vignettes de 256 px (une seule fois), en ignorant celles qui échouent.
+ * Rend la liste dès que `assez` vignettes sont prêtes (ou que tout est fini) : la scène démarre sans attendre
+ * les 63 décodages, et les vignettes suivantes s'ajoutent à la même liste au fil de l'eau.
+ */
+function vignettes(urls, assez = 12) {
+  const liste = [];
+  let finies = 0;
+  if (!urls.length) return Promise.resolve(liste);
+  return new Promise((pret) => urls.forEach(async (u) => {
+    const v = await vignette(u);
+    finies++;
+    if (v) liste.push(v);
+    if (liste.length >= assez || finies === urls.length) pret(liste);
   }));
-  return res.filter(Boolean);
+}
+async function vignette(u) {
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = u;
+    await img.decode();
+    const r = img.naturalWidth / img.naturalHeight;
+    const l = r >= 1 ? 256 : Math.round(256 * r), h = r >= 1 ? Math.round(256 / r) : 256;
+    const bmp = await createImageBitmap(img, { resizeWidth: l, resizeHeight: h, resizeQuality: "medium" });
+    return { bmp, r };
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Lance la scène dans `hero` avec les images `urls`. `depart` : promesse résolue quand l'entrée peut commencer
- * (fin de l'intro). Retourne une fonction d'arrêt.
+ * Lance la scène dans `hero` avec les images `urls`. `depart` : promesse résolue quand l’entrée peut commencer.
+ * `surDepart` : appelé au début de l’entrée (l’accueil y cale le compteur d’années). Retourne une fonction d’arrêt.
  */
-export async function animerVingt(hero, urls, depart = Promise.resolve()) {
+export async function animerVingt(hero, urls, depart = Promise.resolve(), surDepart = () => {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "hero__vingt";
   canvas.setAttribute("aria-hidden", "true");
@@ -113,7 +125,7 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
   const s = { ...ref(), mouseInfluence: 1, zSpeed: Z_REPOS, fade: 0 };
 
   // État par vignette [KAT ip]
-  const img = Uint16Array.from({ length: MAX }, () => Math.floor(Math.random() * images.length));
+  const img = Uint16Array.from({ length: MAX }, () => Math.floor(Math.random() * urls.length)); // modulo la liste, qui grandit au chargement
   const profAlea = Float32Array.from({ length: MAX }, () => Math.random() * 2 - 1);
   const phases = Float32Array.from({ length: MAX * 6 }, () => Math.random() * Math.PI * 2);
   const freqs = Float32Array.from({ length: MAX * 6 }, () => .6 + Math.random() * .8);
@@ -271,6 +283,8 @@ export async function animerVingt(hero, urls, depart = Promise.resolve()) {
     dessiner(Math.round(s.count));
     return () => {};
   }
+  performance.mark?.("vingt-depart");
+  surDepart(); // l’entrée commence : l'accueil cale le compteur d'années dessus
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (visible && !raf && !arret) { prec = null; raf = requestAnimationFrame(boucle); }

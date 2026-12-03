@@ -11,7 +11,7 @@
   <script type="module" src="/js/menu.js"></script>
   <link rel="stylesheet" href="/css/accueil.css">
   <script>
-    // Décidé avant le premier affichage : l'intro se joue à chaque arrivée sur l'accueil,
+    // Décidé avant le premier affichage : le chargement (« 40 » en photos + compteur d'années) se joue à chaque arrivée sur l'accueil,
     // sauf vers une ancre (retour depuis une fiche : /#annee-2012), en « mouvement réduit » ou sans JavaScript.
     (function () {
       var d = document.documentElement;
@@ -22,7 +22,7 @@
   <script type="module" src="/js/accueil.js"></script>
 </head>
 <body data-page="accueil" class="accueil">
-  <!-- Logo officiel Nuit de l'Info 2026 (même dessin que /img/logo-ndi.svg), en haut au centre, au-dessus de l'intro. -->
+  <!-- Logo officiel Nuit de l'Info 2026 (même dessin que /img/logo-ndi.svg), en haut au centre ; il apparaît à la fin du chargement. -->
   <div class="logo-ndi">
     <svg class="ndi-logo" xmlns="http://www.w3.org/2000/svg" viewBox="120 20 330 545" role="img" aria-label="Nuit de l'Info 2026">
       <title>Nuit de l'Info 2026</title>
@@ -92,17 +92,6 @@
       </g>
     </svg>
   </div>
-  <!-- Intro (4 s) : compteur d'années façon The Immortals, diaporama derrière, titre qui s'écrit, logo NDI au-dessus. Décorative. -->
-  <div class="intro" id="intro">
-    <div class="intro__scene" aria-hidden="true">
-      <div class="intro__diapo"></div>
-      <div class="l-counter gauche"><div class="l-move"><span>20</span></div></div>
-      <div class="l-txt"><span>L'histoire commence</span></div>
-      <div class="l-counter droite"><div class="l-move"><span>46</span></div></div>
-      <div class="l-txt-fin"><span class="intro__titre"></span></div>
-    </div>
-  </div>
-
   <div class="page" id="page">
     <a class="lien-evitement" href="#principal">Aller au contenu</a>
 
@@ -110,6 +99,11 @@
       <!-- Section 1 : écran d'accueil transposé de « 20 years of Kategora » (header). -->
       <section class="hero" aria-labelledby="titre-accueil">
         <div class="hero__oval" aria-hidden="true"></div>
+        <!-- Chargement : compteur d'années (2046 → 2006) par-dessus l'entrée du « 40 » en photos. Décoratif. -->
+        <div class="hero__compteur" aria-hidden="true">
+          <div class="l-counter gauche"><div class="l-move"><span>20</span></div></div>
+          <div class="l-counter droite"><div class="l-move"><span>46</span></div></div>
+        </div>
         <h1 class="hero__titre" id="titre-accueil">
           <span class="ligne ligne-1"><span><strong>40</strong> ans</span></span>
           <span class="ligne ligne-2"><span>de <strong>technologies.</strong></span></span>
