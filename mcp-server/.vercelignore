@@ -1,0 +1,8 @@
+# Fichiers envoyés par « npx vercel » : seulement ce qu'il faut pour construire la fonction.
+.env
+.env.*
+node_modules
+dist
+dev
+test
+*.log

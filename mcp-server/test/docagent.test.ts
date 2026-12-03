@@ -77,6 +77,8 @@ describe("relire_fiche (DocAgent)", () => {
     assert.equal(recu.instruction, "pour un enfant de 10 ans");
     assert.match(recu.document, /^# .*CRISPR/);
     assert.match(recu.document, /## Description/);
+    // CRISPR n'a pas de sources : pas de section « Sources » inventée.
+    assert.doesNotMatch(recu.document, /Sources|Aucune source/);
 
     assert.equal(data.nature, "historique");
     assert.equal(data.avertissement, AVERTISSEMENT_IA);
@@ -88,19 +90,33 @@ describe("relire_fiche (DocAgent)", () => {
     assert.equal(data.docagent.propositions.length, 20);
     assert.equal(data.docagent.propositions_total, 25);
     assert.equal(data.docagent.anomalies.length, 1);
+    assert.equal(data.avertissement_anticipation, undefined);
+    assert.equal(data.docagent.avertissementAnticipation, undefined);
+    assert.deepEqual(Object.keys(data.docagent.synthese), [
+      "titre", "nature", "resumeExecutif", "pointsCles", "entites", "sections", "scoreQualite", "recommandations",
+    ]);
     assert.equal(data.docagent.synthese.resumeExecutif, "Résumé.");
     // Pas de traces d'agents ni de document original.
     assert.equal(data.docagent.traces, undefined);
     assert.equal(data.docagent.documentOriginal, undefined);
   });
 
+  it("fiche avec sources : section « Sources » conservée", async () => {
+    const { isError } = await appeler(ok, { id: "inv-2018-01" });
+    assert.equal(isError, false);
+    assert.match(docagentOk.dernier!.document, /\n## Sources\n- \S/);
+  });
+
   it("fiche d'anticipation sans acteurs/lieu/impact, mode simplification", async () => {
     const { isError, data } = await appeler(ok, { id: "fut-2030", mode: "simplification" });
     assert.equal(isError, false);
     assert.equal(docagentOk.dernier!.mode, "simplification");
-    assert.doesNotMatch(docagentOk.dernier!.document, /Acteurs|undefined/);
+    assert.doesNotMatch(docagentOk.dernier!.document, /Acteurs|Sources|undefined/);
     assert.equal(data.nature, "anticipation");
     assert.match(data.avertissement_anticipation, /anticipation/);
+    assert.match(data.docagent.avertissementAnticipation, /anticipation/);
+    assert.equal(data.docagent.synthese.nature, "anticipation");
+    assert.match(data.docagent.synthese.avertissementAnticipation, /anticipation/);
   });
 
   it("id invalide ou introuvable, instruction trop longue", async () => {
