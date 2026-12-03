@@ -1,10 +1,23 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "DocAgent · Atelier Éditorial du Musée des réussites de l'Humanité",
+  title: "DocAgent · Musée des réussites de l'Humanité",
   description:
-    "Système multi-agents d'analyse, de vérification, d'amélioration et de structuration de documents pour le Musée des réussites de l'Humanité (Nuit de l'Info 2026).",
+    "Atelier éditorial multi-agents pour analyser, vérifier, améliorer et structurer les documents du Musée des réussites de l'Humanité.",
 };
 
 export default function RootLayout({
@@ -13,8 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr">
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="fr" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen bg-white text-[#191919] antialiased selection:bg-neutral-900 selection:text-white">
+        {children}
+      </body>
     </html>
   );
 }
