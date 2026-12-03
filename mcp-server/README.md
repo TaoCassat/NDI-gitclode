@@ -47,7 +47,7 @@ Le fichier `.env` n'est pas chargé automatiquement : passez les variables devan
 - API réelle du site : dans `../site/`, `npm install && npm run dev` → `MUSEE_API_URL=http://localhost:3000`.
 - Faux serveur d'API (dev, mêmes routes et mêmes erreurs) : `npm run mock` → `MUSEE_API_URL=http://localhost:4000`.
 
-**DocAgent** (facultatif, pour `relire_fiche`) : dans `../docagent/`, avec une clé Groq dans `docagent/.env.local`, `npm install && npm run dev` → `DOCAGENT_URL=http://localhost:3001`. Sans clé Groq, un faux DocAgent sans LLM : `npm run mock:docagent` → `DOCAGENT_URL=http://localhost:4001`. Ajoutez `DOCAGENT_URL=…` devant les commandes ci-dessous (ou `-e DOCAGENT_URL=…` pour `claude mcp add`).
+**DocAgent** (facultatif, pour `relire_fiche`) : dans `../docagent/`, avec une clé Mistral (`MISTRAL_API_KEY`) dans `docagent/.env.local`, `npm install && npm run dev` → `DOCAGENT_URL=http://localhost:3001`. Sans clé, un faux DocAgent sans LLM : `npm run mock:docagent` → `DOCAGENT_URL=http://localhost:4001`. Ajoutez `DOCAGENT_URL=…` devant les commandes ci-dessous (ou `-e DOCAGENT_URL=…` pour `claude mcp add`).
 
 **Puis lancer le serveur MCP** (second terminal ; remplacez 4000 par 3000 pour l'API réelle) :
 

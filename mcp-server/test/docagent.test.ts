@@ -1,4 +1,4 @@
-/** `relire_fiche` contre le mock d'API et un faux DocAgent (aucun LLM, aucune clé Groq). */
+/** `relire_fiche` contre le mock d'API et un faux DocAgent (aucun LLM, aucune clé LLM). */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
@@ -118,7 +118,7 @@ describe("relire_fiche (DocAgent)", () => {
     const { isError, data } = await appeler(ko, { id: "inv-2012-01" });
     assert.equal(isError, true);
     assert.equal(data.code_http, 500);
-    assert.match(data.erreur, /^DocAgent a échoué \(HTTP 500\) : Clé GROQ_API_KEY absente/);
+    assert.match(data.erreur, /^DocAgent a échoué \(HTTP 500\) : Clé MISTRAL_API_KEY absente/);
   });
 
   it("DocAgent injoignable : erreur propre", async () => {

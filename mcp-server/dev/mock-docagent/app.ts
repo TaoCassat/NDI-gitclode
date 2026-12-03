@@ -14,7 +14,7 @@ export interface MockDocAgent extends Server {
   dernier?: Record<string, any>;
 }
 
-/** `echec: true` : répond toujours 500, comme DocAgent sans clé Groq. */
+/** `echec: true` : répond toujours 500, comme DocAgent sans clé LLM. */
 export function createMockDocAgent({ echec = false } = {}): MockDocAgent {
   const serveur: MockDocAgent = createServer(async (req, res) => {
     const repondre = (status: number, corps: unknown) => {
@@ -40,7 +40,7 @@ export function createMockDocAgent({ echec = false } = {}): MockDocAgent {
       return repondre(400, { erreur: "Identifiant d'invention invalide." });
     if (b.instruction !== undefined && String(b.instruction).length > 1500)
       return repondre(400, { erreur: "Instruction trop longue." });
-    if (echec) return repondre(500, { erreur: "Clé GROQ_API_KEY absente. Ajoutez-la dans docagent/.env.local avant de lancer DocAgent." });
+    if (echec) return repondre(500, { erreur: "Clé MISTRAL_API_KEY absente. Ajoutez-la dans docagent/.env.local avant de lancer DocAgent." });
 
     const proposition = (i: number) => ({
       id: `p${i}`,
