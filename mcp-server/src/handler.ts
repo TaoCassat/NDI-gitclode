@@ -8,6 +8,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { MuseeApi } from "./api.js";
+import type { DocAgent } from "./docagent.js";
 import { creerServeur } from "./server.js";
 
 /** Taille maximale du corps d'une requête (les appels d'outils font quelques centaines d'octets). */
@@ -44,7 +45,10 @@ async function lireCorps(req: IncomingMessage, max: number): Promise<string | "t
   return Buffer.concat(morceaux).toString("utf8");
 }
 
-export function creerHandlerMcp(api: MuseeApi, { tailleMax = TAILLE_MAX_CORPS } = {}): HandlerMcp {
+export function creerHandlerMcp(
+  api: MuseeApi,
+  { tailleMax = TAILLE_MAX_CORPS, docagent }: { tailleMax?: number; docagent?: DocAgent } = {},
+): HandlerMcp {
   return async (req, res) => {
     if (req.method !== "POST") {
       envoyerErreur(res, 405, -32000, "Méthode non autorisée : utilisez POST.", { Allow: "POST" });
@@ -68,7 +72,7 @@ export function creerHandlerMcp(api: MuseeApi, { tailleMax = TAILLE_MAX_CORPS } 
       return;
     }
 
-    const server = creerServeur(api);
+    const server = creerServeur(api, docagent);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();
@@ -85,8 +89,8 @@ export function creerHandlerMcp(api: MuseeApi, { tailleMax = TAILLE_MAX_CORPS } 
 }
 
 /** Serveur HTTP local (sans listen) : `/mcp` → handler, tout autre chemin → 404. */
-export function creerServeurHttp(api: MuseeApi): Server {
-  const handler = creerHandlerMcp(api);
+export function creerServeurHttp(api: MuseeApi, docagent?: DocAgent): Server {
+  const handler = creerHandlerMcp(api, { docagent });
   return createServer((req, res) => {
     const chemin = new URL(req.url ?? "/", "http://localhost").pathname;
     if (chemin !== "/mcp") {

@@ -1,14 +1,18 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { MuseeApi } from "./api.js";
+import type { DocAgent } from "./docagent.js";
 import { enregistrerOutils } from "./tools.js";
 
 export const NOM_SERVEUR = "musee-des-reussites";
 export const VERSION = "0.1.0";
 
-/** Crée un serveur MCP (sans transport) branché sur l'API du musée. */
-export function creerServeur(api: MuseeApi): McpServer {
+/**
+ * Crée un serveur MCP (sans transport) branché sur l'API du musée.
+ * `relire_fiche` n'est proposé que si un client DocAgent est fourni (DOCAGENT_URL).
+ */
+export function creerServeur(api: MuseeApi, docagent?: DocAgent): McpServer {
   const server = new McpServer({ name: NOM_SERVEUR, version: VERSION });
-  enregistrerOutils(server, api);
+  enregistrerOutils(server, api, docagent);
   return server;
 }
 

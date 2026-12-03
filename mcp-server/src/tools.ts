@@ -7,6 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { ApiError, type MuseeApi } from "./api.js";
+import { MODES_DOCAGENT, type DocAgent } from "./docagent.js";
 
 type Nature = "historique" | "anticipation";
 type Invention = { id: string; nature?: unknown; [cle: string]: unknown };
@@ -26,7 +27,12 @@ export const DESCRIPTIONS = {
   lister_parcours: "Liste les visites guidées du musée et les inventions de chacune, dans l'ordre de visite.",
   consulter_futur:
     "Renvoie les 4 époques de 2027 à 2046 : la crise, la question et les 3 cartes de réponse. Contenu de fiction (anticipation).",
+  relire_fiche:
+    "Fait relire une fiche d'invention du musée par DocAgent, l'atelier éditorial multi-agents du site : vérification des faits auprès de l'API du musée, correction, simplification ou synthèse. Renvoie des propositions à valider ; rien n'est modifié sur le site.",
 } as const;
+
+export const AVERTISSEMENT_IA =
+  "Contenu généré par une IA (DocAgent) : propositions à vérifier par un humain avant tout usage. Rien n'a été modifié sur le site.";
 
 const ID_INVENTION = /^(inv-\d{4}-\d{2}|fut-\d{4})$/;
 const LIMITE_DEFAUT = 20;
@@ -75,7 +81,105 @@ async function appel(fn: () => Promise<CallToolResult>): Promise<CallToolResult>
 
 const LECTURE = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
-export function enregistrerOutils(server: McpServer, api: MuseeApi): void {
+// Bornes de la réponse de `relire_fiche` (le texte de DocAgent vient d'un LLM : on ne garde que des champs connus).
+const MAX_ELEMENTS = 20;
+const MAX_TEXTE = 2_000;
+const MAX_DOCUMENT = 25_000;
+
+/** Met une fiche du musée en texte pour DocAgent (même plan que la fiche éditable de DocAgent). */
+export function ficheEnDocument(inv: Invention & { nature: Nature }): string {
+  const txt = (v: unknown) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+  const liste = (v: unknown) => (Array.isArray(v) ? v.map(txt).filter(Boolean).join(", ") : txt(v));
+  const ligne = (etiquette: string, v: string) => (v ? [`- **${etiquette}** : ${v}`] : []);
+  const section = (titre: string, v: string) => (v ? ["", `## ${titre}`, v] : []);
+  const sources = Array.isArray(inv.sources) ? inv.sources.map(txt).filter(Boolean) : [];
+  return [
+    `# ${txt(inv.titre) || inv.id}`,
+    "",
+    ...ligne("Identifiant", inv.id),
+    ...ligne("Année", txt(inv.annee)),
+    ...ligne(
+      "Nature",
+      inv.nature === "anticipation" ? "Anticipation (fiction 2027-2046)" : "Historique (fait réel 2006-2026)",
+    ),
+    ...ligne("Salle", txt(inv.salle_id)),
+    ...ligne("Origine", txt(inv.origine)),
+    ...ligne("Acteurs", liste(inv.acteurs)),
+    ...ligne("Lieu", txt(inv.lieu)),
+    ...section("Résumé", txt(inv.resume)),
+    ...section("Description", txt(inv.description)),
+    ...section("Impact", txt(inv.impact)),
+    ...section("Mots-clés", liste(inv.tags)),
+    ...section(
+      "Sources",
+      sources.length ? sources.map((s) => `- ${s}`).join("\n") : "- Aucune source enregistrée (à vérifier avant mise en ligne)",
+    ),
+  ]
+    .join("\n")
+    .slice(0, MAX_DOCUMENT);
+}
+
+/** Chaîne bornée, ou `undefined` si la valeur n'est pas une chaîne. */
+function chaine(v: unknown, max = MAX_TEXTE): string | undefined {
+  return typeof v === "string" ? v.slice(0, max) : undefined;
+}
+
+function tableau(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : [];
+}
+
+/** Ne garde que les champs attendus (chaînes) d'un objet renvoyé par DocAgent. */
+function champs(v: unknown, cles: readonly string[], max = MAX_TEXTE): Record<string, string> {
+  const o = (typeof v === "object" && v !== null ? v : {}) as Objet;
+  return Object.fromEntries(cles.flatMap((k) => (typeof o[k] === "string" ? [[k, (o[k] as string).slice(0, max)]] : [])));
+}
+
+function chaines(v: unknown): string[] {
+  return tableau(v)
+    .slice(0, MAX_ELEMENTS)
+    .flatMap((x) => (typeof x === "string" ? [x.slice(0, MAX_TEXTE)] : []));
+}
+
+/** Réduit la synthèse structurée de DocAgent à ses champs connus, bornés. */
+function synthese(v: unknown) {
+  if (typeof v !== "object" || v === null) return undefined;
+  const s = v as Objet;
+  const e = (typeof s.entites === "object" && s.entites !== null ? s.entites : {}) as Objet;
+  return {
+    ...champs(s, ["titre", "nature", "avertissementAnticipation", "resumeExecutif"]),
+    pointsCles: chaines(s.pointsCles),
+    entites: { dates: chaines(e.dates), acteurs: chaines(e.acteurs), lieux: chaines(e.lieux), motsCles: chaines(e.motsCles) },
+    sections: tableau(s.sections)
+      .slice(0, MAX_ELEMENTS)
+      .map((x) => champs(x, ["titre", "contenu"])),
+    ...(typeof s.scoreQualite === "number" && { scoreQualite: s.scoreQualite }),
+    recommandations: chaines(s.recommandations),
+  };
+}
+
+/** Résultat de DocAgent → réponse bornée : pas de traces d'agents, pas de document original. */
+function propositionsDocAgent(r: Objet) {
+  const propositions = tableau(r.propositions);
+  const anomalies = tableau(r.anomalies);
+  return {
+    ...champs(r, ["natureDetectee", "avertissementAnticipation"]),
+    texte_propose: chaine(r.documentAmeliore, MAX_DOCUMENT),
+    propositions: propositions
+      .slice(0, MAX_ELEMENTS)
+      .map((p) => champs(p, ["id", "titre", "categorie", "original", "propose", "justification"])),
+    ...(propositions.length > MAX_ELEMENTS && { propositions_total: propositions.length }),
+    anomalies: anomalies
+      .slice(0, MAX_ELEMENTS)
+      .map((a) =>
+        champs(a, ["id", "type", "gravite", "titre", "explication", "extrait", "suggestion", "referenceMuseeId"]),
+      ),
+    ...(anomalies.length > MAX_ELEMENTS && { anomalies_total: anomalies.length }),
+    synthese: synthese(r.synthese),
+    ...champs(r, ["modele"]),
+  };
+}
+
+export function enregistrerOutils(server: McpServer, api: MuseeApi, docagent?: DocAgent): void {
   server.registerTool(
     "rechercher_inventions",
     {
@@ -232,4 +336,47 @@ export function enregistrerOutils(server: McpServer, api: MuseeApi): void {
         return resultat({ nature: "anticipation", avertissement: AVERTISSEMENT_ANTICIPATION, epoques });
       }),
   );
+  if (docagent) {
+    server.registerTool(
+      "relire_fiche",
+      {
+        title: "Faire relire une fiche par DocAgent",
+        description: DESCRIPTIONS.relire_fiche,
+        inputSchema: {
+          id: z.string().regex(ID_INVENTION, "Id attendu : inv-AAAA-NN ou fut-AAAA.").describe("Fiche du musée, ex. inv-2012-01 ou fut-2030."),
+          mode: z
+            .enum(MODES_DOCAGENT)
+            .default("verification")
+            .describe("verification (défaut), correction, simplification, synthese ou complet."),
+          instruction: z
+            .string()
+            .trim()
+            .min(1)
+            .max(500)
+            .optional()
+            .describe("Consigne libre pour DocAgent, ex. « pour un enfant de 10 ans »."),
+        },
+        // N'écrit rien : DocAgent renvoie des propositions. Monde ouvert : DocAgent appelle un LLM.
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      },
+      ({ id, mode, instruction }) =>
+        appel(async () => {
+          const invention = avecNature(await api.get<Invention>(`/inventions/${encodeURIComponent(id)}`));
+          const reponse = await docagent.relire({
+            document: ficheEnDocument(invention),
+            mode,
+            inventionId: id,
+            ...(instruction && { instruction }),
+          });
+          return resultat({
+            nature: invention.nature,
+            avertissement: AVERTISSEMENT_IA,
+            ...(invention.nature === "anticipation" && { avertissement_anticipation: AVERTISSEMENT_ANTICIPATION }),
+            fiche: { id: invention.id, titre: invention.titre, annee: invention.annee, nature: invention.nature },
+            mode,
+            docagent: propositionsDocAgent(reponse),
+          });
+        }),
+    );
+  }
 }

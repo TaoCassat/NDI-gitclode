@@ -33,6 +33,7 @@ describe("outils MCP", () => {
   it("liste les 7 outils avec les descriptions du §6.4 mot pour mot", async () => {
     const { tools } = await client.listTools();
     for (const [nom, description] of Object.entries(DESCRIPTIONS)) {
+      if (nom === "relire_fiche") continue; // seulement avec DOCAGENT_URL (test/docagent.test.ts)
       assert.equal(tools.find((t) => t.name === nom)?.description, description);
     }
     assert.equal(tools.length, 7);
