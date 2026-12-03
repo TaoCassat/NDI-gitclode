@@ -101,7 +101,7 @@ curl -s -X POST http://localhost:3002/mcp \
 
 ### Déploiement sur Vercel
 
-Le serveur en ligne tourne sur Vercel, comme le site : une fonction Node (`api/mcp.ts`, qui réutilise le même handler qu'en local), `/mcp` réécrit vers elle, `maxDuration` 300 s et Fluid Compute dans [`vercel.json`](vercel.json).
+Le serveur en ligne tourne sur Vercel, comme le site : une fonction Node (`api/mcp.ts`, qui réutilise le même handler qu'en local), `/mcp` réécrit vers elle, `maxDuration` 300 s et Fluid Compute dans [`vercel.json`](vercel.json). `"framework": null` y est indispensable : sans lui, Vercel prend `src/server.ts` pour un serveur Node « zero-config », y envoie toutes les requêtes (même `GET /`) et répond 500 (« Invalid export found in module … src/server.mjs »).
 
 1. **Dossier racine** du projet Vercel : `mcp-server/`.
 2. **Variables d'environnement** (Settings → Environment Variables, ou `npx vercel env add <NOM> production`) :
@@ -121,11 +121,27 @@ claude mcp add --transport http musee https://<projet>.vercel.app/mcp --header "
 
 MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authentication ». Claude Desktop : `mcp-remote` (voir §4).
 
-**URL publique** : _à venir_.
+**URL publique** : **https://musee-mcp-one.vercel.app/mcp** (7 outils : `relire_fiche` n'est pas proposé en ligne pour l'instant, faute de `DOCAGENT_URL`). Page d'accueil : https://musee-mcp-one.vercel.app/ ; un `GET /mcp` répond 405 avec une explication, c'est normal.
 
 ## 4. Brancher un client
 
-Compilez d'abord (`npm run build`) et remplacez `/chemin/absolu/vers` par le chemin du dépôt.
+**Serveur en ligne (le plus simple, rien à installer)** : `https://musee-mcp-one.vercel.app/mcp` (Streamable HTTP, lecture libre, sans jeton).
+
+- Claude Code : `claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp`, ou dans `.mcp.json` :
+
+  ```json
+  { "mcpServers": { "musee": { "type": "http", "url": "https://musee-mcp-one.vercel.app/mcp" } } }
+  ```
+
+- Claude Desktop : le pont `mcp-remote` (Node.js requis) dans `claude_desktop_config.json`, puis redémarrez :
+
+  ```json
+  { "mcpServers": { "musee": { "command": "npx", "args": ["-y", "mcp-remote", "https://musee-mcp-one.vercel.app/mcp"] } } }
+  ```
+
+- MCP Inspector : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », même URL.
+
+**En local** : compilez d'abord (`npm run build`) et remplacez `/chemin/absolu/vers` par le chemin du dépôt.
 
 **Claude Desktop** (stdio) : dans `claude_desktop_config.json`, puis redémarrez Claude Desktop.
 
@@ -162,7 +178,7 @@ Puis `claude mcp list` pour vérifier, et `/mcp` dans Claude Code.
 - HTTP : `npx @modelcontextprotocol/inspector`, transport « Streamable HTTP », URL `http://localhost:3002/mcp`.
 - En ligne de commande : `npx @modelcontextprotocol/inspector --cli -e MUSEE_API_URL=http://localhost:4000 node dist/stdio.js --method tools/list`.
 
-**URL HTTP** : en local `http://localhost:3002/mcp` ; en ligne (Vercel, §3) : _à venir_.
+**URL HTTP** : en local `http://localhost:3002/mcp` ; en ligne (Vercel, §3) : `https://musee-mcp-one.vercel.app/mcp`.
 
 ## 5. Sécurité
 
