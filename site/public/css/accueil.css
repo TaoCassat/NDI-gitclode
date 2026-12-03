@@ -14,16 +14,15 @@
   src: url("/fonts/BricolageGrotesque-Regular.woff2") format("woff2");
   font-weight: 400; font-style: normal; font-display: swap;
 }
-/* Instrument Serif : déposer InstrumentSerif-Regular.woff2 et InstrumentSerif-Italic.woff2 (Google Fonts, OFL)
-   dans /fonts/ puis ajouter `, url("/fonts/InstrumentSerif-Italic.woff2") format("woff2")` ci-dessous. */
+/* Instrument Serif (Google Fonts, OFL, licence : /fonts/OFL-InstrumentSerif.txt), sous-ensemble latin. */
 @font-face {
   font-family: "Instrument Serif";
-  src: local("Instrument Serif Italic"), local("InstrumentSerif-Italic");
+  src: url("/fonts/InstrumentSerif-Italic.woff2") format("woff2");
   font-weight: 400; font-style: italic; font-display: swap;
 }
 @font-face {
   font-family: "Instrument Serif";
-  src: local("Instrument Serif"), local("InstrumentSerif-Regular");
+  src: url("/fonts/InstrumentSerif-Regular.woff2") format("woff2");
   font-weight: 400; font-style: normal; font-display: swap;
 }
 
