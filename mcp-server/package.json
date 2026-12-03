@@ -1,0 +1,31 @@
+{
+  "name": "musee-mcp-server",
+  "version": "0.1.0",
+  "description": "Serveur MCP du Musée des réussites de l’Humanité (Nuit de l’Info 2026)",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.dev.json",
+    "start": "node dist/stdio.js",
+    "dev": "tsx src/stdio.ts",
+    "mock": "tsx dev/mock-api/server.ts",
+    "test": "tsx --test test/*.test.ts",
+    "inspector": "npx @modelcontextprotocol/inspector tsx src/stdio.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "musee-mcp": "dist/stdio.js"
+  }
+}
