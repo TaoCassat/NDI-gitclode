@@ -9,13 +9,12 @@
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/accueil.css">
   <script>
-    // Décidé avant le premier affichage : l'intro ne se joue qu'une fois par session,
-    // jamais en « mouvement réduit », jamais sans JavaScript (la classe .js est alors absente).
+    // Décidé avant le premier affichage : l'intro se joue à chaque arrivée sur l'accueil,
+    // sauf vers une ancre (retour depuis une fiche : /#annee-2012), en « mouvement réduit » ou sans JavaScript.
     (function () {
-      var d = document.documentElement, vue = false;
+      var d = document.documentElement;
       d.classList.add("js");
-      try { vue = sessionStorage.getItem("musee-intro-vue") === "1"; } catch (e) { vue = true; }
-      if (!vue && !matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("avec-intro");
+      if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("avec-intro");
     })();
   </script>
   <script type="module" src="/js/accueil.js"></script>

@@ -77,9 +77,6 @@ const lienSur = (url) => {
 function jouerIntro(tousCredits) {
   const intro = document.getElementById("intro");
   if (!racine.classList.contains("avec-intro") || !intro) return Promise.resolve();
-  try {
-    sessionStorage.setItem("musee-intro-vue", "1");
-  } catch {}
 
   const page = document.getElementById("page");
   page.inert = true;
