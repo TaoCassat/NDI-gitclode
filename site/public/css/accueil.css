@@ -40,7 +40,7 @@
   --texte-intro: #1a1a1a;
 
   /* Easings */
-  --ease-kat: cubic-bezier(.23, 1, .32, 1);        /* [KAT] boutons, year-progress */
+  --ease-kat: cubic-bezier(.23, 1, .32, 1);        /* [KAT] year-progress */
   --ease-amp: cubic-bezier(.165, .84, .44, 1);     /* [AMP] project-description */
   --ease-amp-wipe: cubic-bezier(1, 0, 0, 1);       /* [AMP] project-gallery:after */
   --ease-out-cubic: cubic-bezier(.33, 1, .68, 1);  /* [IMM] easeOutCubic */
@@ -62,7 +62,6 @@
 .accueil strong { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* En-tête du site (garde la navigation commune) */
-.accueil .entete { background: var(--beige); border-bottom: 1px solid color-mix(in srgb, var(--noir-doux) 15%, transparent); }
 .accueil .logo { font-family: var(--serif); font-style: italic; font-size: 1.35rem; }
 .accueil .nav a[aria-current="page"] { color: var(--noir-doux); }
 .accueil a:hover { color: inherit; }
@@ -141,8 +140,6 @@
   translate: -50% calc(24px - 50%);
   background: radial-gradient(closest-side, var(--gris-doux) 35%, transparent 100%);
 }
-.hero__logo { position: absolute; top: 0; left: 0; width: 100%; height: 100px; margin: 0; display: flex; justify-content: center; align-items: center; z-index: 2; }
-.hero__logo img { width: 200px; height: auto; }
 .hero__titre { position: absolute; inset: 0; z-index: 1; margin: 0; display: flex; font-weight: 400; }
 .hero__titre .ligne {
   position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; white-space: pre-wrap;
@@ -166,38 +163,12 @@
   position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: end; align-items: center;
   gap: clamp(12px, 9.621px + .61vw, 20px); padding: 0 1rem 20px; pointer-events: none;
 }
-.hero__action {
-  position: absolute; left: 50%; translate: -50%; pointer-events: auto;
-  font-size: clamp(40px, 28.105px + 3.05vw, 80px); line-height: 1em; top: calc(50% + .5lh + 24px);
-}
-@media (max-width: 1023px) { .hero__action { top: calc(50% + 1lh + 40px); } }
-@media (max-width: 743px) { .hero__action { top: calc(45% + 1lh + 40px); } }
 .hero__note { max-width: 40rem; text-wrap: balance; pointer-events: auto; }
 .hero__note p { margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
 
-/* Bouton « -theme3 » [KAT] */
-.bouton {
-  position: relative; display: flex; justify-content: center; align-items: center; width: max-content;
-  padding: 26px 34px; color: var(--noir-doux); text-decoration: none; white-space: nowrap;
-  transition: color .5s var(--ease-kat);
-}
-.bouton__fond {
-  position: absolute; inset: 0; border-radius: 999px; background: var(--beige);
-  border: 1px solid color-mix(in srgb, var(--noir-doux) 15%, transparent);
-  transition: transform .5s var(--ease-kat), background-color .5s var(--ease-kat), border-color .5s var(--ease-kat);
-}
-.bouton__label {
-  position: relative; text-transform: uppercase; letter-spacing: .14em;
-  font: 400 clamp(14px, 13.415px + .15vw, 16px)/1.1em var(--serif);
-}
-.bouton:hover, .bouton:focus-visible { color: var(--beige); }
-.bouton:hover .bouton__fond, .bouton:focus-visible .bouton__fond { background: var(--noir-doux); border-color: var(--noir-doux); transform: scale(1.05); }
-.bouton:focus-visible { outline-color: var(--noir-doux); }
-
 /* Apparition des lignes du titre (masque + translation) [IMM] .l-txt span, 700 ms easeOutCubic */
-.js .hero__titre .ligne > span, .js .hero__logo img { transition: transform .7s var(--ease-out-cubic), opacity .7s var(--ease-out-cubic); }
+.js .hero__titre .ligne > span { transition: transform .7s var(--ease-out-cubic), opacity .7s var(--ease-out-cubic); }
 .js .hero.est-cachee .hero__titre .ligne > span { transform: translateY(40%); opacity: 0; }
-.js .hero.est-cachee .hero__logo img { transform: translateY(-40%); opacity: 0; }
 .js .hero__titre .ligne-2 > span { transition-delay: .1s; }
 
 /* ───────────── Bloc « History » [KAT] ───────────── */
@@ -341,5 +312,5 @@
 @media (prefers-reduced-motion: reduce) {
   .avec-intro .intro { display: none; }
   .js .invention__cadre::after { display: none; }
-  .js .hero.est-cachee .hero__titre .ligne > span, .js .hero.est-cachee .hero__logo img { transform: none; opacity: 1; }
+  .js .hero.est-cachee .hero__titre .ligne > span { transform: none; opacity: 1; }
 }
