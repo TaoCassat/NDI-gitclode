@@ -10,6 +10,10 @@
 
 ## Pour le jury
 
+**Vidéo de démo (2 min)** : [`docs/demo-musee-mcp.mp4`](docs/demo-musee-mcp.mp4). On y voit l'ajout du connecteur dans claude.ai, la frise chronologique, une fiche illustrée, la visite du futur jouée dans l'interface et la sécurité du jeton de `relire_fiche`.
+
+**Pour essayer** : de préférence sur claude.ai (ou Claude Desktop à jour), une demande à la fois. Donner l'id ouvre directement la fiche (« Ouvre la fiche inv-2012-01 du Musée des réussites. »). Quand Claude cherche puis ouvre une fiche, deux interfaces s'affichent (la frise, puis la fiche) : c'est normal.
+
 - **Le musée joué dans le chat** (MCP Apps, §2) : dans claude.ai ou Claude Desktop, la visite du futur devient une interface cliquable (une carte par époque, puis la fin de 2046), une recherche devient une frise chronologique 2006 → 2046 (réel / fiction séparés) et une fiche s'affiche illustrée, avec son badge historique / anticipation.
 - **L'IA relue par l'IA** : `relire_fiche` fait relire une fiche par DocAgent, la seconde IA de l'équipe. Rien n'est modifié : DocAgent propose, l'humain valide.
 - **Réel ou fiction, toujours dit** : chaque réponse porte `nature` (historique 2006-2026, anticipation 2027-2046), et les instructions serveur demandent à l'IA de le préciser, y compris pour la fin du futur.
@@ -273,6 +277,8 @@ Testée le 3 décembre 2026 avec **Claude Code** (CLI 2.1.335), en stdio, sur l'
 
 - les 3 questions du scénario §6.7, puis 3 questions pièges (« les inventions de 2035 sont-elles réelles ? », l'id inexistant `inv-9999-99`, une question qui mêle parcours et expositions) : le modèle choisit les bons outils du premier coup, en 7 à 19 s par question ;
 - même résultat avec Haiku pour la visite du futur : avec les 4 cartes « humaines », la fin obtenue est « 2046 – Le Siècle des Communs ».
+
+Testée aussi dans **claude.ai** (connecteur personnalisé sur le serveur en ligne, §4), avec les interfaces MCP Apps : fiche illustrée, frise, visite du futur jouée jusqu'à la fin. La [vidéo de démo](docs/demo-musee-mcp.mp4) montre ce parcours.
 
 Configuration utilisée (`mcp.json`, chemin absolu à adapter ; équivalent : la commande `claude mcp add` du §4) :
 
