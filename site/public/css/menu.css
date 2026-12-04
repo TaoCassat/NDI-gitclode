@@ -60,7 +60,7 @@
   position: fixed; inset: 0; z-index: 115;
   display: grid; grid-template-rows: auto 1fr; gap: clamp(1.5rem, 4vh, 3rem);
   overflow-y: auto; overscroll-behavior: contain;
-  padding: calc(var(--menu-marge) + 6px) clamp(1rem, 4vw, 3rem) clamp(2rem, 6vh, 4rem);
+  padding: calc(var(--menu-marge) + 6px) clamp(1rem, 2.5vw, 2rem) clamp(2rem, 6vh, 4rem);
   background: var(--menu-fond); color: var(--menu-encre);
   font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   opacity: 0;
@@ -81,8 +81,8 @@
 /* Rangée de vignettes : chaque colonne = numéro, rubrique, image portrait */
 .menu__liste {
   list-style: none; margin: 0 auto; padding: 0; align-self: center;
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(1rem, 2.5vw, 2.5rem);
-  width: 100%; max-width: min(78rem, 5 * 38vh);
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(.75rem, 1.5vw, 1.5rem);
+  width: 100%; max-width: min(105rem, 5 * 44vh);
 }
 .menu__lien {
   display: flex; flex-direction: column; align-items: center; gap: .15rem;
@@ -97,19 +97,18 @@
 }
 .menu__image {
   display: block; width: 100%; height: 100%; object-fit: cover;
-  transition: transform .6s cubic-bezier(.165, .84, .44, 1), filter .4s ease;
+  transition: transform .55s cubic-bezier(.165, .84, .44, 1);
 }
 .menu__fiction {
   margin-top: .5rem; padding: .15rem .5rem; border-radius: 999px;
   background: #5b2a86; color: #fff; font-size: .7rem; letter-spacing: .04em;
 }
 
-/* Survol / focus : l'image s'avance, les autres s'effacent un peu */
-.menu__liste:has(.menu__lien:hover) .menu__image { filter: grayscale(.7) opacity(.7); }
-.menu__lien:hover .menu__image { filter: none; transform: scale(1.04); }
+/* Survol / focus : zoom fluide sur l'image uniquement */
+.menu__lien:hover .menu__image,
+.menu__lien:focus-visible .menu__image { transform: scale(1.06); }
 .menu__lien:hover .menu__titre { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .menu__lien:focus-visible { outline: 3px solid #0b57d0; outline-offset: 6px; }
-.menu__lien:focus-visible .menu__image { transform: scale(1.04); }
 
 /* Page courante */
 .menu__lien[aria-current="page"] .menu__numero { color: #b3261e; }
