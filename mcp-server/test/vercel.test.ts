@@ -198,3 +198,28 @@ describe("vercel.json", () => {
     assert.equal(config.framework, null);
   });
 });
+
+describe(".vercelignore", () => {
+  it("aucun motif non ancré n'exclut un fichier de src/ ou api/ (ex. « ui » excluait src/ui/vue-html.ts)", async () => {
+    const { readFile, readdir } = await import("node:fs/promises");
+    const racine = new URL("../", import.meta.url);
+    const motifs = (await readFile(new URL(".vercelignore", racine), "utf8"))
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l !== "" && !l.startsWith("#") && !l.startsWith("!"));
+    // Motif sans « / » (hors « / » final) : appliqué à chaque segment de chemin, à tous les niveaux.
+    const nonAncres = motifs
+      .map((m) => m.replace(/\/$/, ""))
+      .filter((m) => !m.includes("/"))
+      .map((m) => new RegExp(`^${m.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`));
+    assert.ok(nonAncres.length > 0, "le test doit au moins voir .env, node_modules…");
+    const fichiers: string[] = [];
+    for (const dossier of ["src", "api"]) {
+      const entrees = await readdir(new URL(`${dossier}/`, racine), { recursive: true });
+      for (const e of entrees) fichiers.push(`${dossier}/${e}`);
+    }
+    assert.ok(fichiers.includes("src/ui/vue-html.ts"));
+    const exclus = fichiers.filter((f) => f.split("/").some((seg) => nonAncres.some((re) => re.test(seg))));
+    assert.deepEqual(exclus, []);
+  });
+});
