@@ -36,6 +36,27 @@ body.futur {
   padding-top: 0;
   grid-template-rows: auto auto auto;
 }
+/* Hors récit de crise (qui se lit au scroll), l'écran fait exactement la hauteur de la fenêtre :
+   js/futur-ajuste.js réduit l'écran si son contenu dépasse. */
+.jeu:not(.est-crise) { height: 100svh; min-height: 0; }
+
+/* Retour « hit » après une réponse (js/futur-impact.js) : voile rouge = dégâts, vert = bonne réponse. */
+.impact {
+  position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0;
+}
+.impact--degats {
+  background: radial-gradient(ellipse at center, rgba(179, 38, 30, .16) 35%, rgba(179, 38, 30, .55) 100%);
+  animation: impact-flash .5s ease-out both;
+}
+.impact--soin {
+  background: radial-gradient(ellipse at center, rgba(31, 95, 63, .10) 35%, rgba(31, 140, 80, .42) 100%);
+  animation: impact-flash .5s ease-out both;
+}
+@keyframes impact-flash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 .jeu__scene {
   min-height: 0;
@@ -68,8 +89,9 @@ body.futur {
 /* ───────────── Prologue centré ───────────── */
 .ouverture__recit {
   margin: 0;
-  max-width: 24ch;
-  font: 400 clamp(30px, 22px + 2.4vw, 52px)/1.12 var(--serif);
+  max-width: 30ch;
+  /* La taille suit aussi la hauteur de fenêtre : l'ouverture tient dans 100 % de la vue. */
+  font: 400 clamp(26px, min(22px + 2.4vw, 5.8vh), 52px)/1.12 var(--serif);
   letter-spacing: -.015em;
   color: #1b1b1b;
   text-wrap: balance;
@@ -341,6 +363,25 @@ body.futur {
 }
 .fin__lien-salles:hover { color: #1b1b1b; }
 
+/* Fin 2046 sur grand écran : texte et bilan à gauche, illustration à droite (tient dans la vue). */
+@media (min-width: 1000px) {
+  #scene > .vue:has(> .fin__alliance) {
+    max-width: none; width: min(78rem, 92vw);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(2rem, 4vw, 4rem); align-items: center; justify-items: start; text-align: left;
+  }
+  #scene > .vue:has(> .fin__alliance) > :not(.fin__alliance) { grid-column: 1; }
+  #scene > .vue:has(> .fin__alliance) > .fin__alliance { grid-column: 2; margin: 0; align-self: center; }
+  #scene > .vue:has(> .fin__alliance) .fin__actions { justify-content: flex-start; }
+  /* Plus compact : sprites au-dessus de l'illustration, chronologie sur 2 colonnes. */
+  #scene > .vue:has(> .fin__alliance) > .pixel-scene { grid-column: 2; grid-row: 1; align-self: end; justify-self: center; }
+  #scene > .vue:has(> .fin__alliance) { grid-auto-flow: dense; row-gap: 14px; }
+  #scene > .vue:has(> .fin__alliance) > .fin__alliance { grid-row: 2 / span 6; }
+  #scene > .vue:has(> .fin__alliance) .recap-histoire { grid-template-columns: 1fr 1fr; }
+  .jeu:has(.fin__alliance) { max-width: none; }
+}
+.recap-histoire li { padding-block: .45rem; }
+
 /* Illustration finale : l'alliance humains-robots (2046) */
 .fin__alliance { width: 100%; margin: clamp(1.5rem, 4vh, 3rem) 0 0; }
 .fin__alliance img {
@@ -465,3 +506,11 @@ body.futur {
   .hud__bonus { display: none; }
 }
 .jeu [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+/* Fin 2046 sur mobile : bilan sur une ligne et sans sprites, pour tenir dans l'écran. */
+@media (max-width: 999px) {
+  #scene > .vue:has(> .fin__alliance) > .pixel-scene { display: none; }
+  #scene > .vue:has(> .fin__alliance) .bilan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #scene > .vue:has(> .fin__alliance) .bilan li { padding: .55rem .6rem; }
+  #scene > .vue:has(> .fin__alliance) .fin__alliance { margin-top: .5rem; }
+}
