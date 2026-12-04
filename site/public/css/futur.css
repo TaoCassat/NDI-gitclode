@@ -265,6 +265,78 @@ body.futur {
   .crise-decision { min-height: auto; padding-top: 2rem; }
 }
 
+/* ───────────── Timer narratif « Les souvenirs s'effacent » (25 s, WCAG Pause / +15 s) ───────────── */
+.memoire {
+  display: grid;
+  gap: .4rem;
+  margin-bottom: .15rem;
+}
+.memoire__haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem .85rem;
+}
+.memoire__label {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4rem;
+  font: 400 clamp(11.5px, 11px + .12vw, 13px)/1.2 var(--serif);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--texte-doux);
+}
+.memoire__temps {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: #1b1b1b;
+}
+.memoire__controles {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.memoire__btn {
+  min-height: 28px;
+  padding: .15rem .55rem;
+  border: 1px solid var(--filet);
+  background: #ffffff;
+  color: #1b1b1b;
+  font: 400 12px/1.2 var(--sans);
+  cursor: pointer;
+  transition: background-color .2s, color .2s, border-color .2s;
+}
+.memoire__btn:hover,
+.memoire__btn:focus-visible,
+.memoire__btn[aria-pressed="true"] {
+  background: #1b1b1b;
+  color: #ffffff;
+  border-color: #1b1b1b;
+}
+.memoire__rail {
+  display: block;
+  height: 2px;
+  background: #eceae4;
+  overflow: hidden;
+}
+.memoire__barre {
+  display: block;
+  height: 100%;
+  background: #1b1b1b;
+  transition: width .25s linear, background-color .4s var(--ease-amp);
+}
+.crise-decision.est-effacement .memoire__barre { background: #9a4a1a; }
+.crise-decision.est-effacement .memoire__temps { color: #9a4a1a; }
+.crise-decision.est-effacement .crise__question {
+  opacity: .68;
+  filter: blur(.35px);
+  transition: opacity 1.2s ease, filter 1.2s ease;
+}
+
 /* Badge d'état expressif sur les Conséquences */
 .statut-choix {
   margin: 0;
@@ -900,6 +972,7 @@ body.futur {
   .crise-recit { min-height: auto; }
   .crise-recit__collant { position: static; min-height: auto; padding-block: clamp(5rem, 12vh, 7rem) 2rem; }
   .crise-recit__mot { opacity: 1 !important; transition: none; }
-  .cote__barre, .choix__btn, .choix__fleche { transition: none; }
+  .crise-decision.est-effacement .crise__question { opacity: 1 !important; filter: none !important; transition: none; }
+  .memoire__barre, .cote__barre, .choix__btn, .choix__fleche { transition: none; }
 }
 .pari [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }

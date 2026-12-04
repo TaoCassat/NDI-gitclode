@@ -48,6 +48,15 @@ let nettoyerScroll = null;
 function arreterScrollRecit() {
   if (nettoyerScroll) { nettoyerScroll(); nettoyerScroll = null; }
 }
+let nettoyerTimer = null;
+function arreterTimer() {
+  if (nettoyerTimer) { nettoyerTimer(); nettoyerTimer = null; }
+}
+const DUREE_DECISION = 25;
+const formatTemps = (s) => {
+  const n = Math.max(0, Math.ceil(s));
+  return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+};
 
 /* ───────────── Son (coupé par défaut ; Web Audio sans fichier externe) ───────────── */
 const son = {
@@ -303,6 +312,7 @@ function afficherOuverture() {
 
 /* ───────────── Actes 1 à 4 : Crises & Conséquences (2 colonnes 100svh) ───────────── */
 function demarrer(focus = true) {
+  arreterTimer();
   son.arreterAmbiance();
   jeu.choix = [];
   jeu.index = 0;
@@ -313,6 +323,7 @@ function demarrer(focus = true) {
 
 function afficherCrise(i, focus = true) {
   arreterScrollRecit();
+  arreterTimer();
   const ep = jeu.epoques[i];
   const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.index = i;
@@ -348,7 +359,70 @@ function afficherCrise(i, focus = true) {
     ),
   );
 
-  // 2. Section 100svh du choix simple (photo WebP + question + 3 choix 01/02/03)
+  // 2. Timer narratif « Les souvenirs s'effacent » (25 s, déclenché uniquement quand le choix entre à l'écran)
+  let total = DUREE_DECISION, restant = DUREE_DECISION, enPause = false, demarre = false, intervalle = 0, observateur = null;
+  const tempsEl = el("span", { class: "memoire__temps" }, formatTemps(restant));
+  const barreEl = el("span", { class: "memoire__barre", style: "width: 100%" });
+  const btnPause = el("button", { type: "button", class: "memoire__btn", "aria-pressed": "false" }, "Pause");
+  const btnPlus = el("button", { type: "button", class: "memoire__btn", "aria-label": "Ajouter 15 secondes" }, "+15 s");
+
+  const majTimerUI = () => {
+    tempsEl.textContent = formatTemps(restant);
+    barreEl.style.width = `${Math.max(0, Math.min(100, (restant / total) * 100)).toFixed(1)}%`;
+    blocDecision.classList.toggle("est-effacement", demarre && !enPause && restant <= 6 && restant > 0);
+  };
+  btnPause.addEventListener("click", () => {
+    enPause = !enPause;
+    btnPause.setAttribute("aria-pressed", String(enPause));
+    btnPause.textContent = enPause ? "Reprendre" : "Pause";
+    majTimerUI();
+  });
+  btnPlus.addEventListener("click", () => {
+    restant = Math.min(99, restant + 15);
+    total = Math.max(total, restant);
+    majTimerUI();
+  });
+  const lancerTimer = () => {
+    if (demarre) return;
+    demarre = true;
+    intervalle = setInterval(() => {
+      if (enPause || document.documentElement.classList.contains("menu-ouvert")) return;
+      restant = Math.max(0, +(restant - 0.25).toFixed(2));
+      majTimerUI();
+      if (restant <= 0) {
+        arreterTimer();
+        const carteImposee = ep.cartes[Math.floor(Math.random() * ep.cartes.length)];
+        choisir(i, carteImposee, { impose: true });
+      }
+    }, 250);
+  };
+  if (typeof IntersectionObserver !== "undefined") {
+    observateur = new IntersectionObserver((entrees) => {
+      if (entrees.some((e) => e.isIntersecting)) {
+        observateur.disconnect();
+        observateur = null;
+        lancerTimer();
+      }
+    }, { threshold: 0.35 });
+    observateur.observe(blocDecision);
+  } else {
+    lancerTimer();
+  }
+  nettoyerTimer = () => {
+    if (intervalle) clearInterval(intervalle);
+    if (observateur) observateur.disconnect();
+    blocDecision.classList.remove("est-effacement");
+  };
+
+  const blocMemoire = el("div", { class: "memoire", role: "timer", "aria-label": "Temps restant pour décider" },
+    el("div", { class: "memoire__haut" },
+      el("p", { class: "memoire__label" }, el("span", {}, "Les souvenirs s'effacent ·"), tempsEl),
+      el("div", { class: "memoire__controles" }, btnPause, btnPlus),
+    ),
+    el("span", { class: "memoire__rail", "aria-hidden": "true" }, barreEl),
+  );
+
+  // 3. Section 100svh du choix simple (photo WebP + timer + question + 3 choix 01/02/03)
   const titre = el("h2", { class: "crise__titre", tabindex: "-1" },
     el("span", { class: "crise__annee" }, String(ep.crise.annee)),
     ` — ${ep.crise.titre}`,
@@ -376,6 +450,7 @@ function afficherCrise(i, focus = true) {
     el("div", { class: "split" },
       blocVisuel(visuel, `Anticipation · Fiction · ${ep.crise.annee}`),
       el("div", { class: "col-droite" },
+        blocMemoire,
         titre,
         el("p", { class: "crise__question" }, ep.question),
         liste,
@@ -416,8 +491,9 @@ function afficherCrise(i, focus = true) {
   if (focus) repere.focus({ preventScroll: true });
 }
 
-function choisir(i, carte) {
+function choisir(i, carte, { impose = false } = {}) {
   if (jeu.choix[i]) return;
+  arreterTimer();
   const cotesAvant = calculerCotes();
   const tendanceAvant = tendanceCourante();
   jeu.choix[i] = carte;
@@ -425,20 +501,21 @@ function choisir(i, carte) {
   const tendanceApres = tendanceCourante();
   const deltas = Object.fromEntries(AXE_CLES.map((a) => [a, cotesApres[a] - cotesAvant[a]]));
 
-  // Détermine la dynamique : égalité en tête ou changement de cap = bascule ; sinon = stabilisation.
+  // Détermine la dynamique : choix imposé par le temps, égalité en tête ou changement de cap = bascule ; sinon = stabilisation.
   const compte = { tech: 0, planete: 0, humain: 0 };
   jeu.choix.forEach((c) => compte[c.axe]++);
   const max = Math.max(compte.tech, compte.planete, compte.humain);
   const egalite = AXE_CLES.filter((a) => compte[a] === max).length > 1;
   const changementCap = Boolean(tendanceAvant && tendanceAvant !== tendanceApres);
-  const dynamique = (egalite || changementCap) ? "bascule" : "stabilise";
+  const dynamique = (impose || egalite || changementCap) ? "bascule" : "stabilise";
 
   son.clic();
-  afficherConsequences(i, carte, { deltas, dynamique });
+  afficherConsequences(i, carte, { deltas, dynamique, impose });
 }
 
-function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise" } = {}) {
+function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise", impose = false } = {}) {
   arreterScrollRecit();
+  arreterTimer();
   const ep = jeu.epoques[i];
   const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.vue = "consequences";
@@ -454,8 +531,10 @@ function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise"
   majPied(true, deltas);
   scrollTo({ top: 0, behavior: "instant" });
 
-  const libelleStatut = dynamique === "bascule" ? "Point de bascule · Tension sur les cotes" : CAP_STABILISE[carte.axe];
-  const classeDyn = dynamique === "bascule" ? "est-bascule" : "est-stabilise";
+  const libelleStatut = impose
+    ? "Le temps a effacé le souvenir · choix imposé"
+    : dynamique === "bascule" ? "Point de bascule · Tension sur les cotes" : CAP_STABILISE[carte.axe];
+  const classeDyn = (impose || dynamique === "bascule") ? "est-bascule" : "est-stabilise";
 
   const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`);
   const btnSuite = el("button", { type: "button", class: "bouton-pari" },
