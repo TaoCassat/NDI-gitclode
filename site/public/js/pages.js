@@ -365,7 +365,9 @@ async function invention() {
     api("/salles"), api(`/inventions?nature=${inv.nature === "anticipation" ? "anticipation" : "historique"}`).catch(() => []),
     api("/parcours"), api("/expositions")]);
   titrePage(inv.titre);
-  const salle = toutesSalles.find((s) => s.id === inv.salle_id);
+  const fiction = inv.nature === "anticipation";
+  // Les salles n'exposent que les faits réels : une fiche d'anticipation renvoie au futur, pas à une salle.
+  const salle = fiction ? null : toutesSalles.find((s) => s.id === inv.salle_id);
   const numSalle = toutesSalles.indexOf(salle) + 1;
   const ordre = [...memeNature].sort(parAnnee);
   const pos = ordre.findIndex((i) => i.id === inv.id);
@@ -376,7 +378,6 @@ async function invention() {
   const visites = tousParcours.map((p) => ({ p, k: p.inventions.findIndex((i) => i.id === inv.id) })).filter((x) => x.k >= 0);
   const expos = toutesExpos.filter((e) => e.inventions.includes(inv.id));
   const nbImages = creditsDe(inv.id).length;
-  const fiction = inv.nature === "anticipation";
 
   const voisin = (v, sens, classe) => el("a", { class: `voisin ${classe}`, href: ficheUrl(v.id) },
     photo(v, { classe: "" }),
