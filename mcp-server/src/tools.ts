@@ -271,7 +271,7 @@ export function enregistrerOutils(
       : server.registerTool.bind(server)
   ) as Enregistrer;
 
-  server.registerTool(
+  enregistrerAvecVue(
     "rechercher_inventions",
     {
       title: "Rechercher des inventions",

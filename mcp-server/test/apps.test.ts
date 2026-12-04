@@ -1,4 +1,4 @@
-/** MCP Apps (étape 18) : ressource ui://, `_meta.ui` sur 2 outils, interrupteur MCP_APPS, contrat inchangé. */
+/** MCP Apps (étapes 18, 22) : ressource ui://, `_meta.ui` sur 3 outils, interrupteur MCP_APPS, contrat inchangé. */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -39,7 +39,7 @@ after(async () => {
   mock.close();
 });
 
-const AVEC_VUE = ["consulter_futur", "consulter_invention"];
+const AVEC_VUE = ["consulter_futur", "consulter_invention", "rechercher_inventions"]; // + frise (étape 22)
 
 describe("MCP Apps", () => {
   it("interrupteur MCP_APPS : activé par défaut, off/0/false/non le coupe", () => {
@@ -49,7 +49,7 @@ describe("MCP Apps", () => {
     for (const v of ["off", "OFF", " off ", "0", "false", "non"]) assert.equal(appsDepuisEnv({ MCP_APPS: v }), false, v);
   });
 
-  it("_meta.ui.resourceUri sur consulter_futur et consulter_invention seulement", async () => {
+  it("_meta.ui.resourceUri sur consulter_futur, consulter_invention et rechercher_inventions seulement", async () => {
     const { tools } = await avec.listTools();
     for (const t of tools) {
       const meta = t._meta as any;
@@ -81,13 +81,16 @@ describe("MCP Apps", () => {
     assert.match(html, /^<!doctype html>/i);
     assert.match(html, /Anticipation : contenu de fiction/);
     assert.match(html, /obtenir_fin_du_futur/);
+    assert.match(html, /frise-retour__bouton/); // bouton « Retour à la frise » de rechercher_inventions (étape 22)
+    assert.match(html, /\.frise-frontiere/); // ui/frise.css inliné
     // Rien de chargé d'ailleurs : ni script, ni feuille de style, ni police externes.
     assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=|@import|url\(\s*["']?https?:/i);
     // Seule origine externe citée dans le code : celle des images (déclarée dans la CSP).
     const origines = new Set(html.match(/https:\/\/[a-z0-9.-]+\.vercel\.app/g));
     assert.deepEqual([...origines], [ORIGINE_IMAGES]);
-    // Jamais d'innerHTML écrit par notre code (ui/app.ts).
-    assert.doesNotMatch(await readFile(new URL("../ui/app.ts", import.meta.url), "utf8"), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+    // Jamais d'innerHTML écrit par notre code (ui/app.ts, ui/frise.ts).
+    for (const f of ["app.ts", "frise.ts"])
+      assert.doesNotMatch(await readFile(new URL(`../ui/${f}`, import.meta.url), "utf8"), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, f);
   });
 
   it("MCP_APPS=off : aucun _meta, aucune ressource (comportement d'avant)", async () => {
@@ -106,6 +109,10 @@ describe("MCP Apps", () => {
       ["consulter_invention", { id: "inv-1999-01" }],
       ["obtenir_fin_du_futur", { choix: ["c1-humain", "c2-tech", "c3-humain", "c4-planete"] }],
       ["rechercher_inventions", { q: "Lépine" }],
+      ["rechercher_inventions", {}],
+      ["rechercher_inventions", { q: "santé", nature: "historique" }],
+      ["rechercher_inventions", { nature: "anticipation", annee_min: 2027, annee_max: 2046, limit: 50 }],
+      ["rechercher_inventions", { annee_min: 2030, annee_max: 2010 }], // erreur 400
     ];
     for (const [name, args] of appels) {
       const [a, s] = await Promise.all([avec.callTool({ name, arguments: args }), sans.callTool({ name, arguments: args })]);

@@ -1,0 +1,116 @@
+/*
+ * Frise chronologique (étape 22), ajoutée après style.css par dev/construire-ui.ts.
+ * Historique = vert (réel), anticipation = violet en pointillés (fiction) : la nature se lit
+ * aussi sans la couleur (libellés « réel » / « fiction », bordure pleine / pointillée).
+ * Aplats pastel avec texte foncé : lisibles en thème clair comme sombre.
+ */
+:root {
+  --frise-encre: var(--encre, var(--texte, #1b1b1b));
+  --frise-hist: #1f5f3f;
+  --frise-hist-aplat: #d1ffaa;
+  --frise-fut: #5b2a86;
+  --frise-fut-aplat: #e7aaff;
+  --frise-sur-aplat: #1b1b1b;
+  --frise-frontiere: #b3261e;
+}
+[data-theme="dark"] {
+  --frise-hist: #7fd6a4;
+  --frise-fut: #d6b4ff;
+  --frise-frontiere: #ff8a80;
+}
+
+.frise-sous-titre { margin: 0.2rem 0 0.6rem; color: var(--texte-doux, inherit); }
+
+.frise-legende { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0; margin: 0 0 0.7rem; font-size: 0.9rem; }
+.frise-legende__item { display: inline-flex; align-items: center; gap: 0.4rem; }
+.frise-legende__item::before { content: ""; width: 1.1rem; height: 0.8rem; border: 2px solid var(--frise-hist); background: var(--frise-hist-aplat); flex: none; }
+.frise-legende__item--anticipation::before { border-style: dashed; border-color: var(--frise-fut); background: var(--frise-fut-aplat); }
+
+.frise-filtres { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.frise-filtre {
+  font: inherit; font-size: 0.9rem; cursor: pointer; padding: 0.35rem 0.9rem; min-height: 2.25rem;
+  border: 2px solid var(--frise-encre); background: transparent; color: inherit;
+}
+.frise-filtre[aria-pressed="true"] { background: var(--frise-encre); color: var(--fond, #fff); font-weight: 700; }
+.frise-filtre:hover { text-decoration: underline; }
+
+/* ---------- Piste : défilement horizontal (≥ 30rem), verticale en dessous ---------- */
+.frise-piste {
+  display: flex; align-items: stretch; gap: 0; overflow-x: auto; overscroll-behavior-x: contain;
+  padding: 0.4rem 0 0.8rem; margin-top: 0.8rem; scroll-padding: 1rem;
+}
+.frise-piste:focus-visible { outline-offset: -3px; }
+
+.frise-zone { flex: 0 0 auto; display: flex; flex-direction: column; min-width: 12rem; padding: 0 0.6rem 0.4rem; }
+.frise-zone--historique { background: color-mix(in srgb, var(--frise-hist-aplat) 22%, transparent); }
+.frise-zone--anticipation {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--frise-fut-aplat) 28%, transparent) 0 12px, color-mix(in srgb, var(--frise-fut-aplat) 14%, transparent) 12px 24px);
+}
+.frise-zone__titre { font-size: 0.95rem; margin: 0.5rem 0 0.6rem; white-space: nowrap; }
+.frise-zone--historique .frise-zone__titre { color: var(--frise-hist); }
+.frise-zone--anticipation .frise-zone__titre { color: var(--frise-fut); }
+.frise-zone__bornes { font-weight: 400; color: var(--texte-doux, inherit); }
+.frise-zone__vide { font-style: italic; color: var(--texte-doux, inherit); max-width: 14rem; }
+
+.frise-annees { list-style: none; display: flex; gap: 0.5rem; margin: 0; padding: 0; position: relative; }
+/* La ligne du temps passe par les points des années. */
+.frise-annees::before { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; top: 2.05rem; border-top: 3px solid var(--frise-hist); }
+.frise-zone--anticipation .frise-annees::before { border-top-style: dashed; border-color: var(--frise-fut); }
+
+.frise-annee { display: flex; flex-direction: column; align-items: center; width: 9.5rem; flex: none; }
+.frise-annee__libelle { font-size: 1rem; margin: 0; line-height: 1.4rem; font-variant-numeric: tabular-nums; }
+.frise-annee__nombre { font-weight: 400; color: var(--texte-doux, inherit); font-size: 0.85rem; }
+.frise-annee__point {
+  width: 0.85rem; height: 0.85rem; border-radius: 50%; margin: 0.25rem 0 0.6rem; position: relative; z-index: 1;
+  background: var(--frise-hist); box-shadow: 0 0 0 3px var(--fond, #fff);
+}
+.frise-zone--anticipation .frise-annee__point { background: var(--frise-fut); }
+
+.frise-inventions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; width: 100%; }
+.frise-inv {
+  font: inherit; font-size: 0.86rem; line-height: 1.25; text-align: left; cursor: pointer; width: 100%; min-height: 2.75rem;
+  display: flex; flex-direction: column; gap: 0.2rem; padding: 0.4rem 0.5rem;
+  color: var(--frise-sur-aplat); background: var(--frise-hist-aplat); border: 2px solid var(--frise-hist);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.frise-inv--anticipation { background: var(--frise-fut-aplat); border-style: dashed; border-color: var(--frise-fut); }
+[data-theme="dark"] .frise-inv { border-color: var(--frise-sur-aplat); }
+.frise-inv:hover { transform: translateY(-2px); box-shadow: 3px 3px 0 var(--frise-encre); }
+.frise-inv:focus-visible { outline: 3px solid var(--focus, #0b57d0); outline-offset: 2px; box-shadow: 3px 3px 0 var(--frise-encre); }
+.frise-inv__titre {
+  font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.frise-inv__nature { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ---------- Frontière 2026 | 2027 ---------- */
+.frise-frontiere {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  width: 6.5rem; padding: 0.4rem 0.3rem; text-align: center; font-weight: 800; font-size: 0.8rem;
+  text-transform: uppercase; letter-spacing: 0.05em; color: var(--frise-frontiere);
+}
+.frise-frontiere__trait { flex: 1 1 auto; min-height: 3rem; width: 0; border-left: 5px solid var(--frise-frontiere); margin: 0.4rem 0; }
+.frise-frontiere__apres { color: var(--frise-fut); }
+
+.frise-vide, .frise-note { color: var(--texte-doux, inherit); }
+.frise-note { font-size: 0.85rem; margin-top: 0.6rem; }
+
+/* Fiche ouverte depuis la frise. */
+.frise-retour { margin: 0 0 0.8rem; }
+.frise-retour--bas { margin: 1rem 0 0; }
+
+/* ---------- Écran étroit (380 px) : frise verticale ---------- */
+@media (max-width: 30rem) {
+  .frise-piste { flex-direction: column; overflow-x: visible; }
+  .frise-zone { min-width: 0; padding: 0 0.4rem 0.4rem; }
+  .frise-zone__titre { white-space: normal; }
+  .frise-annees { flex-direction: column; gap: 0.7rem; padding-left: 1.4rem; }
+  .frise-annees::before { left: 0.45rem; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 3px solid var(--frise-hist); }
+  .frise-zone--anticipation .frise-annees::before { border-left-style: dashed; border-color: var(--frise-fut); }
+  .frise-annee { width: auto; align-items: stretch; position: relative; }
+  .frise-annee__point { position: absolute; left: -1.3rem; top: 0.3rem; margin: 0; }
+  .frise-annee__libelle { margin-bottom: 0.3rem; }
+  .frise-frontiere { width: auto; flex-direction: row; justify-content: center; gap: 0.5rem; padding: 0.7rem 0.3rem; }
+  .frise-frontiere__trait { min-height: 0; height: 0; width: auto; flex: 1 1 auto; border-left: 0; border-top: 5px solid var(--frise-frontiere); margin: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) { .frise-inv { transition: none; } .frise-inv:hover { transform: none; } }
