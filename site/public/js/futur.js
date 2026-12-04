@@ -563,6 +563,14 @@ function afficherFin() {
         btnIA,
         el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
       ),
+      el("figure", { class: "fin__alliance" },
+        el("img", {
+          src: "/img/futur/alliance-humains-robots.webp",
+          alt: "Dessin au crayon : une main robotique et une main humaine en manchette se serrent la main.",
+          width: "1376", height: "768", loading: "lazy", decoding: "async",
+        }),
+        el("figcaption", {}, el("em", {}, "2046"), " · L'alliance des humains et des robots (anticipation, fiction)"),
+      ),
     ),
   );
   titre.focus({ preventScroll: true });
