@@ -631,7 +631,7 @@ body.futur {
 .futur .bilan__val { font-size: clamp(30px, 24px + 1.2vw, 48px); letter-spacing: -.04em; }
 .futur .recap-histoire li { border-radius: 0; background: transparent; border-bottom: 1px solid rgb(27 27 27 / .2); padding-inline: 0; }
 .futur .recap-histoire__an { font-size: 20px; color: #1b1b1b; }
-.futur .fin__ia { border-radius: 0; background: transparent; border-left: 3px solid #e7aaff; padding: .25rem 0 .25rem 1rem; }
+.futur .fin__ia { border-radius: 0; background: transparent; border-top: 1px solid #1b1b1b; padding: .75rem 0 0; }
 .futur .fin__alliance img { border-radius: 0; }
 .futur .fin__titre--glitch em { animation: none; }
 
