@@ -1,12 +1,15 @@
 // Le récit 2027-2046 (anticipation / fiction) : le scénario du Pari 2046 à lire sans jouer.
-// Même histoire canonique que le jeu (js/futur.js) : crises et cartes de /api/futur/epoques,
-// inventions du tronc commun de /api/inventions?nature=anticipation, ponts narratifs du jeu.
-// Même système que la page futur : chaque écran (.ecran) tient dans 100 % de la fenêtre,
-// sous l'en-tête et au-dessus de la frise ; un écran trop haut est réduit avec `zoom` (60 % min.).
-// Le scroll passe d'un écran au suivant (scroll-snap). Révélation à l'entrée de chaque écran
-// (IntersectionObserver), purement visuelle : le texte complet reste lu par les lecteurs d'écran.
-// Avec prefers-reduced-motion : tout est visible tout de suite. Texte inséré via textContent (el()).
+// Mêmes écrans que le jeu (js/futur.js + css/futur.css + sprites de js/pixels.js), mais en lecture
+// au scroll et sans questions : ouverture, puis pour chaque crise l'écran « crise » (pont + crise,
+// révélés mot à mot) et l'écran « suite » (l'invention qui a sauvé l'Humanité), puis la fin 2046.
+// Même histoire canonique : crises et cartes de /api/futur/epoques, inventions de
+// /api/inventions?nature=anticipation, ponts narratifs du jeu.
+// Chaque écran fait 100svh (scroll-snap) ; un écran trop haut est réduit avec `zoom` (60 % min.),
+// comme js/futur-ajuste.js. Les animations démarrent quand l'écran entre dans la vue
+// (IntersectionObserver) ; avec prefers-reduced-motion tout est visible et immobile.
+// Texte inséré via textContent uniquement (el()).
 import { api, el } from "./musee.js";
+import { sprite, SPRITES_CRISES, confettis, immobile } from "./pixels.js";
 
 // Copie fidèle de CANON (js/futur.js) : la vraie carte de chaque époque et le pont vers la suivante.
 const CANON = {
@@ -24,129 +27,121 @@ const CANON = {
   },
   "epoque-4": { id: "c4-humain", pontSuivant: "" },
 };
-const AXES = { tech: "Technologie", planete: "Planète", humain: "Humain" };
-const ROMAINS = ["I", "II", "III", "IV"];
 const ZOOM_MIN = 0.6;
 
 const $ = (id) => document.getElementById(id);
-const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
-const bornes = (ep) => String(ep.periode).split(/[-–]/).map(Number);
+const finPeriode = (ep) => Number(String(ep.periode).split(/[-–]/).at(-1));
 const vraieCarte = (ep) => ep.cartes.find((c) => c.id === CANON[ep.id]?.id) ?? ep.cartes[0];
+const aLaCrise = (t) => (/^le\s/i.test(t) ? `au ${t.slice(3)}` : /^les\s/i.test(t) ? `aux ${t.slice(4)}` : `à ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
 
-/** Un écran plein : 100svh, contenu centré entre l'en-tête et la frise. */
-const ecran = (classe, ...enfants) => el("div", { class: `ecran ${classe}` }, el("div", { class: "ecran__contenu" }, ...enfants));
+// Mêmes briques que le jeu
+const scenePixel = (...sprites) => el("div", { class: "pixel-scene", "aria-hidden": "true" }, ...sprites.map((s) => s.el));
+const spriteCrise = (i, options) => sprite(SPRITES_CRISES[i % SPRITES_CRISES.length], options);
+function motsAnimes(phrase, depart = 0, italique = false) {
+  const mots = phrase.split(" ");
+  return mots.flatMap((m, idx) => [
+    el("span", { class: "mot", style: `--i: ${depart + idx}` }, italique ? el("em", {}, m) : m),
+    idx < mots.length - 1 ? " " : null,
+  ]);
+}
 
-/** Texte révélé mot à mot : copie lisible (lecteurs d'écran) + copie animée (aria-hidden). */
-function texteRevele(texte, classe) {
+/** Un écran plein du récit : 100svh, une `.vue` du jeu centrée dedans. */
+const ecran = (attrs, ...enfants) => el("section", { ...attrs, class: `ecran ${attrs.class ?? ""}`.trim() },
+  el("div", { class: attrs.class === "ecran--fin" ? "vue fin-ed" : "vue" }, ...enfants));
+
+function ecranOuverture(epoques) {
+  const p1 = "De 2006 à 2026, l'Humanité a prouvé de quoi elle était capable.";
+  const p2 = "De 2027 à 2046, voici comment elle a tenu bon.";
+  return ecran({ class: "ecran--ouverture", "aria-label": "Prologue" },
+    scenePixel(
+      ...epoques.slice(0, 2).map((_, k) => spriteCrise(k, { taille: 3, classe: "pixel--crise" })),
+      sprite("robot", { taille: 4, etat: "repos" }),
+      ...epoques.slice(2, 4).map((_, k) => spriteCrise(k + 2, { taille: 3, classe: "pixel--crise" })),
+    ),
+    el("h2", { class: "ouverture__recit" }, ...motsAnimes(p1), " ", ...motsAnimes(p2, p1.split(" ").length + 1, true)),
+    el("p", { class: "ouverture__contexte" },
+      "Quatre crises ont failli briser le monde entre 2029 et 2043. Voici, sans jeu ni chronomètre, la véritable histoire et les inventions qui ont sauvé l'Humanité.",
+    ),
+    el("div", { class: "ouverture__actions fin__actions" },
+      el("a", { class: "bouton-pari", href: `#an-${epoques[0]?.crise.annee ?? 2029}` }, "Lire le récit ↓"),
+      el("a", { class: "fin__lien-salles", href: "/futur.html" }, "Jouer au Pari 2046 →"),
+    ),
+  );
+}
+
+function ecransCrise(ep, i, epoques, tronc) {
+  const canon = vraieCarte(ep);
+  const derniere = i === epoques.length - 1;
+  // 1. Écran crise : comme le récit du jeu, pont de l'époque précédente + texte de la crise
+  const pont = i > 0 ? CANON[epoques[i - 1].id]?.pontSuivant : "";
+  const texte = pont ? `${pont} ${ep.crise.texte}` : ep.crise.texte;
   const mots = texte.split(" ");
-  const visuel = el("span", { class: "revele__visuel", "aria-hidden": "true" },
-    mots.flatMap((m, i) => [el("span", { class: "revele__mot", style: `--i: ${i}` }, m), i < mots.length - 1 ? " " : null]),
+  const crise = ecran({ class: "ecran--crise", id: `an-${ep.crise.annee}`, "data-annee": String(ep.crise.annee), "data-etape": `${ep.crise.annee} · ${i + 1} / ${epoques.length}`, "aria-labelledby": `repere-${ep.id}` },
+    el("div", { class: "crise-recit__haut" },
+      scenePixel(spriteCrise(i, { taille: 4 })),
+      el("h2", { class: "crise-recit__repere", id: `repere-${ep.id}` },
+        el("span", { class: "crise-recit__annee" }, String(ep.crise.annee)),
+        el("span", { class: "visuellement-cache" }, " · "),
+        el("span", { class: "crise-recit__nom" }, ep.crise.titre)),
+    ),
+    el("p", { class: "crise-recit__texte" },
+      el("span", { class: "visuellement-cache" }, texte),
+      el("span", { "aria-hidden": "true" },
+        mots.flatMap((m, idx) => [el("span", { class: "crise-recit__mot", style: `--i: ${idx}` }, m), idx < mots.length - 1 ? " " : null]),
+      ),
+    ),
   );
-  return el("p", { class: `revele ${classe}` }, el("span", { class: "visuellement-cache" }, texte), visuel);
-}
 
-function listeInventions(invs, libelle) {
-  return ecran("ecran--pendant",
-    el("h3", { class: "pendant__titre apparait" }, libelle),
-    el("ol", { class: "pendant__liste" },
-      invs.map((inv, k) => el("li", { class: "pendant__item apparait", style: `--k: ${k + 1}` },
-        el("span", { class: "pendant__an" }, String(inv.annee)),
-        el("span", { class: "pendant__corps" },
-          el("a", { class: "pendant__lien", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
-          el("span", { class: "pendant__resume" }, inv.resume),
-          el("span", { class: "pendant__nature" }, "Anticipation (fiction)"),
-        ),
+  // 2. Écran suite : l'invention qui a sauvé l'Humanité, et ce qui a suivi (comme l'écran « suite » du jeu)
+  const debut = ep.crise.annee + 1, fin = finPeriode(ep);
+  const suites = tronc.filter((inv) => inv.annee >= debut && inv.annee <= fin && inv.annee < 2046).slice(0, 2);
+  const suite = ecran({ class: "ecran--suite", "data-annee": String(ep.crise.annee), "data-etape": `${ep.crise.annee} · ${i + 1} / ${epoques.length}`, "aria-labelledby": `sauve-${ep.id}` },
+    scenePixel(sprite("robot", { taille: 3, etat: "joie" }), spriteCrise(i, { taille: 3 })),
+    el("p", { class: "verdict est-juste" },
+      el("span", { class: "verdict__point", "aria-hidden": "true" }),
+      el("span", {}, `Ce qui a sauvé l'Humanité en ${ep.crise.annee}`),
+    ),
+    el("h3", { class: "conseq__titre", id: `sauve-${ep.id}` }, `${canon.titre} a répondu ${aLaCrise(ep.crise.titre)}.`),
+    el("p", { class: "conseq__desc" }, `${canon.resume} ${canon.description}`),
+    suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },
+      suites.map((inv) => el("li", {},
+        el("span", { class: "conseq__an" }, String(inv.annee)),
+        el("a", { class: "conseq__lien", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
+        el("p", {}, inv.resume),
       )),
-    ),
+    ) : null,
+    el("a", { class: "bouton-pari", href: derniere ? "#an-2046" : `#an-${epoques[i + 1].crise.annee}` },
+      derniere ? "Découvrir 2046 ↓" : `Continuer l'histoire (${epoques[i + 1].crise.annee}) ↓`),
   );
+  return [crise, suite];
 }
 
-function scene(ep, i, tronc, total) {
-  const carte = vraieCarte(ep);
-  const [debut, fin] = bornes(ep);
-  const derniere = i === total - 1;
-  const finListe = derniere ? fin - 1 : fin; // 2046 est réservé à l'épilogue
-  const autres = tronc.filter((inv) => inv.annee >= debut && inv.annee <= finListe);
-  const pont = CANON[ep.id]?.pontSuivant;
-
-  return el("section", { class: "scene", id: `an-${ep.crise.annee}`, "data-annee": String(ep.crise.annee), "aria-labelledby": `titre-${ep.id}` },
-    // 1. Grande année
-    ecran("ecran--annee",
-      el("p", { class: "scene__chapitre apparait" }, `Chapitre ${ROMAINS[i] ?? i + 1} · ${ep.periode}`),
-      el("p", { class: "scene__annee apparait", "aria-hidden": "true", style: "--k: 1" }, String(ep.crise.annee)),
-      el("h2", { class: "scene__titre apparait", id: `titre-${ep.id}`, style: "--k: 2" },
-        el("span", { class: "visuellement-cache" }, `${ep.crise.annee} : `), ep.crise.titre),
+function ecranFin(epoques) {
+  // Même écran éditorial que la fin du jeu (fin-ed), sans score ni bouton Rejouer.
+  return ecran({ class: "ecran--fin", id: "an-2046", "data-annee": "2046", "data-etape": "2046 · Fin", "aria-labelledby": "titre-2046" },
+    el("div", { class: "fin-ed__texte" },
+      el("p", { class: "fin-ed__surtitre" }, "Anticipation · fiction · Le musée a 40 ans"),
+      el("p", { class: "fin-ed__annee", "aria-hidden": "true" }, "2046"),
+      el("h2", { class: "fin-ed__titre", id: "titre-2046" }, "L'Humanité a ", el("em", {}, "tenu bon.")),
+      el("p", { class: "fin-ed__phrase" },
+        "Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures, l'Humanité a traversé vingt ans de tempêtes. Les souvenirs restent intacts."),
+      el("ol", { class: "frise-fin", "aria-label": "La véritable chronologie, de 2029 à 2043" },
+        epoques.map((ep) => el("li", { class: "frise-fin__jalon est-trouve" },
+          el("a", { class: "frise-fin__an", href: `#an-${ep.crise.annee}` }, String(ep.crise.annee)),
+          el("span", { class: "frise-fin__titre" }, vraieCarte(ep).titre),
+          el("span", { class: "frise-fin__etat" }, ep.crise.titre),
+        ))),
+      el("div", { class: "fin-ed__actions" },
+        el("a", { class: "bouton-pari", href: "/futur.html" }, "Jouer au Pari 2046 →"),
+        el("a", { class: "lien-texte", href: "/salles.html" }, "Explorer les salles →")),
     ),
-    // 2. La crise, mot à mot
-    ecran("ecran--crise",
-      el("p", { class: "scene__etiquette" }, `La crise · ${ep.crise.annee}`),
-      texteRevele(ep.crise.texte, "scene__crise-texte"),
-      el("p", { class: "scene__question apparait", style: "--k: 6" }, ep.question),
-    ),
-    // 3. L'invention qui a sauvé l'Humanité
-    ecran("ecran--sauvetage",
-      el("article", { class: "sauvetage", "aria-labelledby": `sauve-${ep.id}` },
-        el("div", { class: "sauvetage__visuel apparait", "aria-hidden": "true" },
-          el("span", { class: "sauvetage__axe" }, AXES[carte.axe] ?? carte.axe),
-          el("span", { class: "sauvetage__annee" }, String(ep.crise.annee)),
-          el("span", { class: "sauvetage__numero" }, ROMAINS[i] ?? String(i + 1)),
-        ),
-        el("div", { class: "sauvetage__texte" },
-          el("p", { class: "scene__etiquette apparait", style: "--k: 1" }, "Ce qui a sauvé l'Humanité"),
-          el("h3", { class: "sauvetage__titre apparait", id: `sauve-${ep.id}`, style: "--k: 2" }, carte.titre),
-          el("p", { class: "sauvetage__resume apparait", style: "--k: 3" }, carte.resume),
-          el("p", { class: "sauvetage__desc apparait", style: "--k: 4" }, carte.description),
-          el("p", { class: "sauvetage__nature apparait", style: "--k: 5" }, "Anticipation (fiction)"),
-        ),
-      ),
-    ),
-    // 4. Ce que l'époque a aussi inventé (API, tronc commun)
-    autres.length ? listeInventions(autres, `Pendant ce temps, de ${debut} à ${finListe}`) : null,
-    // 5. Le pont vers la suite
-    pont ? ecran("ecran--pont", texteRevele(pont, "pont__texte")) : null,
-  );
-}
-
-function finale(epoques, tronc) {
-  const musee = tronc.find((inv) => inv.annee === 2046);
-  return el("section", { class: "scene finale", id: "an-2046", "data-annee": "2046", "aria-labelledby": "titre-2046" },
-    ecran("ecran--annee",
-      el("p", { class: "scene__chapitre apparait" }, "Épilogue · 2046"),
-      el("p", { class: "scene__annee apparait", "aria-hidden": "true", style: "--k: 1" }, "2046"),
-      el("h2", { class: "scene__titre apparait", id: "titre-2046", style: "--k: 2" }, "L'Humanité a tenu bon."),
-    ),
-    ecran("ecran--crise",
-      texteRevele("Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures : l'Humanité a traversé vingt ans de tempêtes. En 2046, les souvenirs restent intacts.", "scene__crise-texte"),
-    ),
-    ecran("ecran--alliance",
-      el("figure", { class: "finale__alliance apparait" },
-        el("img", {
-          src: "/img/futur/alliance-humains-robots.webp",
-          alt: "Dessin au crayon : une main robotique et une main humaine en manchette se serrent la main.",
-          width: "1376", height: "768", decoding: "async",
-        }),
-        el("figcaption", {}, el("em", {}, "2046"), " · L'alliance des humains et des robots (anticipation, fiction)"),
-      ),
-      musee ? el("p", { class: "finale__musee apparait", style: "--k: 2" },
-        el("span", { class: "pendant__an" }, "2046"),
-        el("a", { class: "pendant__lien", href: `/invention.html?id=${encodeURIComponent(musee.id)}` }, musee.titre),
-        el("span", { class: "pendant__resume" }, musee.resume),
-      ) : null,
-    ),
-    ecran("ecran--chrono",
-      el("h3", { class: "pendant__titre apparait" }, "La véritable chronologie"),
-      el("ol", { class: "chrono", "aria-label": "La véritable chronologie de 2029 à 2043" },
-        epoques.map((ep, k) => el("li", { class: "apparait", style: `--k: ${k + 1}` },
-          el("a", { class: "chrono__an", href: `#an-${ep.crise.annee}` }, String(ep.crise.annee)),
-          el("span", { class: "chrono__crise" }, ep.crise.titre),
-          el("span", { class: "chrono__fleche", "aria-hidden": "true" }, "→"),
-          el("span", { class: "chrono__sauve" }, vraieCarte(ep).titre),
-        )),
-      ),
-      el("div", { class: "finale__actions apparait", style: "--k: 6" },
-        el("a", { class: "bouton-recit", href: "/futur.html" }, "Jouer au Pari 2046 →"),
-        el("a", { class: "lien-jeu", href: "/salles.html" }, "Explorer les salles →"),
-      ),
+    el("figure", { class: "fin-ed__figure" },
+      el("img", {
+        src: "/img/futur/alliance-humains-robots.webp",
+        alt: "Dessin au crayon : une main robotique et une main humaine en manchette se serrent la main.",
+        width: "1376", height: "768", decoding: "async",
+      }),
+      el("figcaption", {}, el("em", {}, "2046"), " · L'alliance des humains et des robots (anticipation, fiction)"),
     ),
   );
 }
@@ -159,68 +154,54 @@ function ajuster() {
   ajustementPrevu = true;
   requestAnimationFrame(() => {
     ajustementPrevu = false;
+    const bas = $("recit-bas");
+    if (bas) document.body.style.setProperty("--hauteur-bas", `${Math.ceil(bas.getBoundingClientRect().height)}px`);
     for (const e of document.querySelectorAll(".ecran")) {
-      const contenu = e.querySelector(":scope > .ecran__contenu");
-      if (!contenu) continue;
+      const vue = e.querySelector(":scope > .vue");
+      if (!vue) continue;
       const cs = getComputedStyle(e);
       const dispo = innerHeight - px(cs.paddingTop) - px(cs.paddingBottom);
-      contenu.style.zoom = "";
-      const naturelle = contenu.getBoundingClientRect().height;
+      vue.style.zoom = "";
+      const naturelle = vue.getBoundingClientRect().height;
       if (naturelle > dispo && dispo > 0) {
-        contenu.style.zoom = String(Math.max(ZOOM_MIN, Math.floor((dispo / naturelle) * 1000) / 1000));
+        vue.style.zoom = String(Math.max(ZOOM_MIN, Math.floor((dispo / naturelle) * 1000) / 1000));
       }
     }
   });
 }
 
-/* ───────────── Frise collante ───────────── */
-function construireFrise(annees) {
-  $("frise-annees").replaceChildren(...annees.map((a) =>
-    el("li", {}, el("a", { class: "frise-recit__an", href: `#an-${a}`, "data-annee": String(a) }, String(a))),
+/* ───────────── HUD du bas : chronologie et étape en cours ───────────── */
+function construireHud(epoques) {
+  const annees = [...epoques.map((ep) => ep.crise.annee), 2046];
+  $("hud-annees").replaceChildren(...annees.map((a) =>
+    el("li", {}, el("a", { class: "recit-hud__an", href: `#an-${a}`, "data-annee": String(a) }, String(a))),
   ));
 }
 
-function animer() {
-  const racine = document.documentElement;
-  const liens = [...document.querySelectorAll(".frise-recit__an")];
-  const barre = $("frise-barre");
-  const anime = !mouvementReduit.matches && "IntersectionObserver" in window;
-  racine.classList.toggle("recit-anime", anime);
-
-  // Année active dans la frise
-  const marquer = (annee) => liens.forEach((a) => {
-    if (a.dataset.annee === annee) a.setAttribute("aria-current", "step");
-    else a.removeAttribute("aria-current");
-  });
-  if ("IntersectionObserver" in window) {
-    const obsScene = new IntersectionObserver((entrees) => {
-      for (const e of entrees) {
-        if (e.isIntersecting) marquer(e.target.dataset.annee);
-        else if (liens.some((a) => a.dataset.annee === e.target.dataset.annee && a.hasAttribute("aria-current"))) marquer(null);
-      }
-    }, { rootMargin: "-50% 0px -50% 0px" });
-    document.querySelectorAll(".scene[data-annee]").forEach((s) => obsScene.observe(s));
-  }
-
-  // Barre de progression (rAF, seulement quand on scrolle)
-  let raf = 0;
-  const maj = () => {
-    raf = 0;
-    const max = Math.max(1, racine.scrollHeight - innerHeight);
-    barre.style.transform = `scaleX(${Math.min(1, scrollY / max).toFixed(4)})`;
+function observer() {
+  const liens = [...document.querySelectorAll(".recit-hud__an")];
+  const etape = $("hud-etape");
+  const marquer = (ecranCourant) => {
+    const annee = ecranCourant?.dataset.annee ?? "";
+    etape.textContent = ecranCourant?.dataset.etape ?? "Prologue";
+    liens.forEach((a) => (a.dataset.annee === annee ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current")));
   };
-  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(maj); }, { passive: true });
-  maj();
-
-  if (!anime) return;
-  // Révélation à l'entrée de chaque écran, une seule fois (puis plus rien ne tourne).
-  // Marge haute immense : un écran dépassé d'un saut (frise, ancre) est révélé lui aussi.
-  const obsEcran = new IntersectionObserver((entrees) => {
-    for (const e of entrees) if (e.isIntersecting) { e.target.classList.add("est-visible"); obsEcran.unobserve(e.target); }
-  }, { rootMargin: "100000px 0px -35% 0px" });
-  document.querySelectorAll(".ecran").forEach((n) => obsEcran.observe(n));
+  let finFetee = false;
+  // L'écran qui occupe le milieu de la fenêtre est l'écran courant ; il lance ses animations.
+  const obs = new IntersectionObserver((entrees) => {
+    for (const e of entrees) {
+      if (!e.isIntersecting) continue;
+      e.target.classList.add("est-visible");
+      marquer(e.target);
+      if (e.target.classList.contains("ecran--fin") && !finFetee && !immobile()) {
+        finFetee = true;
+        confettis({ x: innerWidth / 2, y: innerHeight * 0.3, n: 110, force: 1.35 });
+      }
+    }
+  }, { rootMargin: "-49% 0px -49% 0px" });
+  document.querySelectorAll(".ecran").forEach((n) => obs.observe(n));
+  // Un écran atteint au clavier démarre aussi ses animations.
   document.addEventListener("focusin", (e) => e.target.closest?.(".ecran")?.classList.add("est-visible"));
-  mouvementReduit.addEventListener?.("change", () => location.reload());
 }
 
 async function init() {
@@ -230,11 +211,12 @@ async function init() {
       api("/inventions?nature=anticipation").then((liste) => liste.sort((a, b) => a.annee - b.annee)),
     ]);
     $("recit").replaceChildren(
-      ...epoques.map((ep, i) => scene(ep, i, tronc, epoques.length)),
-      finale(epoques, tronc),
+      ecranOuverture(epoques),
+      ...epoques.flatMap((ep, i) => ecransCrise(ep, i, epoques, tronc)),
+      ecranFin(epoques),
     );
-    construireFrise([...epoques.map((ep) => ep.crise.annee), 2046]);
-    animer();
+    construireHud(epoques);
+    observer();
     ajuster();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (e) {
@@ -245,5 +227,4 @@ async function init() {
 addEventListener("resize", ajuster, { passive: true });
 document.fonts?.ready.then(ajuster);
 addEventListener("load", ajuster);
-ajuster();
 init();

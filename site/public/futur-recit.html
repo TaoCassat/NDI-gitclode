@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Le récit 2027-2046 · Musée des réussites de l'Humanité</title>
   <meta name="description" content="Le scénario complet du Pari 2046, à lire sans jouer : quatre crises de 2029 à 2043, les inventions qui ont sauvé l'Humanité et l'alliance de 2046 (anticipation, fiction).">
-  <link rel="preload" href="/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
   <script type="module" src="/js/menu.js"></script>
+  <link rel="stylesheet" href="/css/accueil.css">
+  <link rel="stylesheet" href="/css/futur.css">
   <link rel="stylesheet" href="/css/futur-recit.css">
   <script type="module" src="/js/futur-recit.js"></script>
 </head>
-<body data-page="futur" class="recit">
+<body data-page="futur" class="accueil futur recit">
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
   <header class="entete">
     <div class="conteneur">
@@ -30,32 +32,20 @@
   </header>
 
   <main id="principal" tabindex="-1">
-    <section class="ecran prologue" aria-labelledby="titre-recit">
-      <div class="ecran__contenu">
-        <p class="surtitre">Le Pari 2046 · Le récit complet</p>
-        <h1 class="prologue__titre" id="titre-recit">
-          De 2006 à 2026, l'Humanité a prouvé de quoi elle était capable.
-          <em>De 2027 à 2046, voici comment elle a tenu bon.</em>
-        </h1>
-        <p class="prologue__chapo">Quatre crises ont failli briser le monde entre 2029 et 2043. Voici, sans jeu ni chronomètre, la véritable histoire : les crises, les inventions qui ont sauvé l'Humanité et ce qu'elles ont rendu possible.</p>
-        <div class="prologue__actions">
-          <a class="bouton-recit" href="#recit">Lire le récit ↓</a>
-          <a class="lien-jeu" href="/futur.html">Jouer au Pari 2046 →</a>
-        </div>
-      </div>
-    </section>
-
-    <div class="recit__scenes" id="recit" tabindex="-1">
-      <p class="recit__chargement ecran" role="status">Chargement du récit…</p>
+    <h1 class="visuellement-cache">Le Pari 2046 · Le récit complet, sans jouer · Anticipation (fiction), 2027–2046</h1>
+    <div class="recit__ecrans" id="recit">
+      <div class="ecran"><p class="jeu__chargement" role="status">Chargement du récit…</p></div>
       <noscript><p class="message">Le récit a besoin de JavaScript pour charger les données du musée.</p></noscript>
     </div>
   </main>
 
-  <!-- Frise collante : progression + mention fiction permanente -->
-  <nav class="frise-recit" aria-label="Chapitres du récit">
-    <p class="frise-recit__mention" role="note">Anticipation · Fiction (2027-2046)</p>
-    <ol class="frise-recit__annees" id="frise-annees"></ol>
-    <span class="frise-recit__rail" aria-hidden="true"><span class="frise-recit__barre" id="frise-barre"></span></span>
-  </nav>
+  <!-- Bas d'écran, comme le jeu : HUD (chronologie) + mention fiction obligatoire (§3.2) -->
+  <div class="recit-bas" id="recit-bas">
+    <nav class="jeu__hud recit-hud" aria-label="Chapitres du récit">
+      <span class="hud__etape" id="hud-etape" aria-live="polite">Prologue</span>
+      <ol class="recit-hud__annees" id="hud-annees"></ol>
+    </nav>
+    <p class="jeu__fiction" role="note">Anticipation · Fiction (2027–2046)</p>
+  </div>
 </body>
 </html>
