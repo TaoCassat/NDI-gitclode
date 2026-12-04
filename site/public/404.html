@@ -3,13 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page introuvable · Musée des réussites de l'Humanité</title>
-  <meta name="description" content="Le musée des réussites de l'Humanité : inventions, découvertes et innovations de 2006 à 2046.">
+  <title>Mauvaise mise · Page introuvable · Musée des réussites de l'Humanité</title>
+  <meta name="description" content="Cette page du musée des réussites de l'Humanité n'existe pas : la bille est tombée sur le zéro.">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <script type="module" src="/js/menu.js"></script>
+  <script type="module" src="/js/page-404.js"></script>
 </head>
-<body data-page="">
+<body data-page="" class="pages">
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
   <header class="entete">
     <div class="conteneur">
@@ -25,15 +28,23 @@
       </nav>
     </div>
   </header>
-  <main class="conteneur" id="principal" tabindex="-1">
-    <h1>Page introuvable</h1>
-    <p class="chapeau">Cette salle du musée n'existe pas (encore).</p>
-    <p><a href="/">Revenir à la frise</a></p>
+  <main id="principal" tabindex="-1">
+    <section class="ouverture colonne page-404" aria-labelledby="titre-404">
+      <div class="page-404__roue" id="roue" aria-hidden="true"></div>
+      <p class="ouverture__meta">Erreur 404 · la bille est tombée sur le zéro</p>
+      <h1 class="ouverture__titre" id="titre-404">Mauvaise <em>mise.</em></h1>
+      <p class="ouverture__chapeau">Cette salle du musée n'existe pas (encore). Ici, la banque ne gagne rien : vous ne perdez ni jeton ni vie, il suffit de rejouer ailleurs.</p>
+      <p class="actions">
+        <a class="bouton" href="/">Revenir à la frise</a>
+        <a class="bouton bouton--secondaire" href="/futur.html">Tenter Le Pari 2046</a>
+      </p>
+      <p><a class="lien-discret" href="" id="hasard">Miser sur une invention au hasard →</a></p>
+    </section>
   </main>
   <footer class="pied">
     <div class="conteneur">
+      <p><img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36"></p>
       <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
-      <p>Crédits des images : voir chaque fiche.</p>
     </div>
   </footer>
 </body>

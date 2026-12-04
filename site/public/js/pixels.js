@@ -283,7 +283,53 @@ const memoire = {
   },
 };
 
-const SPRITES = { coeur, robot, reseau, foret, virus, soleil, memoire };
+// Jeton de casino (sans argent réel) : il tourne sur lui-même quand on en gagne.
+const LARGEURS_JETON = [7, 5, 3, 1, 3, 5, 7, 7];
+const jeton = {
+  w: 9, h: 9, fps: 14,
+  etats: { base: { frames: 1 }, gagne: { frames: 8, boucle: false } },
+  draw(g, f, etat) {
+    const l = etat === "gagne" ? LARGEURS_JETON[f] : 7;
+    const x0 = Math.round((9 - l) / 2);
+    for (let y = 1; y < 8; y++) {
+      const marge = y === 1 || y === 7 ? 1 : 0;
+      for (let x = x0 + marge; x < x0 + l - marge; x++) {
+        const bord = y === 1 || y === 7 || x === x0 + marge || x === x0 + l - marge - 1;
+        g.px(x, y, bord ? "o" : "y");
+      }
+    }
+    if (l >= 5) { g.px(4, 3, "o"); g.px(4, 4, "w"); g.px(4, 5, "o"); }
+  },
+};
+
+// Roulette pixel (page 404) : la roue tourne une fois, ralentit, et la bille s'arrête sur le 0.
+const CASES_ROULETTE = 12;
+const roulette = {
+  w: 33, h: 33, fps: 16,
+  etats: { base: { frames: 40, boucle: false } },
+  draw(g, f) {
+    const c = 16;
+    const p = f / 39;
+    const tour = (1 - (1 - p) ** 3) * Math.PI * 6; // décélère jusqu'à l'arrêt
+    for (let y = 0; y < 33; y++) for (let x = 0; x < 33; x++) {
+      const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+      if (d > 15.6) continue;
+      if (d > 14.2) { g.px(x, y, "c"); continue; }
+      if (d < 4.2) { g.px(x, y, d < 2 ? "y" : "q"); continue; }
+      let a = Math.atan2(dy, dx) - tour;
+      a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const k = Math.floor((a / (2 * Math.PI)) * CASES_ROULETTE);
+      g.px(x, y, k === 0 ? "g" : k % 2 ? "w" : "r");
+    }
+    // La bille tourne en sens inverse, puis se pose dans la case verte (le 0).
+    const angleBille = Math.PI / CASES_ROULETTE - (1 - p) ** 2 * Math.PI * 10;
+    const rayon = 12 - Math.round(p * 2);
+    const bx = c + Math.cos(angleBille) * rayon, by = c + Math.sin(angleBille) * rayon;
+    g.rect(Math.round(bx) - 1, Math.round(by) - 1, 2, 2, "k");
+  },
+};
+
+const SPRITES = { coeur, robot, reseau, foret, virus, soleil, memoire, jeton, roulette };
 /** Un sprite par crise, dans l'ordre des époques (2029, 2033, 2038, 2043). */
 export const SPRITES_CRISES = ["reseau", "foret", "virus", "soleil"];
 
@@ -507,17 +553,27 @@ export function confettis({ x = innerWidth / 2, y = innerHeight / 3, n = 36, for
 /* ───────────── Score d'arcade ───────────── */
 const format = (n) => String(Math.max(0, Math.round(n))).padStart(5, "0");
 
-/** Fait défiler le score affiché de `de` à `a` (chiffres d'arcade). */
+/** Fait défiler le score affiché de `de` à `a` comme les rouleaux d'une machine à sous :
+ *  les chiffres qui changent tournent, puis s'arrêtent un par un de gauche à droite. */
 export function compterScore(noeud, de, a) {
   if (noeud._compte) cancelAnimationFrame(noeud._compte);
   if (immobile() || de === a) { noeud.textContent = format(a); return; }
-  const duree = 650;
-  let debut = 0;
+  const avant = format(de), apres = format(a);
+  const duree = 900;
+  let debut = 0, dernier = 0;
+  noeud.classList.add("est-rouleau");
   const etape = (maintenant) => {
     if (!debut) debut = maintenant;
     const p = Math.min(1, (maintenant - debut) / duree);
-    noeud.textContent = format(de + (a - de) * p);
-    noeud._compte = p < 1 ? requestAnimationFrame(etape) : 0;
+    if (maintenant - dernier > 55 || p === 1) {
+      dernier = maintenant;
+      noeud.textContent = [...apres].map((ch, k) => {
+        if (ch === avant[k] || p >= 0.35 + k * 0.13) return ch;
+        return String(Math.floor(Math.random() * 10));
+      }).join("");
+    }
+    if (p < 1) noeud._compte = requestAnimationFrame(etape);
+    else { noeud._compte = 0; noeud.classList.remove("est-rouleau"); }
   };
   noeud._compte = requestAnimationFrame(etape);
 }

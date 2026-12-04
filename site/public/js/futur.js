@@ -1,16 +1,20 @@
 // Le Pari 2046 (anticipation / fiction, 2027-2046) — défi CGI (« All in sur l'expérience utilisateur »).
-// Jeu narratif ultra-minimaliste centré sur 1 colonne (sans images, sans cotes, sans traits) :
-// 1 seule vraie Histoire canonique (2029 → 2046), 3 points de vie, pilule All-in (×2 pts / -2 vies),
-// grands contextes au scroll mot par mot, timer « Les souvenirs s'effacent » (25 s, Pause/+15 s),
-// Game Over « Mémoire effacée », fin unique 2046 et analyse IA DocAgent.
+// Jeu narratif centré sur 1 colonne : 1 seule vraie Histoire canonique (2029 → 2046), 3 points de vie,
+// pilule All-in (×2 pts / -2 vies), timer « Les souvenirs s'effacent » (25 s, Pause/+15 s).
+// Couche casino (js/futur-casino.js, sans argent réel) : jetons gagnés en lisant les fiches, croupier IA
+// (DocAgent) qui donne un indice ou bluffe, cotes, mode aléatoire tiré à la roulette, sons coupés par
+// défaut, code secret. La fin affichée vient de POST /api/futur/fin (règle §4.5 du cahier des charges).
 // Texte des données inséré via textContent uniquement (el()).
-import { api, el } from "./musee.js";
+import { api, el, badgeNature } from "./musee.js";
 import { sprite, SPRITES_CRISES, transitionBlocs, confettis, compterScore, formatScore, immobile } from "./pixels.js";
+import {
+  jouer, sonActif, basculerSon, consulterCroupier, analyserPartie, PISTES,
+  tournerRoulette, REGLE_NORMALE, melanger, codeSecret,
+} from "./futur-casino.js";
 
-const DOCAGENT_RUN = "https://musee-docagent.vercel.app/api/docagent/run";
 const NUMEROS = ["01", "02", "03"];
 const VIES_MAX = 3;
-const DUREE_DECISION = 25;
+const JETONS_MAX = 9;
 
 // La seule véritable Histoire canonique de 2029 à 2046.
 const CANON = {
@@ -62,7 +66,25 @@ const jeu = {
   actionSuite: null,
   toggleAllIn: null,
   scoreAffiche: 0,
+  jetons: REGLE_NORMALE.jetons,
+  regle: REGLE_NORMALE,   // règle de la partie (le mode aléatoire en tire une à la roulette)
+  aleatoire: false,
+  croupier: null,         // conseil du croupier pour la crise en cours
+  consulter: null,        // raccourci clavier C
+  fichesLues: new Set(),  // une fiche lue = +1 jeton, une seule fois
+  jackpot: false,
 };
+
+/** Ajoute ou retire des jetons (jamais d'argent réel) et met à jour le HUD. */
+function changerJetons(delta) {
+  jeu.jetons = Math.max(0, Math.min(JETONS_MAX, jeu.jetons + delta));
+  const zone = $("hud-jetons");
+  if (!zone) return;
+  const piece = sprite("jeton", { taille: 2, etat: delta > 0 ? "gagne" : "base", entree: false });
+  zone.replaceChildren(piece.el, el("span", { class: "hud__jetons-val" }, String(jeu.jetons)),
+    el("span", { class: "visuellement-cache" }, ` jeton${jeu.jetons > 1 ? "s" : ""}`));
+  if (delta > 0) jouer("jeton");
+}
 
 // Mnémo, le robot pixel qui réagit aux choix (décoratif, aria-hidden).
 function scenePixel(...sprites) {
@@ -121,6 +143,7 @@ function majHud(visible = true, etapeTexte = "", viesPerdues = 0) {
   }
   jeu.scoreAffiche = jeu.score;
   $("hud-score-lu").textContent = `${jeu.score} points`;
+  if (!$("hud-jetons").childElementCount) changerJetons(0);
 }
 
 /* ───────────── Prologue épuré centré ───────────── */
@@ -136,8 +159,29 @@ function afficherOuverture() {
   const p2 = "De 2027 à 2046, rien n'est encore écrit. À vous d'écrire la suite.";
   const n1 = p1.split(" ").length;
 
-  const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${jeu.epoques[0]?.crise.annee ?? 2029} →`);
+  const annee0 = jeu.epoques[0]?.crise.annee ?? 2029;
+  const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${annee0} →`);
   btnEntrer.addEventListener("click", () => demarrer(true));
+
+  // Mode aléatoire : la roulette tire une règle, les cartes sont mélangées.
+  const rouleau = el("span", { class: "roulette__rouleau" }, "Mode aléatoire");
+  const annonce = el("span", { class: "visuellement-cache", role: "status" });
+  const detail = el("p", { class: "roulette__detail" });
+  const btnRoulette = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire roulette" },
+    el("span", { class: "roulette__libelle" }, "Roulette"), rouleau);
+  let tiree = null;
+  btnRoulette.addEventListener("click", async () => {
+    if (tiree) { demarrer(true, tiree); return; }
+    btnRoulette.disabled = true;
+    tiree = await tournerRoulette((nom) => { rouleau.textContent = nom; }, immobile());
+    btnRoulette.disabled = false;
+    rouleau.textContent = tiree.nom;
+    btnRoulette.querySelector(".roulette__libelle").textContent = "Jouer";
+    detail.textContent = `${tiree.detail} Cliquez à nouveau pour jouer.`;
+    annonce.textContent = `La roulette a tiré : ${tiree.nom}. ${tiree.detail}`;
+    jouer("mise");
+    btnRoulette.focus();
+  });
 
   $("scene").replaceChildren(
     el("div", { class: "vue" },
@@ -152,18 +196,21 @@ function afficherOuverture() {
         ...motsAnimes(p2, n1 + 1, true),
       ),
       el("p", { class: "ouverture__contexte" },
-        "Quatre crises ont failli briser le monde entre 2029 et 2043. Vous avez 3 points de vie pour retrouver les véritables inventions qui ont sauvé l'Humanité avant que les souvenirs ne s'effacent.",
+        "Quatre crises ont failli briser le monde entre 2029 et 2043. Vous avez 3 vies pour retrouver les inventions qui ont sauvé l'Humanité. Vos jetons (sans argent réel) paient le croupier IA, qui donne un indice… ou bluffe. Lire une fiche en rapporte un.",
       ),
-      el("div", { class: "ouverture__actions" }, btnEntrer),
+      el("div", { class: "ouverture__actions" }, btnEntrer, btnRoulette),
+      detail, annonce,
       el("p", { class: "ouverture__actions" }, el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →")),
     ),
   );
 }
 
 /* ───────────── Boucle de jeu : 4 crises en 1 colonne centrée ───────────── */
-function demarrer(focus = true) {
+function demarrer(focus = true, regle = null) {
   arreterScrollRecit();
   arreterTimer();
+  jeu.regle = regle ?? REGLE_NORMALE;
+  jeu.aleatoire = Boolean(regle);
   jeu.vies = VIES_MAX;
   jeu.score = 0;
   jeu.allIn = false;
@@ -171,6 +218,10 @@ function demarrer(focus = true) {
   jeu.resultats = [];
   jeu.actionSuite = null;
   jeu.scoreAffiche = 0;
+  jeu.jetons = jeu.regle.jetons;
+  jeu.fichesLues = new Set();
+  jeu.jackpot = false;
+  $("hud-jetons")?.replaceChildren();
   transitionBlocs(() => afficherCrise(0, focus));
 }
 
@@ -182,6 +233,10 @@ function afficherCrise(i, focus = true) {
   jeu.vue = "crise";
   jeu.allIn = false;
   jeu.actionSuite = null;
+  jeu.croupier = null;
+  const DUREE_DECISION = jeu.regle.duree;
+  const cartes = jeu.aleatoire ? melanger(ep.cartes) : ep.cartes;
+  jeu.cartesAffichees = cartes;
   majHud(true, `${ep.crise.annee} · ${i + 1} / ${jeu.epoques.length}`);
   scrollTo({ top: 0, behavior: "instant" });
 
@@ -244,17 +299,61 @@ function afficherCrise(i, focus = true) {
     total = Math.max(total, restant);
     majTimerUI();
   });
+  const gainBase = () => (100 + jeu.regle.bonus) * (jeu.allIn ? 2 : 1) / (jeu.croupier?.paye === "moitie" ? 2 : 1);
+  const majNote = () => {
+    noteMise.classList.toggle("est-allin", jeu.allIn);
+    noteMise.textContent = `${jeu.allIn ? "All-in activé" : "Mise normale"} · +${gainBase()} pts si juste · -${jeu.allIn ? 2 : 1} ${jeu.allIn ? "vies" : "vie"} si erreur`;
+  };
   const basculerAllIn = () => {
     jeu.allIn = !jeu.allIn;
     btnAllIn.setAttribute("aria-pressed", String(jeu.allIn));
     btnAllIn.textContent = jeu.allIn ? "All-in ×2" : "All-in";
-    noteMise.classList.toggle("est-allin", jeu.allIn);
-    noteMise.textContent = jeu.allIn
-      ? "All-in activé · +200 pts si juste · -2 vies si erreur"
-      : "Mise normale · +100 pts si juste · -1 vie si erreur";
+    majNote();
+    jouer("mise");
   };
   btnAllIn.addEventListener("click", basculerAllIn);
   jeu.toggleAllIn = basculerAllIn;
+  majNote();
+
+  // Croupier IA : payé 1 jeton (ou la moitié du gain sans jeton), une fois par crise.
+  const libelleCroupier = () => (jeu.jetons > 0 ? "Croupier IA · 1 jeton" : "Croupier IA · gain ÷2");
+  const btnCroupier = el("button", { type: "button", class: "pilule-btn pilule-btn--croupier", "aria-describedby": `croupier-${ep.id}` }, libelleCroupier());
+  const zoneCroupier = el("div", { class: "croupier", id: `croupier-${ep.id}`, "aria-live": "polite" },
+    el("p", { class: "croupier__regle" }, `Le croupier IA dit vrai ${jeu.regle.bluff === 0 ? "à chaque fois" : jeu.regle.bluff >= 0.5 ? "1 fois sur 2" : "2 fois sur 3"}. Il ne donne jamais la réponse.`));
+  const consulter = async () => {
+    if (jeu.croupier || jeu.resultats[i]) return;
+    const paye = jeu.jetons > 0 ? "jeton" : "moitie";
+    jeu.croupier = { paye, attente: true };
+    if (paye === "jeton") changerJetons(-1);
+    jouer("mise");
+    btnCroupier.disabled = true;
+    btnCroupier.textContent = "Le croupier réfléchit…";
+    const pauseAvant = enPause;
+    enPause = true;
+    zoneCroupier.replaceChildren(el("p", { class: "croupier__texte" }, "Le croupier observe la table…"));
+    const conseil = await consulterCroupier(ep, canon, { chanceBluff: jeu.regle.bluff });
+    if (jeu.resultats[i] || jeu.index !== i || jeu.vue !== "crise") return;
+    enPause = pauseAvant;
+    jeu.croupier = { ...conseil, paye };
+    btnCroupier.textContent = paye === "jeton" ? "Croupier consulté · -1 jeton" : "Croupier consulté · gain ÷2";
+    majNote();
+    zoneCroupier.replaceChildren(
+      el("p", { class: "croupier__meta" }, conseil.source === "ia" ? "Croupier IA · DocAgent · peut bluffer" : "Croupier · indice de secours · peut bluffer"),
+      el("p", { class: "croupier__texte" }, conseil.texte),
+    );
+    // Cotes du croupier sur chaque carte (sa favorite est cotée 1,5).
+    liste.querySelectorAll(".choix__btn").forEach((btn) => {
+      const k = ep.cartes.findIndex((c) => c.id === btn.dataset.id);
+      const cote = conseil.cotes[k];
+      btn.querySelector(".choix__cote")?.remove();
+      btn.querySelector(".choix__corps").append(
+        el("span", { class: `choix__cote${cote === 1.5 ? " est-favori" : ""}` }, `Cote du croupier ${String(cote).replace(".", ",")} contre 1${cote === 1.5 ? " · sa favorite" : ""}`));
+    });
+    majTimerUI();
+  };
+  const canon = vraieCarte(ep);
+  btnCroupier.addEventListener("click", consulter);
+  jeu.consulter = consulter;
 
   const lancerTimer = () => {
     if (demarre) return;
@@ -290,7 +389,7 @@ function afficherCrise(i, focus = true) {
   const barreJeu = el("div", { class: "barre-jeu", role: "timer", "aria-label": "Temps restant pour décider" },
     el("div", { class: "barre-jeu__ligne" },
       el("p", { class: "memoire__label" }, el("span", {}, "Les souvenirs s'effacent ·"), tempsEl),
-      el("div", { class: "barre-jeu__controles" }, btnPause, btnPlus, btnAllIn),
+      el("div", { class: "barre-jeu__controles" }, btnPause, btnPlus, btnAllIn, btnCroupier),
     ),
     el("span", { class: "memoire__rail", "aria-hidden": "true" }, barreEl),
   );
@@ -298,8 +397,8 @@ function afficherCrise(i, focus = true) {
   // 3. Grande question + 3 choix doux arrondis
   const grandeQuestion = el("h2", { class: "crise__grande-question", tabindex: "-1" }, "À votre avis, qu'est-ce qui a sauvé l'Humanité ?");
   const liste = el("ol", { class: "choix", "aria-label": ep.question },
-    ep.cartes.map((carte, k) => {
-      const btn = el("button", { type: "button", class: "choix__btn", "data-index": String(k) },
+    cartes.map((carte, k) => {
+      const btn = el("button", { type: "button", class: "choix__btn", "data-index": String(k), "data-id": carte.id },
         el("span", { class: "choix__num", "aria-hidden": "true" }, NUMEROS[k]),
         el("span", { class: "choix__corps" },
           el("span", { class: "choix__titre" }, carte.titre),
@@ -319,6 +418,7 @@ function afficherCrise(i, focus = true) {
       grandeQuestion,
       el("p", { class: "crise__question" }, ep.question),
       noteMise,
+      zoneCroupier,
       liste,
     ),
   );
@@ -371,14 +471,21 @@ function choisir(i, carte, { impose = false } = {}) {
   const allIn = jeu.allIn;
   let perte = 0, gain = 0;
 
+  const croupier = jeu.croupier && !jeu.croupier.attente ? jeu.croupier : null;
+  jeu.consulter = null;
   if (juste) {
-    gain = allIn ? 200 : 100;
+    gain = (100 + jeu.regle.bonus) * (allIn ? 2 : 1) / (croupier?.paye === "moitie" ? 2 : 1);
     jeu.score += gain;
+    jouer("gain");
   } else {
     perte = allIn ? 2 : 1;
     jeu.vies = Math.max(0, jeu.vies - perte);
+    jouer("perte");
   }
-  jeu.resultats[i] = { trouve: juste, choixId: carte?.id ?? null, choixTitre: carte?.titre ?? null, impose, allIn };
+  jeu.resultats[i] = {
+    trouve: juste, choixId: carte?.id ?? null, choixTitre: carte?.titre ?? null, choixAxe: carte?.axe ?? null, impose, allIn,
+    croupier: croupier ? { bluff: croupier.bluff, suivi: carte?.id === croupier.cible.id } : null,
+  };
 
   transitionBlocs(() => {
     if (jeu.vies <= 0) afficherGameOver(i, carte, { impose, perte, canon });
@@ -413,6 +520,13 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
       : `Ce n'était pas « ${carte.titre} » — mais l'Histoire continue. Voici ce qui a réellement sauvé ${ep.crise.annee} :`;
 
   const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${canon.titre} a répondu ${aLaCrise(ep.crise.titre)}.`);
+  const r = jeu.resultats[i];
+  const revelation = r.croupier
+    ? el("p", { class: "croupier__revelation" },
+      r.croupier.bluff
+        ? `Le croupier IA bluffait${r.croupier.suivi ? ", et vous l'avez suivi" : ", et vous ne l'avez pas suivi"}. Une IA se vérifie toujours.`
+        : `Le croupier IA disait vrai${r.croupier.suivi ? ", et vous l'avez écouté" : ", mais vous ne l'avez pas écouté"}.`)
+    : null;
   const btnSuite = el("button", { type: "button", class: "bouton-pari" },
     derniere ? "Découvrir 2046 →" : `Continuer l'histoire (${jeu.epoques[i + 1].crise.annee}) →`,
   );
@@ -429,10 +543,11 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
       el("p", { class: "conseq__accroche" }, accroche),
       titre,
       el("p", { class: "conseq__desc" }, canon.description),
+      revelation,
       suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },
         suites.map((inv) => el("li", {},
           el("span", { class: "conseq__an" }, String(inv.annee)),
-          el("a", { class: "conseq__lien", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
+          boutonFiche(inv),
           el("p", {}, inv.resume),
         )),
       ) : null,
@@ -441,6 +556,47 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
   );
   titre.focus({ preventScroll: true });
   if (juste) confettisDepuis(verdict, { n: allIn ? 48 : 28, force: allIn ? 1.2 : 0.9 });
+}
+
+/* ───────────── Fiches à lire : apprendre rapporte des jetons ───────────── */
+function boutonFiche(inv) {
+  const deja = jeu.fichesLues.has(inv.id);
+  const btn = el("button", { type: "button", class: "conseq__lien conseq__fiche" },
+    inv.titre, el("span", { class: "conseq__gain" }, deja ? " · fiche lue" : " · lire la fiche, +1 jeton"));
+  btn.addEventListener("click", () => ouvrirFiche(inv, btn));
+  return btn;
+}
+
+let dialogueFiche = null;
+async function ouvrirFiche(resume, bouton) {
+  if (!dialogueFiche) {
+    dialogueFiche = el("dialog", { class: "fiche-dialogue", "aria-labelledby": "fiche-titre" });
+    dialogueFiche.addEventListener("click", (e) => { if (e.target === dialogueFiche) dialogueFiche.close(); });
+    dialogueFiche.addEventListener("close", () => bouton?.isConnected && bouton.focus());
+    document.body.append(dialogueFiche);
+  }
+  const fermer = el("button", { type: "button", class: "pilule-btn fiche-dialogue__fermer" }, "Fermer");
+  fermer.addEventListener("click", () => dialogueFiche.close());
+  dialogueFiche.replaceChildren(el("p", { class: "fiche-dialogue__texte" }, "Ouverture de la fiche…"));
+  dialogueFiche.showModal();
+  let inv = resume;
+  try { inv = await api(`/inventions/${encodeURIComponent(resume.id)}`); } catch { /* on garde le résumé */ }
+  const premiere = !jeu.fichesLues.has(inv.id);
+  if (premiere) {
+    jeu.fichesLues.add(inv.id);
+    changerJetons(+1);
+    if (bouton) bouton.querySelector(".conseq__gain").textContent = " · fiche lue";
+  }
+  dialogueFiche.replaceChildren(...[
+    el("p", { class: "fiche-dialogue__meta" }, badgeNature(inv.nature ?? "anticipation"), el("span", {}, String(inv.annee))),
+    el("h2", { class: "fiche-dialogue__titre", id: "fiche-titre" }, inv.titre),
+    el("p", { class: "fiche-dialogue__texte" }, inv.description ?? inv.resume),
+    inv.impact ? el("p", { class: "fiche-dialogue__impact" }, el("em", {}, "Impact"), " · ", inv.impact) : null,
+    el("p", { class: "fiche-dialogue__gain", role: "status" }, premiere ? "Lecture récompensée : +1 jeton." : "Fiche déjà lue : pas de jeton cette fois."),
+    el("p", { class: "fiche-dialogue__actions" }, fermer,
+      el("a", { class: "lien-texte", href: `/invention.html?id=${encodeURIComponent(inv.id)}`, target: "_blank", rel: "noopener" }, "Fiche complète (nouvel onglet) →")),
+  ].filter(Boolean));
+  fermer.focus();
 }
 
 /* ───────────── Game Over « Mémoire effacée » ───────────── */
@@ -507,55 +663,41 @@ function syntheseLocale(nbTrouves) {
 
 async function analyserParcoursIA(nbTrouves, bouton, zone) {
   bouton.disabled = true;
-  bouton.textContent = "Analyse en cours…";
+  bouton.textContent = "Le croupier fait les comptes…";
   zone.hidden = false;
   zone.replaceChildren(
-    el("span", { class: "fin__ia-meta" }, "DocAgent · Analyse de votre parcours"),
-    el("span", {}, "Analyse de votre partie par DocAgent…"),
+    el("span", { class: "fin__ia-meta" }, "Croupier IA · DocAgent"),
+    el("span", {}, "Analyse de votre partie…"),
   );
+  const consultes = jeu.resultats.filter((r) => r?.croupier);
+  const bluffsDejoues = consultes.filter((r) => r.croupier.bluff && !r.croupier.suivi).length;
+  const resume = [
+    "Jeu Le Pari 2046 (anticipation, fiction). Tu es le croupier : fais au joueur un bilan bienveillant en 3 phrases courtes, tutoie-le, rappelle que c'est de la fiction, et conseille-lui une salle du musée à visiter.",
+    `Bilan : ${nbTrouves}/${jeu.epoques.length} bonnes réponses, ${jeu.vies} vies, ${jeu.score} points, ${jeu.fichesLues.size} fiches lues.`,
+    `Croupier consulté ${consultes.length} fois, bluffs déjoués : ${bluffsDejoues}. All-in : ${jeu.resultats.filter((r) => r?.allIn).length}.`,
+    `Pistes jouées : ${jeu.resultats.map((r) => PISTES[r?.choixAxe]?.nom ?? "temps écoulé").join(", ")}.`,
+  ].join(" ");
+  const { texte, source, inventions } = await analyserPartie(resume, syntheseLocale(nbTrouves));
+  zone.replaceChildren(
+    el("span", { class: "fin__ia-meta" }, source === "ia" ? "Croupier IA · DocAgent · anticipation (fiction)" : "Synthèse de votre parcours · anticipation (fiction)"),
+    el("span", {}, texte),
+    inventions.length ? el("span", { class: "fin__ia-liens" }, "À voir : ",
+      ...inventions.flatMap((inv, k) => [k ? " · " : "", el("a", { href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre)])) : "",
+  );
+  bouton.textContent = source === "ia" ? "Bilan IA affiché" : "Analyser à nouveau";
+  bouton.disabled = source === "ia";
+}
 
-  const documentTexte = [
-    "Parcours joué dans Le Pari 2046 (anticipation / fiction) du Musée des réussites de l'Humanité :",
-    ...jeu.epoques.map((ep, i) => {
-      const r = jeu.resultats[i];
-      const canon = vraieCarte(ep);
-      return `- ${ep.crise.annee} (${ep.crise.titre}) : vraie solution « ${canon.titre} » — joueur : ${r.trouve ? "trouvé" : (r.impose ? "temps écoulé" : `parié sur « ${r.choixTitre} »`)}${r.allIn ? " [All-in]" : ""}.`;
-    }),
-    `Bilan final 2046 : ${nbTrouves}/${jeu.epoques.length} souvenirs retrouvés, ${jeu.vies}/${VIES_MAX} vies restantes, ${jeu.score} points.`,
-  ].join("\n");
-
-  const controleur = new AbortController();
-  const minuterie = setTimeout(() => controleur.abort(), 22000);
-  try {
-    const rep = await fetch(DOCAGENT_RUN, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controleur.signal,
-      body: JSON.stringify({
-        document: documentTexte,
-        instruction: "Fais un retour personnalisé en 3 phrases courtes maximum sur le parcours du joueur (ses bons paris, ses prises de risque All-in) et sur l'histoire de 2029 à 2046, en rappelant que c'est une anticipation (fiction).",
-        mode: "synthese",
-      }),
-    });
-    if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
-    const data = await rep.json();
-    const texte = data?.synthese?.resumeExecutif || data?.resumeSynthese || data?.synthese?.pointsCles?.slice(0, 2).join(" ");
-    if (!texte) throw new Error("Réponse vide");
-    zone.replaceChildren(
-      el("span", { class: "fin__ia-meta" }, "DocAgent · Analyse IA (anticipation / fiction)"),
-      el("span", {}, texte),
-    );
-    bouton.textContent = "Analyse IA affichée";
-  } catch {
-    zone.replaceChildren(
-      el("span", { class: "fin__ia-meta" }, "Synthèse de votre parcours (anticipation / fiction)"),
-      el("span", {}, syntheseLocale(nbTrouves)),
-    );
-    bouton.textContent = "Analyser à nouveau";
-    bouton.disabled = false;
-  } finally {
-    clearTimeout(minuterie);
-  }
+/** Fin calculée par l'API (§4.5) : celle de vos paris, et celle de la véritable histoire. */
+async function finsDepuisApi() {
+  const poster = (choix) => api("/futur/fin", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choix }),
+  });
+  const vrais = jeu.epoques.map((ep) => vraieCarte(ep).id);
+  // Temps écoulé : aucune carte pariée, on garde la véritable pour cette époque.
+  const paris = jeu.epoques.map((ep, i) => jeu.resultats[i]?.choixId ?? vrais[i]);
+  const [canon, joueur] = await Promise.all([poster(vrais), poster(paris)]);
+  return { canon: canon.fin, joueur: joueur.fin, decompte: joueur.decompte };
 }
 
 function afficherFin() {
@@ -568,9 +710,21 @@ function afficherFin() {
 
   const nbTrouves = jeu.resultats.filter((r) => r.trouve).length;
   const titre = el("h2", { class: "fin-ed__titre", tabindex: "-1" }, "L'Humanité a ", el("em", {}, "tenu bon."));
+  const phrase = el("p", { class: "fin-ed__phrase" },
+    "Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures, l'Humanité a traversé vingt ans de tempêtes.");
+  const vosParis = el("p", { class: "fin-ed__paris", hidden: "" });
+  finsDepuisApi().then(({ canon, joueur, decompte }) => {
+    if (!canon || !joueur) return;
+    phrase.replaceChildren(el("em", {}, canon.titre.replace(/^2046\s*[–-]\s*/, "")), " · ", canon.texte);
+    const nb = decompte[joueur.axe];
+    vosParis.hidden = false;
+    vosParis.replaceChildren(joueur.id === canon.id
+      ? `Vos paris menaient au même 2046 que la véritable histoire (piste ${PISTES[joueur.axe].nom}, ${nb} cartes sur 4).`
+      : `Vos paris dessinaient un autre 2046 : « ${joueur.titre.replace(/^2046\s*[–-]\s*/, "")} » (piste ${PISTES[joueur.axe].nom}, ${nb} cartes sur 4). Rejouez pour l'explorer.`);
+  }).catch(() => { /* la fin éditoriale reste affichée */ });
 
   const zoneIA = el("div", { class: "fin__ia", "aria-live": "polite", hidden: "" });
-  const btnIA = el("button", { type: "button", class: "lien-texte" }, "Analyser mon parcours avec l'IA");
+  const btnIA = el("button", { type: "button", class: "lien-texte" }, "Bilan du croupier IA");
   btnIA.addEventListener("click", () => analyserParcoursIA(nbTrouves, btnIA, zoneIA));
   const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer →");
   btnRejouer.addEventListener("click", () => demarrer(true));
@@ -581,11 +735,12 @@ function afficherFin() {
         el("p", { class: "fin-ed__surtitre" }, "Anticipation · fiction · Le musée a 40 ans"),
         el("p", { class: "fin-ed__annee", "aria-hidden": "true" }, "2046"),
         titre,
-        el("p", { class: "fin-ed__phrase" },
-          "Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures, l'Humanité a traversé vingt ans de tempêtes. Vos souvenirs restent intacts."),
+        phrase,
+        vosParis,
         el("p", { class: "fin-ed__bilan" },
-          el("em", {}, `${nbTrouves} sur ${jeu.epoques.length}`), " souvenirs retrouvés · ",
+          el("em", {}, `${nbTrouves} sur ${jeu.epoques.length}`), " souvenirs · ",
           el("em", {}, `${jeu.vies} sur ${VIES_MAX}`), " vies · ",
+          el("em", {}, String(jeu.jetons)), ` jeton${jeu.jetons > 1 ? "s" : ""} · `,
           el("em", {}, String(jeu.score)), " points"),
         friseFin(),
         zoneIA,
@@ -602,6 +757,23 @@ function afficherFin() {
     ),
   );
   titre.focus({ preventScroll: true });
+  if (nbTrouves === jeu.epoques.length) { jouer("jackpot"); confettisDepuis(titre, { n: 60, force: 1.3 }); }
+}
+
+/* ───────────── Code secret « jackpot » (↑ ↑ ↓ ↓ ← → ← → B A) ───────────── */
+function jackpot() {
+  const annonce = $("annonce-casino");
+  if (jeu.jackpot || !["crise", "suite"].includes(jeu.vue)) {
+    if (annonce) annonce.textContent = "Jackpot ! (les jetons bonus ne tombent qu'une fois par partie, en cours de jeu)";
+  } else {
+    jeu.jackpot = true;
+    changerJetons(+3);
+    if (annonce) annonce.textContent = "Jackpot secret : +3 jetons pour consulter le croupier.";
+  }
+  jouer("jackpot");
+  confettis({ x: innerWidth / 2, y: innerHeight / 2, n: 80, force: 1.4 });
+  document.body.classList.add("est-jackpot");
+  setTimeout(() => document.body.classList.remove("est-jackpot"), 2600);
 }
 
 /* ───────────── Clavier 100 % (1/2/3, A pour All-in, Entrée, R) ───────────── */
@@ -610,16 +782,23 @@ addEventListener("keydown", (e) => {
   if (document.documentElement.classList.contains("menu-ouvert")) return;
   const tag = e.target?.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+  if (codeSecret(e.key)) { e.preventDefault(); jackpot(); return; }
+  if (dialogueFiche?.open) return;
 
   if (jeu.vue === "ouverture" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
     e.preventDefault();
     demarrer(true);
   } else if (jeu.vue === "crise" && (e.key === "1" || e.key === "2" || e.key === "3")) {
     const idx = Number(e.key) - 1;
-    const ep = jeu.epoques[jeu.index];
-    if (ep?.cartes[idx]) {
+    const cartes = jeu.cartesAffichees ?? jeu.epoques[jeu.index]?.cartes ?? [];
+    if (cartes[idx]) {
       e.preventDefault();
-      choisir(jeu.index, ep.cartes[idx]);
+      choisir(jeu.index, cartes[idx]);
+    }
+  } else if (jeu.vue === "crise" && (e.key === "c" || e.key === "C")) {
+    if (jeu.consulter) {
+      e.preventDefault();
+      jeu.consulter();
     }
   } else if (jeu.vue === "crise" && (e.key === "a" || e.key === "A")) {
     if (jeu.toggleAllIn) {
@@ -645,6 +824,13 @@ async function init() {
     ]);
     jeu.epoques = epoques;
     jeu.tronc = tronc;
+    const btnSon = $("son");
+    const majSon = () => {
+      btnSon.setAttribute("aria-pressed", String(sonActif()));
+      btnSon.textContent = sonActif() ? "Son activé" : "Son coupé";
+    };
+    btnSon?.addEventListener("click", () => { basculerSon(); majSon(); });
+    if (btnSon) { btnSon.hidden = false; majSon(); }
     afficherOuverture();
   } catch (e) {
     $("scene").replaceChildren(el("p", { class: "message", role: "alert" }, `Impossible de charger le jeu : ${e.message}`));

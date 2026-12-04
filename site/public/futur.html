@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Le Pari 2046 · Musée des réussites de l'Humanité</title>
-  <meta name="description" content="Le Pari 2046 (anticipation, fiction) : 3 points de vie pour retrouver la véritable histoire de 2029 à 2046 avant que les souvenirs ne s'effacent.">
+  <meta name="description" content="Le Pari 2046 (anticipation, fiction) : misez vos jetons, consultez un croupier IA qui peut bluffer, et retrouvez la véritable histoire de 2029 à 2046. Sans argent réel.">
   <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
@@ -14,6 +14,7 @@
   <script type="module" src="/js/futur.js"></script>
   <script type="module" src="/js/futur-ajuste.js"></script>
   <script type="module" src="/js/futur-impact.js"></script>
+  <link rel="modulepreload" href="/js/futur-casino.js">
 </head>
 <body data-page="futur" class="accueil futur">
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -45,11 +46,14 @@
       <!-- HUD minimaliste en bas (sans traits) : 3 cœurs, étape, score -->
       <div class="jeu__hud" id="hud" hidden>
         <div class="vies" id="vies" aria-live="polite" aria-label="Points de vie restants"></div>
+        <span class="hud__jetons" id="hud-jetons" aria-live="polite" title="Jetons (sans argent réel) : lire une fiche en rapporte un, le croupier IA en coûte un"></span>
         <span class="hud__etape" id="hud-etape" aria-live="polite">2029 · 1 / 4</span>
         <span class="hud__score" id="hud-score"><span class="hud__score-val" id="hud-score-val" aria-hidden="true">00000</span> <span class="hud__score-pts" aria-hidden="true">pts</span><span class="visuellement-cache" id="hud-score-lu" aria-live="polite">0 points</span></span>
       </div>
 
       <!-- Mention discrète obligatoire (cahier des charges §3.2), sans bandeau ni trait -->
+      <button type="button" class="jeu__son" id="son" aria-pressed="false" hidden>Son coupé</button>
+      <p class="visuellement-cache" id="annonce-casino" role="status"></p>
       <p class="jeu__fiction" role="note">Anticipation · Fiction (2027–2046) <span aria-hidden="true">·</span> <a class="jeu__passer" href="/futur-recit.html">Passer le jeu : lire tout le scénario →</a></p>
     </section>
   </main>

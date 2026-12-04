@@ -70,6 +70,8 @@ fin(choix[4]) :
   sinon -> axe de la carte choisie à l'époque 4
 ```
 
+**Dans le jeu « Le Pari 2046 » (défi CGI).** Le jeu raconte une histoire canonique : pour chaque crise, une carte est la « vraie » (`c1-tech`, `c2-planete`, `c3-tech`, `c4-humain`). Avec la règle ci-dessus, ces quatre cartes mènent à `fin-tech` (« L'Alliance Homme-Machine »), qui est donc la fin canonique affichée. Les deux autres fins restent des futurs possibles : en fin de partie, le jeu appelle `POST /api/futur/fin` avec les cartes réellement pariées par le joueur (la vraie carte si le temps s'est écoulé) et affiche le 2046 que ses paris dessinaient. L'API et l'outil MCP `obtenir_fin_du_futur` n'ont donc pas changé.
+
 ## 5. Contrat d'API du site (à exposer par le backend)
 
 Le front **et** le serveur MCP utilisent ces routes. Lecture seule, sauf le calcul de fin (stateless, rien n'est stocké).

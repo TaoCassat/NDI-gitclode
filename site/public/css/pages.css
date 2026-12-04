@@ -223,3 +223,7 @@ html:has(body.pages), body.pages { overflow-x: clip; background: #ffffff; }
   .bouton:hover, .bouton:focus-visible, .rang:hover, .rang:focus-visible { transform: none; }
   .recit-page__texte .mot { opacity: 1 !important; }
 }
+
+/* ───────── Page 404 « Mauvaise mise » : roulette pixel (js/page-404.js) ───────── */
+.page-404 { min-height: calc(100svh - 12rem); align-content: center; padding-top: calc(var(--hauteur-header) + 2rem); }
+.page-404__roue { min-height: 132px; display: grid; place-items: center; }
