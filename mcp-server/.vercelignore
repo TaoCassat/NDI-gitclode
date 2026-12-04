@@ -1,9 +1,11 @@
 # Fichiers envoyés par « npx vercel » : seulement ce qu'il faut pour construire la fonction.
+# Les dossiers sont ancrés à la racine (« /ui ») : un motif sans « / » s'applique à tous les
+# niveaux, et « ui » excluait aussi src/ui/vue-html.ts (déploiement cassé, étape 18b).
 .env
 .env.*
 node_modules
-dist
-dev
-test
+/dist
+/dev
+/test
+/ui
 *.log
-ui
