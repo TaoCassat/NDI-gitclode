@@ -3,7 +3,8 @@
  * (Claude Desktop, claude.ai…), via le SDK officiel `@modelcontextprotocol/ext-apps`.
  * - Une ressource `ui://musee/vue.html` (type `text/html;profile=mcp-app`) : un seul HTML autonome
  *   (visite du futur jouable + fiche illustrée), construit par `npm run build:ui`.
- * - `_meta.ui.resourceUri` sur `consulter_futur` et `consulter_invention` (voir tools.ts).
+ * - `_meta.ui.resourceUri` sur `consulter_futur`, `consulter_invention` et `rechercher_inventions`
+ *   (frise chronologique, étape 22) (voir tools.ts).
  * Le contrat ne change pas : mêmes outils, descriptions, schémas et résultats JSON. Un client sans
  * MCP Apps ignore `_meta` et la ressource. `MCP_APPS=off` retire les deux (comportement d'avant).
  */
@@ -41,7 +42,7 @@ export function enregistrerInterface(server: McpServer): void {
     {
       title: "Interface du musée",
       description:
-        "Interface interactive (MCP Apps) de consulter_futur (visite du futur jouable) et de consulter_invention (fiche illustrée).",
+        "Interface interactive (MCP Apps) de consulter_futur (visite du futur jouable), de consulter_invention (fiche illustrée) et de rechercher_inventions (frise chronologique).",
       mimeType: RESOURCE_MIME_TYPE,
       _meta: META_RESSOURCE,
     },

@@ -3,11 +3,13 @@
  * - Résultat de `consulter_futur` → visite du futur jouable (une carte par époque, puis
  *   appel de `obtenir_fin_du_futur` par l'interface elle-même, via l'hôte).
  * - Résultat de `consulter_invention` → fiche illustrée.
+ * - Résultat de `rechercher_inventions` → frise chronologique (ui/frise.ts, étape 22).
  * Sécurité : les textes de l'API sont des données. Ils ne sont insérés que comme nœuds texte
  * (`append(string)` / `textContent`) ou attributs, jamais comme du HTML. Aucune saisie libre.
  * Construit par `npm run build:ui` (esbuild) dans `src/ui/vue-html.ts` : un seul HTML autonome.
  */
 import { App, applyDocumentTheme } from "@modelcontextprotocol/ext-apps/app-with-deps";
+import { creerFrise } from "./frise.js"; // étape 22 : frise de rechercher_inventions
 
 type Objet = Record<string, unknown>;
 type ResultatOutil = { content?: unknown; structuredContent?: unknown; isError?: boolean };
@@ -382,12 +384,17 @@ function afficherResultat(r: ResultatOutil): void {
   if (r.isError) afficher(vueErreur(d));
   else if (Array.isArray(d.epoques)) void demarrerVisite(d);
   else if (d.invention && typeof d.invention === "object") afficherFiche(d);
+  else if (Array.isArray(d.inventions)) frise.afficherResultat(d);
   else afficher(vueErreur({ erreur: "Réponse inattendue du serveur." }));
 }
 
 const app = new App({ name: "musee-des-reussites-vue", version: "1.0.0" }, {}, { autoResize: true });
+const frise = creerFrise({ app, racine, afficher, afficherChargement, afficherFiche, vueErreur, bandeauAnticipation, donnees, annoncer });
 
-app.ontoolinput = () => afficherChargement("Le musée prépare la réponse…");
+app.ontoolinput = (p) => {
+  frise.noterArguments(p.arguments);
+  afficherChargement("Le musée prépare la réponse…");
+};
 app.ontoolresult = (r) => afficherResultat(r as ResultatOutil);
 app.ontoolcancelled = () => afficher(vueErreur({ erreur: "Appel annulé." }));
 app.onhostcontextchanged = (ctx) => {

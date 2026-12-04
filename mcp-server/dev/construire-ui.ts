@@ -14,7 +14,8 @@ export const FICHIER_GENERE = ici("src/ui/vue-html.ts");
 export async function construireHtml(): Promise<string> {
   const [gabarit, css, js] = await Promise.all([
     readFile(ici("ui/vue.html"), "utf8"),
-    readFile(ici("ui/style.css"), "utf8"),
+    // style.css puis frise.css (étape 22, fichier séparé : la frise a ses propres règles).
+    Promise.all([readFile(ici("ui/style.css"), "utf8"), readFile(ici("ui/frise.css"), "utf8")]).then((c) => c.join("\n")),
     build({
       entryPoints: [ici("ui/app.ts")],
       bundle: true,
