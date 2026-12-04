@@ -3,11 +3,11 @@
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeft,
   ArrowUp,
-  ArrowUpRight,
-  BookOpen,
   Check,
-  Compass,
+  ChevronDown,
+  ChevronRight,
   Copy,
   Download,
   ExternalLink,
@@ -28,7 +28,6 @@ import type {
   DocumentIssue,
   Nature,
 } from "@/lib/types";
-import { AgentPipelineBar } from "./AgentPipelineBar";
 
 interface CatalogueItem {
   id: string;
@@ -60,12 +59,12 @@ interface MuseeCatalogue {
   parcours: ParcoursItem[];
 }
 
-type WidgetTab = "synthese" | "coherence" | "echanges";
+type WidgetTab = "synthese" | "coherence" | "plus";
 
 function SeverityBadge({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   if (gravite === "critique") {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-800">
+      <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
         <AlertCircle className="h-3 w-3" aria-hidden="true" />
         Critique
       </span>
@@ -73,14 +72,14 @@ function SeverityBadge({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   }
   if (gravite === "moyenne") {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         Attention
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-700">
+    <span className="inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
       <Info className="h-3 w-3" aria-hidden="true" />
       Info
     </span>
@@ -250,460 +249,471 @@ export function DocAgentWidget() {
     }
   };
 
-  const fullStudioUrl = `/${selectedId ? `?invention=${encodeURIComponent(selectedId)}` : ""}`;
-
   return (
-    <div className="flex h-screen flex-col bg-[#fafafa] text-[#191919]">
-      {/* En-tête compact + contexte de l'événement */}
-      <header className="shrink-0 space-y-2.5 border-b border-neutral-200/80 bg-white px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-[11px] font-bold text-white">
-              D
+    <div className="flex h-screen flex-col bg-white text-[#191919]">
+      {/* Bandeau contexte minimaliste (1 seule ligne) */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-100 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {coverImage && (
+            // eslint-disable-next-line @next/next/img-element
+            <img
+              src={coverImage.url}
+              alt={coverImage.description || currentInvention?.titre || "Illustration"}
+              className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-neutral-200/80"
+            />
+          )}
+          <div className="flex min-w-0 items-center gap-2">
+            {currentInvention && (
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  currentInvention.nature === "anticipation"
+                    ? "bg-violet-500"
+                    : "bg-emerald-500"
+                }`}
+                title={
+                  currentInvention.nature === "anticipation"
+                    ? "Anticipation (fiction)"
+                    : "Historique (fait réel)"
+                }
+              />
+            )}
+            <span className="truncate text-xs font-medium text-neutral-900">
+              {currentInvention
+                ? `${currentInvention.annee} · ${currentInvention.titre}`
+                : "Musée des réussites (2006–2046)"}
             </span>
-            <div>
-              <h1 className="text-xs font-semibold tracking-tight text-neutral-900">
-                Assistant du Musée · DocAgent
-              </h1>
-              <p className="text-[11px] text-neutral-500">
-                Analyser · Vérifier la cohérence · Exploiter &amp; naviguer
-              </p>
-            </div>
           </div>
-
-          <a
-            href={fullStudioUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 transition hover:bg-neutral-50 hover:text-neutral-950"
-          >
-            Atelier édition
-            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-          </a>
         </div>
 
-        {/* Sélecteur d'événement ou fiche courante */}
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+        {/* Sélecteur discret façon ghost button */}
+        <div className="relative shrink-0">
           <label htmlFor="widget-invention-select" className="sr-only">
-            Choisir un événement du musée à explorer
+            Choisir un événement du musée
           </label>
           <select
             id="widget-invention-select"
             value={selectedId}
             disabled={loadingDoc || !catalogue?.connecte}
             onChange={(e) => void loadInvention(e.target.value)}
-            className="w-full rounded-lg border border-neutral-200 bg-[#fbfbfa] px-2.5 py-1.5 text-xs text-neutral-900 focus:border-neutral-400"
+            className="cursor-pointer appearance-none rounded-md py-1 pl-2 pr-6 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 focus:bg-neutral-100"
           >
-            <option value="">Navigation générale du musée (choisir un événement…)</option>
+            <option value="">Tout le musée</option>
             {(catalogue?.inventions ?? []).map((inv) => (
               <option key={inv.id} value={inv.id}>
-                {inv.annee} · {inv.titre} ({inv.nature === "anticipation" ? "Fiction" : "Historique"})
+                {inv.annee} · {inv.titre}
               </option>
             ))}
           </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400"
+            aria-hidden="true"
+          />
         </div>
+      </div>
 
-        {/* Mini-carte visuelle si un événement est sélectionné */}
-        {currentInvention && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-[#fbfbfa] p-2">
-            {coverImage && (
-              // eslint-disable-next-line @next/next/img-element
-              <img
-                src={coverImage.url}
-                alt={coverImage.description || currentInvention.titre}
-                className="h-12 w-16 shrink-0 rounded-lg object-cover"
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[10px] text-neutral-500">
-                  {currentInvention.annee}
-                </span>
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                    currentInvention.nature === "anticipation"
-                      ? "bg-violet-100 text-violet-900"
-                      : "bg-emerald-100 text-emerald-900"
-                  }`}
-                >
-                  {currentInvention.nature === "anticipation"
-                    ? "Anticipation (fiction)"
-                    : "Historique"}
-                </span>
-              </div>
-              <div className="truncate text-xs font-semibold text-neutral-900">
-                {currentInvention.titre}
-              </div>
-              {coverImage && (
-                <div className="truncate text-[10px] text-neutral-400">
-                  Photo : {coverImage.auteur} ({coverImage.licence})
-                </div>
-              )}
-            </div>
+      {/* Corps principal */}
+      <main className="flex flex-1 flex-col overflow-y-auto" aria-live="polite">
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mx-4 mt-3 flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-800"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Les 3 piliers mis en avant dans le widget */}
-        <div className="grid grid-cols-3 gap-1.5">
-          <button
-            type="button"
-            disabled={isRunning}
-            onClick={() =>
-              void runAction(
-                "simplification",
-                currentInvention
-                  ? `Analyse et explique simplement "${currentInvention.titre}" (${currentInvention.annee}) : contexte, impact et liens avec d'autres inventions du musée.`
-                  : "Présente les grands thèmes du musée et aide-moi à choisir une salle ou un parcours guidé.",
-                "synthese",
-              )
-            }
-            className="flex flex-col items-start gap-1 rounded-xl border border-neutral-200 bg-white p-2.5 text-left transition hover:border-neutral-400 hover:bg-neutral-50 disabled:opacity-40"
-          >
-            <FileSearch className="h-3.5 w-3.5 text-neutral-800" aria-hidden="true" />
-            <span className="text-[11px] font-semibold leading-tight text-neutral-900">
-              Analyser
-            </span>
-            <span className="text-[10px] leading-tight text-neutral-500">
-              Contexte &amp; sens
-            </span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isRunning}
-            onClick={() =>
-              void runAction(
-                "verification",
-                currentInvention
-                  ? `Vérifie la cohérence de la fiche "${currentInvention.titre}" : faits, dates, distinction historique vs anticipation et points de vigilance.`
-                  : "Rappelle les règles de cohérence du musée : distinction entre faits historiques (2006-2026) et anticipation (2027-2046).",
-                "coherence",
-              )
-            }
-            className="flex flex-col items-start gap-1 rounded-xl border border-neutral-200 bg-white p-2.5 text-left transition hover:border-neutral-400 hover:bg-neutral-50 disabled:opacity-40"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-neutral-800" aria-hidden="true" />
-            <span className="text-[11px] font-semibold leading-tight text-neutral-900">
-              Cohérence
-            </span>
-            <span className="text-[10px] leading-tight text-neutral-500">
-              Réel vs fiction
-            </span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isRunning}
-            onClick={() =>
-              void runAction(
-                "synthese",
-                currentInvention
-                  ? `Produis une synthèse structurée et directement exploitable sur "${currentInvention.titre}" (points clés, acteurs, impact, export).`
-                  : "Produis une synthèse structurée des salles et parcours guidés du musée pour organiser ma visite.",
-                "synthese",
-              )
-            }
-            className="flex flex-col items-start gap-1 rounded-xl border border-neutral-200 bg-white p-2.5 text-left transition hover:border-neutral-400 hover:bg-neutral-50 disabled:opacity-40"
-          >
-            <FileText className="h-3.5 w-3.5 text-neutral-800" aria-hidden="true" />
-            <span className="text-[11px] font-semibold leading-tight text-neutral-900">
-              Exploiter
-            </span>
-            <span className="text-[10px] leading-tight text-neutral-500">
-              Synthèse &amp; export
-            </span>
-          </button>
-        </div>
-      </header>
-
-      {/* Zone centrale scrollable : résultats + navigation */}
-      <main className="flex-1 overflow-y-auto p-3.5" aria-live="polite">
-        <div className="space-y-3">
-          {errorMsg && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {(isRunning || result) && (
-            <AgentPipelineBar traces={result?.traces ?? []} isRunning={isRunning} />
-          )}
-
-          {isRunning ? (
-            <div className="flex flex-col items-center justify-center gap-2.5 py-12 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-neutral-700" aria-hidden="true" />
-              <p className="text-xs font-medium text-neutral-900">
-                Les 4 agents analysent le musée…
+        {isRunning ? (
+          <div className="my-auto flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+            <Loader2 className="h-5 w-5 animate-spin text-neutral-400" aria-hidden="true" />
+            <p className="text-xs font-medium text-neutral-600">
+              Analyse multi-agents en cours…
+            </p>
+          </div>
+        ) : !result ? (
+          /* État d'accueil aéré façon Notion AI / ChatGPT */
+          <div className="my-auto space-y-6 px-5 py-6">
+            <div className="space-y-1.5">
+              <div className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              </div>
+              <h1 className="text-base font-semibold tracking-tight text-neutral-900">
+                {currentInvention
+                  ? `Explorer « ${currentInvention.titre} »`
+                  : "Comment vous guider dans le musée ?"}
+              </h1>
+              <p className="text-xs leading-relaxed text-neutral-500">
+                {currentInvention
+                  ? "Obtenez du contexte supplémentaire, vérifiez la cohérence ou exportez une synthèse."
+                  : "Choisissez une action rapide ou posez votre question ci-dessous."}
               </p>
             </div>
-          ) : !result ? (
-            /* Accueil du compagnon : raccourcis de navigation dans le site */
-            <div className="space-y-3">
-              <div className="rounded-xl border border-neutral-200 bg-white p-3.5 text-xs leading-relaxed text-neutral-600">
-                <p className="font-semibold text-neutral-900">
-                  Besoin d&apos;aide pour explorer le musée ?
-                </p>
-                <p className="mt-1">
-                  Sélectionnez une fiche ci-dessus pour l&apos;analyser, vérifier sa cohérence ou
-                  exporter une synthèse — ou posez directement une question en bas.
-                </p>
-              </div>
 
-              <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                  <Compass className="h-3 w-3" aria-hidden="true" />
-                  Naviguer dans le musée
-                </div>
-                <div className="grid grid-cols-2 gap-1.5 text-xs">
-                  {[
-                    { label: "Salles thématiques", href: `${siteOrigin}/salles.html` },
-                    { label: "Visites guidées", href: `${siteOrigin}/parcours.html` },
-                    { label: "Expositions", href: `${siteOrigin}/expositions.html` },
-                    { label: "Le futur (2027-2046)", href: `${siteOrigin}/futur.html` },
-                  ].map((nav) => (
-                    <a
-                      key={nav.href}
-                      href={nav.href}
-                      target="_top"
-                      className="flex items-center justify-between rounded-lg border border-neutral-200/80 bg-[#fbfbfa] px-2.5 py-2 font-medium text-neutral-800 transition hover:border-neutral-400 hover:bg-white"
-                    >
-                      <span className="truncate">{nav.label}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0 text-neutral-400" aria-hidden="true" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {/* Avertissement Anticipation obligatoire (Règle #2) */}
-              {result.avertissementAnticipation && (
-                <div
-                  role="note"
-                  className="flex items-start gap-2 rounded-xl border border-violet-200 bg-violet-50/70 p-2.5 text-[11px] leading-relaxed text-violet-950"
-                >
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600" aria-hidden="true" />
-                  <span>{result.avertissementAnticipation}</span>
-                </div>
-              )}
-
-              {/* Réponse directe de l'assistant */}
-              <div className="rounded-xl border border-neutral-200 bg-white p-3 text-xs leading-relaxed text-neutral-800">
-                <div className="mb-1 flex items-center justify-between text-[10px] text-neutral-400">
-                  <span className="font-semibold text-neutral-900">DocAgent</span>
-                  <span className="font-mono">{(result.dureeTotaleMs / 1000).toFixed(1)}s</span>
-                </div>
-                <p>{result.reponseAssistant}</p>
-              </div>
-
-              {/* Onglets adaptés au widget */}
-              <div
-                role="tablist"
-                aria-label="Vues compagnon DocAgent"
-                className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-200/60 p-1"
+            {/* 3 lignes d'action légères */}
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() =>
+                  void runAction(
+                    "simplification",
+                    currentInvention
+                      ? `Analyse et explique simplement "${currentInvention.titre}" (${currentInvention.annee}) : contexte, impact et liens avec d'autres inventions du musée.`
+                      : "Présente les grands thèmes du musée et aide-moi à choisir une salle ou un parcours guidé.",
+                    "synthese",
+                  )
+                }
+                className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
               >
-                {(
-                  [
-                    { id: "synthese", label: "Synthèse & Export" },
-                    { id: "coherence", label: `Cohérence (${result.anomalies.length})` },
-                    { id: "echanges", label: "Navigation" },
-                  ] as { id: WidgetTab; label: string }[]
-                ).map((tab) => {
-                  const selected = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition ${
-                        selected
-                          ? "bg-white text-neutral-950 shadow-2xs"
-                          : "text-neutral-600 hover:text-neutral-900"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* TAB 1 : SYNTHÈSE & EXPLOITATION */}
-              {activeTab === "synthese" && (
-                <div className="space-y-2.5 text-xs">
-                  <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-neutral-900">
-                        {result.synthese.titre}
-                      </h2>
-                      <span className="shrink-0 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-neutral-800">
-                        {result.synthese.scoreQualite}/100
-                      </span>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
+                    <FileSearch className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <div className="text-[13px] font-medium text-neutral-900">
+                      Analyser &amp; expliquer
                     </div>
-                    <p className="mt-1.5 leading-relaxed text-neutral-600">
-                      {result.synthese.resumeExecutif}
-                    </p>
-
-                    {result.synthese.pointsCles.length > 0 && (
-                      <ul className="mt-2.5 space-y-1 border-t border-neutral-100 pt-2 text-neutral-700">
-                        {result.synthese.pointsCles.map((pt, i) => (
-                          <li key={i} className="flex items-start gap-1.5">
-                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* Barre d'export 1 clic */}
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-neutral-200 bg-white p-2.5">
-                    <span className="text-[11px] font-medium text-neutral-500">
-                      Exporter la synthèse :
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={handleCopySynthesis}
-                        className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
-                      >
-                        {copied ? (
-                          <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
-                        ) : (
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                        )}
-                        {copied ? "Copié" : "Copier"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => exportMarkdown(buildContextDocument(), result)}
-                        className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
-                      >
-                        <Download className="h-3 w-3" aria-hidden="true" />
-                        .md
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => exportJson(buildContextDocument(), result)}
-                        className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
-                      >
-                        <FileCode2 className="h-3 w-3" aria-hidden="true" />
-                        .json
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => exportHtmlReport(buildContextDocument(), result)}
-                        className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
-                      >
-                        <FileText className="h-3 w-3" aria-hidden="true" />
-                        Rapport
-                      </button>
+                    <div className="text-[11px] text-neutral-500">
+                      Contexte, impact et liens avec le musée
                     </div>
                   </div>
                 </div>
-              )}
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
+                  aria-hidden="true"
+                />
+              </button>
 
-              {/* TAB 2 : COHÉRENCE */}
-              {activeTab === "coherence" && (
-                <div className="space-y-2 text-xs">
-                  {result.anomalies.length === 0 ? (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-emerald-900">
-                      Aucune incohérence détectée sur ce contenu.
+              <button
+                type="button"
+                onClick={() =>
+                  void runAction(
+                    "verification",
+                    currentInvention
+                      ? `Vérifie la cohérence de la fiche "${currentInvention.titre}" : faits, dates, distinction historique vs anticipation et points de vigilance.`
+                      : "Rappelle les règles de cohérence du musée : distinction entre faits historiques (2006-2026) et anticipation (2027-2046).",
+                    "coherence",
+                  )
+                }
+                className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <div className="text-[13px] font-medium text-neutral-900">
+                      Vérifier la cohérence
                     </div>
-                  ) : (
-                    <ul className="space-y-2">
-                      {result.anomalies.map((ano) => (
-                        <li
-                          key={ano.id}
-                          className="rounded-xl border border-neutral-200 bg-white p-3"
-                        >
-                          <div className="mb-1 flex items-center gap-1.5">
-                            <SeverityBadge gravite={ano.gravite} />
-                            <span className="font-semibold text-neutral-900">{ano.titre}</span>
-                          </div>
-                          <p className="text-neutral-600">{ano.explication}</p>
-                          <p className="mt-1.5 rounded-lg bg-neutral-50 px-2 py-1 text-[11px] text-neutral-800">
-                            <strong>Conseil :</strong> {ano.suggestion}
-                          </p>
+                    <div className="text-[11px] text-neutral-500">
+                      Faits, dates et distinction réel / fiction
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void runAction(
+                    "synthese",
+                    currentInvention
+                      ? `Produis une synthèse structurée et directement exploitable sur "${currentInvention.titre}" (points clés, acteurs, impact, export).`
+                      : "Produis une synthèse structurée des salles et parcours guidés du musée pour organiser ma visite.",
+                    "synthese",
+                  )
+                }
+                className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <div className="text-[13px] font-medium text-neutral-900">
+                      Synthèse &amp; export
+                    </div>
+                    <div className="text-[11px] text-neutral-500">
+                      Points clés structurés (.md, .json, .html)
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {/* Liens de navigation discrets sur une ligne */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-neutral-100 pt-4 text-[11px] text-neutral-400">
+              <span>Aller vers :</span>
+              {[
+                { label: "Salles", href: `${siteOrigin}/salles.html` },
+                { label: "Visites guidées", href: `${siteOrigin}/parcours.html` },
+                { label: "Expositions", href: `${siteOrigin}/expositions.html` },
+                { label: "Le futur (2027–2046)", href: `${siteOrigin}/futur.html` },
+              ].map((nav, idx) => (
+                <span key={nav.href} className="inline-flex items-center gap-2.5">
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <a
+                    href={nav.href}
+                    target="_top"
+                    className="text-neutral-600 transition hover:text-neutral-950 hover:underline underline-offset-2"
+                  >
+                    {nav.label}
+                  </a>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
+          /* Vue résultat épurée */
+          <div className="space-y-4 px-4 py-4">
+            <div className="flex items-center justify-between text-[11px] text-neutral-400">
+              <button
+                type="button"
+                onClick={() => setResult(null)}
+                className="inline-flex items-center gap-1 font-medium text-neutral-600 hover:text-neutral-950"
+              >
+                <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+                Accueil
+              </button>
+              <span className="font-mono">
+                4 agents · {(result.dureeTotaleMs / 1000).toFixed(1)}s
+              </span>
+            </div>
+
+            {result.avertissementAnticipation && (
+              <div
+                role="note"
+                className="flex items-start gap-2 rounded-xl bg-violet-50/80 px-3 py-2.5 text-[11px] leading-relaxed text-violet-950"
+              >
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600" aria-hidden="true" />
+                <span>{result.avertissementAnticipation}</span>
+              </div>
+            )}
+
+            <p className="text-[13.5px] leading-relaxed text-neutral-800">
+              {result.reponseAssistant}
+            </p>
+
+            {/* Onglets minimalistes soulignés */}
+            <div
+              role="tablist"
+              aria-label="Détails de l'analyse"
+              className="flex gap-4 border-b border-neutral-100"
+            >
+              {(
+                [
+                  { id: "synthese", label: "Synthèse" },
+                  { id: "coherence", label: `Cohérence (${result.anomalies.length})` },
+                  { id: "plus", label: "Aller plus loin" },
+                ] as { id: WidgetTab; label: string }[]
+              ).map((tab) => {
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`border-b-2 pb-2 text-xs font-medium transition ${
+                      selected
+                        ? "border-neutral-900 text-neutral-950"
+                        : "border-transparent text-neutral-400 hover:text-neutral-700"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTab === "synthese" && (
+              <div className="space-y-3 text-xs">
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-neutral-900">
+                      {result.synthese.titre}
+                    </h2>
+                    <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-neutral-700">
+                      {result.synthese.scoreQualite}/100
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-neutral-600">
+                    {result.synthese.resumeExecutif}
+                  </p>
+
+                  {result.synthese.pointsCles.length > 0 && (
+                    <ul className="space-y-1.5 pt-1 text-neutral-700">
+                      {result.synthese.pointsCles.map((pt, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
+                          <span>{pt}</span>
                         </li>
                       ))}
                     </ul>
                   )}
                 </div>
-              )}
 
-              {/* TAB 3 : NAVIGATION & ÉVÉNEMENTS LIÉS */}
-              {activeTab === "echanges" && (
-                <div className="space-y-2.5 text-xs">
-                  {result.inventionsConsultees.length > 0 && (
-                    <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                        Aller voir ces fiches dans le musée
-                      </div>
-                      <ul className="space-y-1">
-                        {result.inventionsConsultees.map((inv) => (
-                          <li key={inv.id} className="flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void loadInvention(inv.id)}
-                              className="truncate text-left font-medium text-neutral-800 hover:underline"
-                            >
-                              {inv.annee} · {inv.titre}
-                            </button>
-                            <a
-                              href={`${siteOrigin}/invention.html?id=${encodeURIComponent(inv.id)}`}
-                              target="_top"
-                              className="inline-flex shrink-0 items-center gap-1 rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
-                            >
-                              Ouvrir
-                              <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {chatHistory.length > 0 && (
-                    <div className="space-y-1.5">
-                      {chatHistory.slice(-6).map((turn, idx) => (
-                        <div
-                          key={idx}
-                          className={`rounded-xl px-3 py-2 text-xs ${
-                            turn.role === "user"
-                              ? "ml-6 bg-neutral-900 text-white"
-                              : "mr-6 border border-neutral-200 bg-white text-neutral-700"
-                          }`}
-                        >
-                          {turn.content}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                {/* Export discret en ligne */}
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-neutral-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={handleCopySynthesis}
+                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                  >
+                    {copied ? (
+                      <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {copied ? "Copié" : "Copier"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportMarkdown(buildContextDocument(), result)}
+                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                  >
+                    <Download className="h-3 w-3" aria-hidden="true" />
+                    .md
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportJson(buildContextDocument(), result)}
+                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                  >
+                    <FileCode2 className="h-3 w-3" aria-hidden="true" />
+                    .json
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportHtmlReport(buildContextDocument(), result)}
+                    className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
+                  >
+                    <FileText className="h-3 w-3" aria-hidden="true" />
+                    Rapport
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+              </div>
+            )}
+
+            {activeTab === "coherence" && (
+              <div className="space-y-2.5 text-xs">
+                {result.anomalies.length === 0 ? (
+                  <p className="rounded-xl bg-emerald-50/70 px-3 py-2.5 text-emerald-900">
+                    Aucune incohérence détectée sur ce contenu.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-neutral-100">
+                    {result.anomalies.map((ano) => (
+                      <li key={ano.id} className="space-y-1 py-2.5 first:pt-0">
+                        <div className="flex items-center gap-1.5">
+                          <SeverityBadge gravite={ano.gravite} />
+                          <span className="font-medium text-neutral-900">{ano.titre}</span>
+                        </div>
+                        <p className="text-neutral-600">{ano.explication}</p>
+                        <p className="text-[11px] text-neutral-500">
+                          <span className="font-medium text-neutral-700">Conseil :</span>{" "}
+                          {ano.suggestion}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {activeTab === "plus" && (
+              <div className="space-y-3 text-xs">
+                {result.inventionsConsultees.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-neutral-400">
+                      Fiches liées dans le musée
+                    </div>
+                    <ul className="divide-y divide-neutral-100">
+                      {result.inventionsConsultees.map((inv) => (
+                        <li
+                          key={inv.id}
+                          className="flex items-center justify-between gap-2 py-1.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => void loadInvention(inv.id)}
+                            className="truncate text-left font-medium text-neutral-800 hover:underline"
+                          >
+                            {inv.annee} · {inv.titre}
+                          </button>
+                          <a
+                            href={`${siteOrigin}/invention.html?id=${encodeURIComponent(inv.id)}`}
+                            target="_top"
+                            className="inline-flex shrink-0 items-center gap-1 text-[11px] text-neutral-500 hover:text-neutral-900"
+                          >
+                            Ouvrir
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {coverImage && (
+                  <p className="border-t border-neutral-100 pt-2 text-[11px] text-neutral-400">
+                    Illustration : {coverImage.auteur} (
+                    {coverImage.licenceUrl ? (
+                      <a
+                        href={coverImage.licenceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-neutral-700"
+                      >
+                        {coverImage.licence}
+                      </a>
+                    ) : (
+                      coverImage.licence
+                    )}
+                    )
+                  </p>
+                )}
+
+                {chatHistory.length > 0 && (
+                  <div className="space-y-1.5 border-t border-neutral-100 pt-2">
+                    {chatHistory.slice(-4).map((turn, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-xl px-3 py-2 text-xs ${
+                          turn.role === "user"
+                            ? "ml-8 bg-neutral-900 text-white"
+                            : "mr-6 bg-neutral-50 text-neutral-700"
+                        }`}
+                      >
+                        {turn.content}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
-      {/* Barre de question en langage naturel */}
-      <footer className="shrink-0 border-t border-neutral-200/80 bg-white px-3.5 py-2.5">
+      {/* Barre de question flottante */}
+      <footer className="shrink-0 px-4 pb-3.5 pt-2">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             if (!question.trim()) return;
             void runAction("complet", question.trim(), "synthese");
           }}
-          className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-[#fbfbfa] px-2.5 py-1.5 focus-within:border-neutral-400 focus-within:bg-white"
+          className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)] focus-within:border-neutral-400"
         >
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
           <label htmlFor="widget-question" className="sr-only">
             Poser une question sur le musée ou cet événement
           </label>
@@ -713,14 +723,14 @@ export function DocAgentWidget() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             disabled={isRunning}
-            placeholder="Poser une question sur l'événement ou le musée…"
+            placeholder="Poser une question…"
             className="flex-1 bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
           />
           <button
             type="submit"
             disabled={isRunning || !question.trim()}
             aria-label="Envoyer la question"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-30"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-neutral-900 text-white transition hover:bg-neutral-800 disabled:opacity-25"
           >
             {isRunning ? (
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />

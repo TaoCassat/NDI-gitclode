@@ -119,7 +119,7 @@
   openFull.href = fullUrl;
   openFull.target = "_blank";
   openFull.rel = "noopener noreferrer";
-  openFull.textContent = "Plein écran";
+  openFull.textContent = "Atelier complet ↗";
 
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
@@ -131,7 +131,7 @@
 
   const iframe = document.createElement("iframe");
   iframe.id = "docagent-iframe";
-  iframe.title = "DocAgent · Atelier Éditorial du Musée";
+  iframe.setAttribute("aria-label", "DocAgent · Assistant du Musée");
 
   drawer.append(bar, iframe);
 
