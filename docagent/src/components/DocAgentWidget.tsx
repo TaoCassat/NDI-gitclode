@@ -3,7 +3,7 @@
 import { ArrowUp, ExternalLink, Loader2, RotateCcw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ChatTurn, DocAgentRunResult, Nature } from "@/lib/types";
+import type { ChatTurn, Nature } from "@/lib/types";
 import { DocAgentMascot } from "./DocAgentMascot";
 
 interface CatalogueItem {
@@ -28,10 +28,25 @@ interface MuseeCatalogue {
   parcours: ParcoursItem[];
 }
 
+interface InventionLien {
+  id: string;
+  titre: string;
+  annee: number;
+  nature: Nature;
+  url: string;
+}
+
+interface GuideAnswer {
+  reponse: string;
+  inventions: InventionLien[];
+  avertissementAnticipation: string | null;
+}
+
 interface WidgetMessage {
   role: "user" | "assistant";
   content: string;
   anticipationNote?: string | null;
+  inventions?: InventionLien[];
 }
 
 export function DocAgentWidget() {
@@ -41,7 +56,6 @@ export function DocAgentWidget() {
 
   const [catalogue, setCatalogue] = useState<MuseeCatalogue | null>(null);
   const [selectedId, setSelectedId] = useState<string>(initialInventionId ?? "");
-  const [documentText, setDocumentText] = useState<string>("");
   const [question, setQuestion] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -78,11 +92,7 @@ export function DocAgentWidget() {
     if (!id) return;
     try {
       const res = await fetch(`/api/musee?type=invention&id=${encodeURIComponent(id)}`);
-      const data = (await res.json()) as { document?: string };
-      if (res.ok && data.document) {
-        setSelectedId(id);
-        setDocumentText(data.document);
-      }
+      if (res.ok) setSelectedId(id);
     } catch {
       // Silencieux : le widget reste utilisable avec le contexte général du musée
     }
@@ -121,23 +131,6 @@ export function DocAgentWidget() {
     ];
   }, [currentInvention]);
 
-  const buildContextDocument = () => {
-    if (documentText.trim().length >= 10) return documentText.trim();
-    const sallesResume =
-      "Salles du musée : Numérique & IA, Conquête spatiale, Santé & vivant, Grandes découvertes, Planète & énergie, L'atelier des inventeurs (Concours Lépine).";
-    const parcoursResume = (catalogue?.parcours ?? [])
-      .map((p) => `- ${p.titre} (${p.duree_min} min, public : ${p.public})`)
-      .join("\n");
-    return [
-      "# Guide de navigation — Musée des réussites de l'Humanité (2006-2046)",
-      sallesResume,
-      "Pages disponibles : Frise 2006-2026 (index.html), Salles (salles.html), Visites guidées (parcours.html), Expositions (expositions.html), Le futur 2027-2046 — anticipation/fiction (futur.html).",
-      parcoursResume ? `Parcours disponibles :\n${parcoursResume}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-  };
-
   const sendQuestion = async (rawPrompt: string) => {
     const prompt = rawPrompt.trim();
     if (!prompt || isRunning) return;
@@ -154,34 +147,30 @@ export function DocAgentWidget() {
     }));
 
     try {
-      const res = await fetch("/api/docagent/run", {
+      // Mode guide : une vraie réponse à la question, appuyée sur tout le catalogue du musée
+      // (le pipeline d'édition /api/docagent/run reste réservé à l'Atelier).
+      const res = await fetch("/api/docagent/question", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          document: buildContextDocument(),
-          instruction: prompt,
-          mode: "complet",
+          question: prompt,
           inventionId: selectedId || undefined,
           historique,
         }),
       });
 
-      const data = (await res.json()) as DocAgentRunResult & { erreur?: string };
+      const data = (await res.json()) as GuideAnswer & { erreur?: string };
       if (!res.ok) {
         throw new Error(data.erreur || "Impossible d'obtenir une réponse.");
       }
-
-      const answer =
-        data.reponseAssistant?.trim() ||
-        data.synthese?.resumeExecutif?.trim() ||
-        "Je n'ai pas pu formuler de réponse pour cette question.";
 
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: answer,
+          content: data.reponse?.trim() || "Je n'ai pas pu formuler de réponse pour cette question.",
           anticipationNote: data.avertissementAnticipation ?? null,
+          inventions: data.inventions ?? [],
         },
       ]);
     } catch (e) {
@@ -293,6 +282,25 @@ export function DocAgentWidget() {
                     <p className="whitespace-pre-line text-[13.5px] leading-[1.6] text-[#1b1b1b]">
                       {msg.content}
                     </p>
+                    {msg.inventions && msg.inventions.length > 0 && (
+                      <ul className="flex flex-wrap gap-1.5" aria-label="Fiches citées">
+                        {msg.inventions.map((inv) => (
+                          <li key={inv.id}>
+                            <a
+                              href={inv.url}
+                              target="_top"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#e4e2dc] px-2.5 py-1 text-[11.5px] text-[#1b1b1b] transition hover:border-[#1b1b1b]/40 hover:bg-[#f7f6f3]"
+                            >
+                              <span className="font-serif italic text-[#6b6862]">{inv.annee}</span>
+                              {inv.titre}
+                              {inv.nature === "anticipation" && (
+                                <span className="text-[10px] text-[#5b2a86]">· fiction</span>
+                              )}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {msg.anticipationNote && (
                       <p className="border-l-2 border-[#5b2a86] pl-2.5 text-[11px] leading-relaxed text-[#555555]">
                         {msg.anticipationNote}
