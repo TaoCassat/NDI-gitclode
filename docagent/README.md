@@ -1,41 +1,63 @@
 # DocAgent · Atelier Éditorial du Musée (Nuit de l'Info 2026)
 
-Système **multi-agents** en Next.js (App Router + TypeScript + Tailwind + Mistral) conçu pour analyser, vérifier, améliorer, structurer et exporter les contenus documentaires du **Musée des réussites de l'Humanité**.
+Système **multi-agents** en Next.js (App Router + TypeScript + Tailwind + Mistral `mistral-medium-latest`) conçu pour analyser, vérifier, améliorer, structurer et exporter les contenus documentaires du **Musée des réussites de l'Humanité**.
+
+## Déploiement en ligne (Vercel)
+
+- **Atelier complet** : https://musee-docagent.vercel.app/
+- **Widget compagnon** : https://musee-docagent.vercel.app/?embed=1 (script : `https://musee-docagent.vercel.app/widget.js`)
+- **API du musée connectée** : `https://musee-git-clode.vercel.app/api`
+- **Serveur MCP connecté** : `https://musee-mcp-one.vercel.app/mcp` (outil `relire_fiche` → `POST /api/docagent/run`)
+
+## Deux expériences dédiées
+
+1. **Atelier complet (`/`)** :
+   - Import de fichiers (`.md`, `.txt`, `.json`) ou chargement direct des 83 fiches et parcours du musée avec couvertures WebP + crédits CC.
+   - Interaction en langage naturel + boutons rapides (`Analyse complète`, `Corriger`, `Vérifier cohérence`, `Simplifier`, `Synthétiser`).
+   - **Vue Diff avant validation** (mot à mot + validation globale ou proposition par proposition).
+   - Onglets **Anomalies & Cohérence**, **Synthèse structurée** (score `/100`, points clés, entités, sections) et **Journal des 4 agents**.
+   - **Exports 1 clic** : `.md`, `.json`, **Rapport `.html`**, copie presse-papiers.
+2. **Widget compagnon (`/?embed=1`, via `widget.js`)** :
+   - Déjà chargé sur les **6 pages intérieures** du musée via `site/public/js/menu.js` (masqué sur l'accueil épuré, décalé avec `--reserve-menu`).
+   - Sur une fiche précise (`invention.html?id=...`) : pré-charge automatiquement l'événement et propose **Analyser & expliquer**, **Vérifier la cohérence**, **Synthèse & export**.
+   - Sur les pages générales (`salles.html`, `parcours.html`, `expositions.html`, `futur.html`) : bascule en mode **guide de visite** (découvrir des inventions, comparer les parcours, comprendre Réel vs Futur 2046) + liens directs vers le musée.
+   - Bouton **Atelier complet ↗** pour ouvrir l'éditeur complet en plein écran.
 
 ## Architecture multi-agents (4 agents spécialisés)
 
-1. **Agent Analyseur** : comprend la structure, le sens, les entités (dates, acteurs, lieux, mots-clés) et identifie la nature (`historique` vs `anticipation`).
-2. **Agent Chercheur & Vérificateur** : interroge **l'API du site du musée** (`/api/inventions`, règle §3) pour détecter contradictions factuelles, informations manquantes, absence de sources et mélanges réel/fiction (règle §2).
-3. **Agent Rédacteur & Correcteur** : applique les demandes en langage naturel, génère le texte amélioré et des propositions atomiques avec aperçu **Diff avant validation**.
-4. **Agent Synthétiseur** : produit une synthèse structurée (résumé exécutif, points clés, entités, sections, score de qualité, recommandations) prête à l'export (`.md`, `.json`, `.html`).
+1. **Agent Analyseur** : structure, sens, entités (dates, acteurs, lieux, mots-clés) et nature (`historique` vs `anticipation`).
+2. **Agent Chercheur & Vérificateur** : interroge **l'API du site du musée** (`/api/inventions`, règle §3) pour détecter contradictions factuelles, infos manquantes et mélanges réel/fiction (règle §2), sans faux positifs sur les champs optionnels des fiches officielles.
+3. **Agent Rédacteur & Correcteur** : applique les demandes en langage naturel, génère le texte amélioré et les propositions atomiques pour le Diff.
+4. **Agent Synthétiseur** : produit la synthèse structurée (score initial, points clés, entités, sections, recommandations) avec règle stricte anti-extrapolation.
+
+*(Agents 3 et 4 exécutés en parallèle → ~8–15s pour le pipeline complet.)*
+
+## API & Sécurité
+
+- `POST /api/docagent/run` (`maxDuration = 60s` sur Vercel)
+  - Body JSON : `{ "document": "...", "instruction": "...", "mode": "complet" | "correction" | "verification" | "synthese" | "simplification", "inventionId": "inv-2012-01" }`
+  - Validation stricte Zod, rate-limit `15 req/min/IP` (`429`), et authentification Bearer optionnelle via `DOCAGENT_API_TOKEN` (désactivée en prod pour permettre l'accès visiteur via le widget).
+- `GET /api/musee` : proxy léger vers l'API du musée (§5) + couvertures et crédits depuis `/images/credits.json`.
+
+## Variables d'environnement
+
+Voir [.env.example](./.env.example) :
+- `MISTRAL_API_KEY` *(obligatoire, jamais commitée — penser à la régénérer après la NDI)*
+- `MISTRAL_MODEL=mistral-medium-latest`
+- `MUSEE_API_URL=https://musee-git-clode.vercel.app` *(ou `http://localhost:3000` en local)*
+- `DOCAGENT_API_TOKEN` *(optionnel)*
 
 ## Lancer en local
 
 ```bash
-# 1. (Recommandé) Lancer le site du musée pour activer le croisement API
-cd ../site
+cd docagent
+cp .env.example .env.local   # renseigner MISTRAL_API_KEY
 npm install
-npm run dev          # http://localhost:3000
-
-# 2. Lancer DocAgent
-cd ../docagent
-cp .env.example .env.local   # puis renseigner MISTRAL_API_KEY
-npm install
-npm run dev          # http://localhost:3001
+npm run dev                  # http://localhost:3001
 ```
 
-## Intégration dans le site (bulle flottante en bas à droite)
+## Scénario de démo jury (2 min)
 
-Ajouter simplement cette ligne dans les pages HTML de `site/public/` :
-
-```html
-<script src="http://localhost:3001/widget.js" defer></script>
-```
-
-Le widget détecte automatiquement `?id=inv-...` sur `invention.html` pour pré-charger la fiche correspondante dans le panneau latéral.
-
-## API (utilisable aussi par le serveur MCP)
-
-- `POST /api/docagent/run`
-  - Body JSON : `{ "document": "...", "instruction": "...", "mode": "complet" | "correction" | "verification" | "synthese" | "simplification", "inventionId": "inv-2012-01" }`
-  - Réponse : document amélioré, propositions ciblées, anomalies détectées, synthèse structurée, traces des 4 agents et `natureDetectee`.
+1. **Widget compagnon sur une fiche** : ouvrir `https://musee-git-clode.vercel.app/invention.html?id=inv-2012-01`, cliquer sur la bulle **DocAgent** → CRISPR-Cas9 est pré-chargé → tester *Analyser*, *Vérifier la cohérence* et *Synthèse & export*.
+2. **Widget guide sur une page générale** : ouvrir `https://musee-git-clode.vercel.app/salles.html` → cliquer sur **DocAgent** → mode guide de visite.
+3. **Atelier complet & Diff** : cliquer sur **Atelier complet ↗** (ou `https://musee-docagent.vercel.app/`), cliquer sur **Brouillon de démo** → **Analyse complète** → montrer les 4 agents, les anomalies détectées (date CRISPR erronée + mélange réel/anticipation 2038), la vue **Diff avant validation** et l'export `.md`/`.json`/`.html`.
