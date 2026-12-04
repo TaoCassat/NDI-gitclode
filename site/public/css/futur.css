@@ -655,3 +655,61 @@ body.futur {
   font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--serif); text-transform: uppercase; letter-spacing: .14em;
 }
 .futur .jeu__passer:hover, .futur .jeu__passer:focus-visible { background: #fffcf8; color: #1b1b1b; }
+
+/* ───────────── Fin 2046 et Game Over : page éditoriale (comme l'accueil) ───────────── */
+.futur .jeu:has(.fin-ed) { max-width: none; padding-right: max(clamp(1.25rem, 4vw, 2rem), var(--reserve-menu)); padding-left: max(clamp(1.25rem, 4vw, 2rem), var(--reserve-menu)); }
+.futur .fin-ed {
+  width: min(80rem, 100%); justify-items: stretch; text-align: left;
+  grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 4vw, 64px); align-items: center;
+}
+@media (min-width: 1000px) { .futur .fin-ed:has(.fin-ed__figure) { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+.futur .fin-ed--perdu { width: min(52rem, 100%); }
+.fin-ed__texte { display: grid; gap: clamp(8px, 1.4vh, 16px); justify-items: start; }
+.fin-ed__surtitre {
+  margin: 0; font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em; color: #5b2a86;
+}
+.fin-ed__annee {
+  margin: 0; font: italic 400 min(clamp(90px, 50px + 9vw, 220px), 17vh)/.8 var(--serif); letter-spacing: -.05em; color: #1b1b1b;
+}
+.fin-ed__titre {
+  margin: 0; font-size: min(clamp(28px, 20px + 2vw, 56px), 6.5vh); line-height: 1; letter-spacing: -.05em; color: #1b1b1b;
+}
+.fin-ed__titre em { font-style: italic; }
+.fin-ed__phrase { margin: 0; max-width: 40rem; font-size: clamp(14px, 13px + .3vw, 18px); line-height: 1.4; }
+.fin-ed__bilan { margin: 0; font-size: clamp(15px, 14px + .3vw, 19px); line-height: 1.4; }
+.fin-ed__bilan em { font: italic 400 1.45em/1 var(--serif); letter-spacing: -.02em; }
+
+/* Frise typographique fine : un filet, quatre jalons */
+.frise-fin {
+  list-style: none; margin: .25rem 0 0; padding: 0; width: 100%;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #1b1b1b;
+}
+.frise-fin__jalon { position: relative; display: grid; gap: .2rem; align-content: start; padding: .6rem .75rem 0 0; }
+.frise-fin__jalon::before { content: ""; position: absolute; left: 0; top: -5px; width: 1px; height: 9px; background: #1b1b1b; }
+.frise-fin__an { font: italic 400 clamp(24px, 18px + 1vw, 36px)/.9 var(--serif); letter-spacing: -.04em; }
+.frise-fin__titre { font-size: clamp(13px, 12.5px + .2vw, 15px); line-height: 1.3; }
+.frise-fin__etat { font: 400 11px/1.3 var(--serif); text-transform: uppercase; letter-spacing: .14em; color: var(--texte-doux); }
+.frise-fin__jalon.est-trouve .frise-fin__etat { color: #1f5f3f; }
+@media (max-width: 600px) {
+  .frise-fin { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .75rem; }
+}
+
+/* Actions : un aplat, puis des liens typographiques */
+.fin-ed__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; margin-top: .25rem; }
+.lien-texte {
+  padding: 0; border: 0; background: none; color: #1b1b1b; cursor: pointer; min-height: 44px;
+  display: inline-flex; align-items: center;
+  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+  text-decoration: underline; text-underline-offset: .25em;
+}
+.lien-texte:hover { color: #1b1b1b; text-decoration-thickness: 2px; }
+.lien-texte:disabled { cursor: wait; opacity: .75; }
+
+/* Illustration en grand, sans cadre */
+.fin-ed__figure { margin: 0; }
+.fin-ed__figure img { display: block; width: 100%; height: auto; max-height: 58vh; object-fit: contain; mix-blend-mode: multiply; }
+.fin-ed__figure figcaption { margin-top: .5rem; font-size: 13px; color: var(--texte-doux); }
+.fin-ed__figure figcaption em { font: italic 400 16px/1 var(--serif); color: #1b1b1b; }
+@media (max-width: 999px) { .fin-ed__figure img { max-height: 32vh; } }
+/* Mobile : le texte prime, l'illustration (décorative ici) laisse la place pour rester lisible sans zoom réducteur */
+@media (max-width: 600px) { .fin-ed__figure { display: none; } }

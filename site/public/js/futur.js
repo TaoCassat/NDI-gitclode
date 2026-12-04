@@ -444,6 +444,26 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
 }
 
 /* ───────────── Game Over « Mémoire effacée » ───────────── */
+// Frise typographique fine des quatre crises (fin et Game Over) : année en serif italique, réponse, état.
+function friseFin(jusqua = jeu.epoques.length - 1) {
+  return el("ol", { class: "frise-fin", "aria-label": "La véritable chronologie, de 2029 à 2043" },
+    jeu.epoques.map((ep, i) => {
+      const r = jeu.resultats[i];
+      const etat = i > jusqua ? "non jouée" : r?.trouve ? "retrouvée" : "révélée";
+      return el("li", { class: `frise-fin__jalon${r?.trouve ? " est-trouve" : ""}` },
+        el("span", { class: "frise-fin__an" }, String(ep.crise.annee)),
+        el("span", { class: "frise-fin__titre" }, vraieCarte(ep).titre),
+        el("span", { class: "frise-fin__etat" }, etat),
+      );
+    }));
+}
+
+/** Actions sobres : Rejouer (aplat), l'analyse IA et le récit (liens typographiques). */
+function actionsFin(btnRejouer, ...autres) {
+  return el("div", { class: "fin-ed__actions" }, btnRejouer, ...autres,
+    el("a", { class: "lien-texte", href: "/futur-recit.html" }, "Lire tout le scénario →"));
+}
+
 function afficherGameOver(i, carte, { impose, perte, canon }) {
   const ep = jeu.epoques[i];
   jeu.vue = "gameover";
@@ -452,36 +472,31 @@ function afficherGameOver(i, carte, { impose, perte, canon }) {
   scrollTo({ top: 0, behavior: "instant" });
 
   const nbTrouves = jeu.resultats.filter((r) => r.trouve).length;
-  const titre = el("h2", { class: "fin__titre fin__titre--glitch", tabindex: "-1" }, el("em", {}, "Mémoire effacée."));
+  const titre = el("h2", { class: "fin-ed__titre", tabindex: "-1" }, "Mémoire ", el("em", {}, "effacée."));
   const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer depuis 2029 →");
   btnRejouer.addEventListener("click", () => demarrer(true));
-
   const raison = impose
     ? `Le temps s'est écoulé en ${ep.crise.annee} (${ep.crise.titre}). La véritable réponse était « ${canon.titre} ».`
     : `En ${ep.crise.annee} (${ep.crise.titre}), ce n'était pas « ${carte.titre} » mais « ${canon.titre} ».`;
 
   $("scene").replaceChildren(
-    el("article", { class: "vue est-faux" },
-      scenePixel(sprite("memoire", { taille: 4 }), sprite("robot", { taille: 3, etat: "eteint", entree: false })),
-      el("p", { class: "verdict est-faux" }, el("span", { class: "verdict__point", "aria-hidden": "true" }), el("span", {}, "0 vie restante")),
-      titre,
-      el("p", { class: "fin__texte" }, `Vos 3 points de vie sont épuisés avant 2046. ${raison}`),
-      el("ul", { class: "bilan" },
-        el("li", {}, el("span", { class: "bilan__label" }, "Souvenirs retrouvés"), el("span", { class: "bilan__val" }, `${nbTrouves} / ${jeu.epoques.length}`)),
-        el("li", {}, el("span", { class: "bilan__label" }, "Score"), el("span", { class: "bilan__val" }, `${jeu.score} pts`)),
-        el("li", {}, el("span", { class: "bilan__label" }, "Arrêt en"), el("span", { class: "bilan__val" }, String(ep.crise.annee))),
-      ),
-      el("div", { class: "fin__actions" },
-        btnRejouer,
-        el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
-        el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →"),
+    el("article", { class: "vue fin-ed fin-ed--perdu" },
+      el("div", { class: "fin-ed__texte" },
+        el("p", { class: "fin-ed__surtitre" }, "Anticipation · fiction · Plus aucune vie"),
+        el("p", { class: "fin-ed__annee", "aria-hidden": "true" }, String(ep.crise.annee)),
+        titre,
+        el("p", { class: "fin-ed__phrase" }, `Vos trois vies sont épuisées avant 2046. ${raison}`),
+        el("p", { class: "fin-ed__bilan" },
+          el("em", {}, `${nbTrouves} sur ${jeu.epoques.length}`), " souvenirs retrouvés · ",
+          el("em", {}, String(jeu.score)), " points · arrêt en ", el("em", {}, String(ep.crise.annee))),
+        friseFin(i),
+        actionsFin(btnRejouer),
       ),
     ),
   );
   titre.focus({ preventScroll: true });
 }
 
-/* ───────────── Fin unique 2046 + Analyse IA DocAgent ───────────── */
 function syntheseLocale(nbTrouves) {
   const recit = jeu.epoques.map((ep) => `${ep.crise.annee} (${vraieCarte(ep).titre})`).join(", ");
   const perf = nbTrouves === jeu.epoques.length
@@ -552,67 +567,41 @@ function afficherFin() {
   scrollTo({ top: 0, behavior: "instant" });
 
   const nbTrouves = jeu.resultats.filter((r) => r.trouve).length;
-  const titre = el("h2", { class: "fin__titre", tabindex: "-1" },
-    el("em", {}, "2046"),
-    " — L'Humanité a tenu bon.",
-  );
+  const titre = el("h2", { class: "fin-ed__titre", tabindex: "-1" }, "L'Humanité a ", el("em", {}, "tenu bon."));
 
   const zoneIA = el("div", { class: "fin__ia", "aria-live": "polite", hidden: "" });
-  const btnIA = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Analyser mon parcours avec l'IA");
+  const btnIA = el("button", { type: "button", class: "lien-texte" }, "Analyser mon parcours avec l'IA");
   btnIA.addEventListener("click", () => analyserParcoursIA(nbTrouves, btnIA, zoneIA));
-
   const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer →");
   btnRejouer.addEventListener("click", () => demarrer(true));
 
   $("scene").replaceChildren(
-    el("article", { class: "vue" },
-      scenePixel(
-        ...jeu.epoques.slice(0, 2).map((_, k) => spriteCrise(k, { taille: 3, classe: "pixel--crise" })),
-        sprite("robot", { taille: 4, etat: "joie" }),
-        ...jeu.epoques.slice(2, 4).map((_, k) => spriteCrise(k + 2, { taille: 3, classe: "pixel--crise" })),
+    el("article", { class: "vue fin-ed" },
+      el("div", { class: "fin-ed__texte" },
+        el("p", { class: "fin-ed__surtitre" }, "Anticipation · fiction · Le musée a 40 ans"),
+        el("p", { class: "fin-ed__annee", "aria-hidden": "true" }, "2046"),
+        titre,
+        el("p", { class: "fin-ed__phrase" },
+          "Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures, l'Humanité a traversé vingt ans de tempêtes. Vos souvenirs restent intacts."),
+        el("p", { class: "fin-ed__bilan" },
+          el("em", {}, `${nbTrouves} sur ${jeu.epoques.length}`), " souvenirs retrouvés · ",
+          el("em", {}, `${jeu.vies} sur ${VIES_MAX}`), " vies · ",
+          el("em", {}, String(jeu.score)), " points"),
+        friseFin(),
+        zoneIA,
+        actionsFin(btnRejouer, btnIA),
       ),
-      el("p", { class: "verdict est-juste" }, el("span", { class: "verdict__point", "aria-hidden": "true" }), el("span", {}, "Mémoire préservée · 40 ans du Musée")),
-      titre,
-      el("p", { class: "fin__texte" },
-        "Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures : l'Humanité a traversé vingt ans de tempêtes. En 2046, vos souvenirs restent intacts.",
-      ),
-      el("ul", { class: "bilan" },
-        el("li", {}, el("span", { class: "bilan__label" }, "Souvenirs retrouvés"), el("span", { class: "bilan__val" }, `${nbTrouves} / ${jeu.epoques.length}`)),
-        el("li", {}, el("span", { class: "bilan__label" }, "Vies restantes"), el("span", { class: "bilan__val" }, `${jeu.vies} / ${VIES_MAX}`)),
-        el("li", {}, el("span", { class: "bilan__label" }, "Score"), el("span", { class: "bilan__val" }, `${jeu.score} pts`)),
-      ),
-      el("ol", { class: "recap-histoire", "aria-label": "La véritable chronologie de 2029 à 2043" },
-        jeu.epoques.map((ep, i) => {
-          const r = jeu.resultats[i];
-          const canon = vraieCarte(ep);
-          return el("li", {},
-            el("span", { class: "recap-histoire__gauche" },
-              el("span", { class: "recap-histoire__an" }, String(ep.crise.annee)),
-              el("span", {}, canon.titre),
-            ),
-            el("span", { class: `recap-histoire__etat ${r?.trouve ? "est-juste" : "est-faux"}` }, r?.trouve ? "Retrouvé" : "Révélé"),
-          );
-        }),
-      ),
-      zoneIA,
-      el("div", { class: "fin__actions" },
-        btnRejouer,
-        btnIA,
-        el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
-        el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →"),
-      ),
-      el("figure", { class: "fin__alliance" },
+      el("figure", { class: "fin-ed__figure" },
         el("img", {
           src: "/img/futur/alliance-humains-robots.webp",
           alt: "Dessin au crayon : une main robotique et une main humaine en manchette se serrent la main.",
-          width: "1376", height: "768", loading: "lazy", decoding: "async",
+          width: "1376", height: "768", decoding: "async",
         }),
         el("figcaption", {}, el("em", {}, "2046"), " · L'alliance des humains et des robots (anticipation, fiction)"),
       ),
     ),
   );
   titre.focus({ preventScroll: true });
-  confettis({ x: innerWidth / 2, y: innerHeight * 0.3, n: 110, force: 1.35 });
 }
 
 /* ───────────── Clavier 100 % (1/2/3, A pour All-in, Entrée, R) ───────────── */
