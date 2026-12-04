@@ -244,7 +244,14 @@ export function DocAgentWidget() {
       <main className="flex flex-1 flex-col overflow-y-auto px-4" aria-live="polite">
         {messages.length === 0 && !isRunning ? (
           <div className="my-auto flex flex-col items-center py-6 text-center">
-            <DocAgentMascot size={38} className="mb-3" />
+            <DocAgentMascot
+              size={52}
+              mood="idle"
+              animated
+              showShadow
+              lookDown={question.length > 0}
+              className="mb-2"
+            />
             <h1 className="max-w-xs font-serif text-[26px] font-normal leading-[1.12] text-[#1b1b1b]">
               {currentInvention ? (
                 <>
@@ -281,7 +288,7 @@ export function DocAgentWidget() {
                 </div>
               ) : (
                 <div key={idx} className="flex items-start gap-2.5">
-                  <DocAgentMascot size={20} className="mt-0.5 shrink-0" />
+                  <DocAgentMascot size={24} mood="happy" animated className="mt-0.5 shrink-0" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <p className="whitespace-pre-line text-[13.5px] leading-[1.6] text-[#1b1b1b]">
                       {msg.content}
@@ -298,7 +305,7 @@ export function DocAgentWidget() {
 
             {isRunning && (
               <div className="flex items-center gap-2.5">
-                <DocAgentMascot size={20} className="shrink-0" />
+                <DocAgentMascot size={24} mood="thinking" animated className="shrink-0" />
                 <span className="inline-flex items-center gap-1.5 text-xs text-[#6b6862]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   Réflexion…
