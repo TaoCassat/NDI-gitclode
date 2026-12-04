@@ -1,0 +1,233 @@
+/*
+ * Le futur, 2027-2046 (anticipation). Chargé APRÈS accueil.css : même direction artistique que l'accueil
+ * (beige, Bricolage Grotesque, Instrument Serif italique, grandes années, palette [KAT], easings [AMP]/[KAT]).
+ * On n'ajoute que ce qui manque : bandeau « fiction », seuil 2026 → 2027 et la Table des futurs.
+ * La fiction est signalée par le violet de la palette (#e7aaff, texte #1b1b1b : 11:1) et par le bandeau, jamais par une autre DA.
+ */
+
+/* Petites capitales en serif : même style que « Voir la fiche » de la frise */
+.petites-capitales {
+  margin: 0; font: 400 clamp(14px, 13.415px + .15vw, 16px)/1.4 var(--serif);
+  text-transform: uppercase; letter-spacing: .14em;
+}
+
+/* ───────────── Bandeau « fiction », toujours visible ───────────── */
+.bandeau-fiction {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--violet); color: var(--noir-doux);
+}
+.bandeau-fiction p {
+  margin: 0; min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem;
+  padding: 6px var(--reserve-menu) 6px max(1rem, var(--grid-margin));
+  font-size: clamp(14px, 13.415px + .15vw, 16px); line-height: 1.3;
+}
+.bandeau-fiction__nature { font-family: var(--serif); text-transform: uppercase; letter-spacing: .14em; }
+@media (max-width: 480px) { .bandeau-fiction__suite { display: none; } }
+
+/* ───────────── 1. Le seuil (structure du header de l'accueil) ───────────── */
+.seuil {
+  position: relative; overflow: hidden; text-align: center;
+  height: calc(100svh - 40px); min-height: 34rem;
+  background: var(--violet); color: var(--noir-doux);
+  transition: background-color 1s var(--ease-amp);
+}
+.seuil__avant {
+  position: absolute; left: 0; right: 0; top: 14%; margin: 0;
+  font: 400 clamp(14px, 13.415px + .15vw, 16px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+}
+/* Grande année en serif italique, comme la grande année collante de la frise */
+.seuil__annee {
+  position: absolute; left: 50%; top: 20%; translate: -50% 0; margin: 0; white-space: nowrap;
+  font: italic 400 min(clamp(130px, 79.378px + 12.98vw, 300px), 30vh)/.8em var(--serif); letter-spacing: -.05em;
+}
+/* Chiffres en cases masquées : chaque chiffre en grille pour épouser la largeur max (ancien/nouveau) sans chevauchement ni rognage */
+.seuil__annee .chiffre, .revelation__annee .chiffre, .futur .frise__grande-annee .chiffre {
+  --mask-y: .16em; display: inline-grid; justify-items: center; position: relative; overflow: hidden; vertical-align: top;
+  padding: var(--mask-y) .16em; margin: calc(-1 * var(--mask-y)) -.16em;
+}
+.seuil__annee .glyphe, .revelation__annee .glyphe, .futur .frise__grande-annee .glyphe {
+  grid-area: 1 / 1; position: static; display: block; margin: 0; padding: 0 .06em;
+}
+
+/* Titre et note : mêmes tailles que .hero__titre / .hero__note de l'accueil */
+.seuil__titre {
+  position: absolute; left: 0; right: 0; top: 58%; z-index: 1; margin: 0; padding: 0 var(--reserve-menu, 1rem);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .28em; font-weight: 400;
+}
+.seuil__titre .ligne { display: block; white-space: nowrap; letter-spacing: -.05em; font-size: clamp(40px, 28.105px + 3.05vw, 80px); line-height: 1.05em; }
+.seuil__titre .ligne > span { display: block; transition: transform .7s var(--ease-out-cubic), opacity .7s var(--ease-out-cubic); }
+.seuil__titre .ligne + .ligne > span { transition-delay: .1s; }
+@media (max-width: 743px) { .seuil__titre { top: 52%; } }
+.seuil__note {
+  position: absolute; left: 0; right: 0; bottom: 20px; margin: 0 auto; padding: 0 1rem; max-width: 40rem; text-wrap: balance;
+  transition: opacity .7s var(--ease-out-cubic) .2s;
+}
+.seuil__note p { margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+
+/* Avant la bascule (classe posée dans le <head>, retirée par futur.js) : on est encore en 2026, au réel. */
+.bascule-attente .seuil { background: var(--beige); }
+.bascule-attente .seuil__titre .ligne > span { transform: translateY(40%); opacity: 0; }
+.bascule-attente .seuil__note { opacity: 0; }
+
+/* ───────────── 2. Frise : celle de l'accueil ───────────── */
+/* Le bandeau « fiction » (40px) est collé en haut : la scène de la frise commence dessous.
+   Marge gauche élargie + fondu pour qu'aucune carte ne passe sous la règle graduée courbe. */
+.futur .frise--horizontale .annee__fenetre {
+  top: 40px;
+  left: calc(max(1rem, var(--grid-margin)) + 11.5vh + 10.5rem);
+  mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 100%);
+}
+.futur .frise--horizontale .annee__piste { padding-left: max(3.5rem, 5vh); }
+.futur .frise--horizontale .frise__collant { padding-top: 40px; }
+.futur .frise:not(.frise--horizontale),
+.futur .frise:not(.frise--horizontale) .invention { scroll-margin-top: 40px; }
+.invention__nature { margin: 0 0 .75rem; }
+
+/* ───────────── 3. La Table des futurs ───────────── */
+.table:not([data-theme]) { --fond: var(--beige); --texte: var(--noir-doux); }
+.table {
+  background: var(--fond); color: var(--texte);
+  padding: clamp(80px, 60px + 6vw, 160px) max(1rem, var(--grid-margin), var(--reserve-menu)) clamp(80px, 60px + 6vw, 160px) max(1rem, var(--grid-margin));
+  transition: background-color .6s var(--ease-amp), color .6s var(--ease-amp);
+}
+.table__entete { display: grid; gap: 1.25rem; justify-items: start; max-width: 60rem; margin-bottom: clamp(48px, 30px + 4vw, 96px); }
+.table__titre, .fin__titre, .crise__titre, .question { margin: 0; font-weight: 400; letter-spacing: -.05em; line-height: 1.05em; }
+.table__titre { font-size: clamp(40px, 28.105px + 3.05vw, 80px); }
+.table__note p { margin: 0; max-width: 40rem; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+.bouton-son {
+  min-height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  text-decoration: underline; text-underline-offset: .2em;
+}
+
+/* Boutons : aplat de la couleur du texte, angles droits */
+.bouton-futur {
+  display: inline-flex; align-items: center; gap: .6em; min-height: 52px; padding: .75rem 1.5rem;
+  border: 1px solid var(--texte); background: var(--texte); color: var(--fond);
+  font: 400 clamp(18px, 16.8px + .31vw, 22px)/1.2 var(--sans); letter-spacing: -.02em; text-decoration: none; cursor: pointer;
+  transition: background-color .3s var(--ease-amp), color .3s var(--ease-amp);
+}
+.accueil .bouton-futur:hover { background: transparent; color: var(--texte); }
+.bouton-futur::after { content: "→"; }
+
+/* Axes : un aplat de la palette chacun */
+.axes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+.axe { display: inline-flex; align-items: center; gap: .5rem; }
+.axe__pastille { flex: none; width: .9em; height: .9em; background: var(--c); outline: 1px solid var(--noir-doux); }
+.axe--tech { --c: var(--violet); }
+.axe--planete { --c: var(--vert); }
+.axe--humain { --c: var(--jaune); }
+
+/* Départ */
+.depart { display: grid; gap: 2rem; justify-items: start; }
+.depart__regle { margin: 0; max-width: 40rem; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+
+/* Époque : la crise en grand, comme une année de la frise */
+.epoque__progression { margin-bottom: 1.5rem; }
+.epoque__haut { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 clamp(24px, 4vw, 64px); align-items: end; margin-bottom: clamp(40px, 6vw, 80px); }
+.crise__annee { margin: 0; font: italic 400 clamp(110px, 60px + 12vw, 260px)/.8em var(--serif); letter-spacing: -.05em; }
+.crise__corps { display: grid; gap: .75rem; padding-bottom: .5rem; }
+.crise__titre { font-size: clamp(34px, 23.86px + 2.6vw, 68px); }
+.crise__texte { margin: 0; max-width: 36rem; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+@media (max-width: 743px) { .epoque__haut { grid-template-columns: 1fr; gap: 1rem; } }
+.question { font-size: clamp(28px, 22px + 1.6vw, 48px); margin-bottom: .75rem; max-width: 50rem; }
+.consigne { margin: 0 0 2rem; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+
+/* Les trois cartes : rectangles plats, filet de la couleur du texte, angles droits */
+.cartes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gap); }
+@media (max-width: 900px) { .cartes { grid-template-columns: 1fr; } }
+.carte-jeu { perspective: 1600px; }
+.carte-jeu__interieur { display: grid; height: 100%; min-height: 24rem; transform-style: preserve-3d; transition: transform 1s var(--ease-kat); }
+.carte-jeu.est-jouee .carte-jeu__interieur { transform: rotateY(180deg); }
+.carte-jeu__recto, .carte-jeu__verso {
+  grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; gap: 1rem;
+  padding: clamp(20px, 2vw, 32px); text-align: left;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.carte-jeu__recto {
+  width: 100%; border: 1px solid var(--texte); background: var(--fond); color: var(--texte); font: inherit; cursor: pointer;
+  transition: background-color .3s var(--ease-amp);
+}
+.carte-jeu__recto:not(:disabled):hover { background: var(--gris-doux); }
+.carte-jeu__recto:disabled { cursor: default; }
+.carte-jeu__lettre { font: italic 400 clamp(56px, 36.929px + 4.89vw, 120px)/.8em var(--serif); letter-spacing: -.05em; }
+.carte-jeu__titre { display: block; margin: 0; font-size: clamp(24px, 19px + 1.2vw, 36px); line-height: 1.05em; letter-spacing: -.05em; }
+.carte-jeu__resume { display: block; margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+.carte-jeu__appel { margin-top: auto; text-decoration: underline; text-underline-offset: .2em; }
+.carte-jeu__verso { transform: rotateY(180deg); background: var(--c); color: var(--noir-doux); border: 1px solid var(--noir-doux); }
+.carte-jeu:not(.est-jouee) .carte-jeu__verso { pointer-events: none; }
+.carte-jeu__verso p { margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+.carte-jeu__verso .carte-jeu__titre { font-size: clamp(24px, 19px + 1.2vw, 36px); line-height: 1.05em; }
+/* Cartes non jouées : restent lisibles, simplement « posées » */
+.cartes.est-jouee .carte-jeu:not(.est-jouee) .carte-jeu__recto { background: var(--gris-doux); }
+.cartes.est-jouee .carte-jeu:not(.est-jouee) .carte-jeu__appel { visibility: hidden; }
+.epoque__suite { display: flex; justify-content: flex-end; margin-top: 2rem; min-height: 52px; }
+
+/* Le récit : chaque époque jouée reste affichée, repliée, au-dessus de la suivante */
+.recit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(64px, 8vw, 128px); }
+.etape { min-width: 0; }
+.etape + .etape { border-top: 1px solid var(--texte); padding-top: clamp(40px, 5vw, 80px); }
+.etape.est-passee .question, .etape.est-passee .consigne, .etape.est-passee .cartes, .etape.est-passee .epoque__suite { display: none; }
+.etape.est-passee .epoque__haut { margin-bottom: 1.5rem; }
+.etape.est-passee .crise__annee { font-size: clamp(64px, 40px + 5vw, 120px); }
+.etape.est-passee .crise__titre { font-size: clamp(28px, 22px + 1.6vw, 48px); }
+
+/* Les conséquences d'une carte : aplat de la couleur de l'axe joué, puis les années qui suivent */
+.consequences { margin-top: clamp(32px, 4vw, 56px); display: grid; gap: 1.5rem; scroll-margin-top: 64px; scroll-margin-bottom: 24px; }
+.consequences:focus { outline: none; }
+.consequences__choix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 clamp(16px, 3vw, 40px); align-items: start; }
+.consequences__annee { margin: 0; font: italic 400 clamp(48px, 30px + 3vw, 88px)/.8em var(--serif); letter-spacing: -.05em; }
+.consequences__titre { margin: 0 0 .5rem; display: flex; gap: .6rem; align-items: baseline; font-size: clamp(22px, 18px + 1vw, 34px); line-height: 1.1; letter-spacing: -.04em; }
+.consequences__texte { margin: 0; max-width: 40rem; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+.consequences__suites { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--grid-gap); }
+.consequences__suites li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; padding-top: .75rem; border-top: 1px solid var(--texte); }
+.consequences__an { font: italic 400 clamp(32px, 24px + 1.5vw, 48px)/.85 var(--serif); letter-spacing: -.05em; }
+.consequences__invention { font-size: clamp(18px, 16px + .5vw, 24px); line-height: 1.1; letter-spacing: -.03em; text-decoration: none; }
+.consequences__invention:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.consequences__suites p { margin: .35rem 0 0; font-size: clamp(14px, 13.415px + .15vw, 16px); line-height: 1.4; }
+.consequences__tendance { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: baseline; padding: 1rem 1.25rem; background: var(--gris-doux); color: var(--noir-doux); }
+.consequences__fin { display: inline-flex; gap: .5rem; align-items: baseline; font-size: clamp(18px, 16px + .5vw, 24px); letter-spacing: -.03em; }
+@media (max-width: 743px) { .consequences__choix { grid-template-columns: 1fr; } }
+
+/* La main : quatre emplacements, filets fins */
+.main-jeu { margin-top: clamp(48px, 6vw, 96px); }
+.main-jeu[hidden] { display: none; }
+.main-jeu h3 { margin-bottom: 1rem; }
+.main-jeu__cases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--grid-gap); }
+@media (max-width: 743px) { .main-jeu__cases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.case { display: grid; gap: .4rem; align-content: start; padding-top: .75rem; border-top: 1px solid var(--texte); font-size: clamp(14px, 13.415px + .15vw, 16px); line-height: 1.4; }
+.case__epoque { font-family: var(--serif); text-transform: uppercase; letter-spacing: .14em; }
+.case__titre { display: flex; gap: .5rem; align-items: baseline; }
+
+/* Révélation : la grande année roule jusqu'à 2046 (même mécanique que la frise) */
+.revelation { display: grid; justify-items: center; gap: 1.5rem; padding-block: 2rem; text-align: center; }
+.revelation__annee { margin: 0; font: italic 400 clamp(130px, 79.378px + 12.98vw, 300px)/.8em var(--serif); letter-spacing: -.05em; padding-inline: .1em; }
+
+/* La fin : la section prend la couleur de l'axe (thèmes [data-theme] d'accueil.css) */
+.fin { display: grid; gap: clamp(24px, 3vw, 40px); }
+.fin__annee { margin: 0; font: italic 400 clamp(130px, 79.378px + 12.98vw, 300px)/.8em var(--serif); letter-spacing: -.05em; }
+.fin__titre { font-size: clamp(40px, 28.105px + 3.05vw, 80px); max-width: 60rem; }
+.fin__texte { margin: 0; max-width: 44rem; font-size: clamp(18px, 16px + .5vw, 24px); line-height: 1.4em; }
+.fin__ambiance { margin: 0; font: italic 400 clamp(20px, 17px + .6vw, 26px)/1.2 var(--serif); }
+.fin__colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); }
+@media (max-width: 743px) { .fin__colonnes { grid-template-columns: 1fr; } }
+.fin__bloc { border-top: 1px solid var(--texte); padding-top: 1rem; }
+.fin__bloc h4 { margin: 0 0 1rem; font-weight: 400; }
+.fin__bloc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
+.decompte li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 1.5rem; gap: 1rem; align-items: center; }
+.decompte__barre { position: relative; height: 1px; background: var(--texte); }
+.decompte__barre span { position: absolute; left: 0; top: -4px; height: 9px; background: var(--texte); }
+.fin__regle { margin: 1rem 0 0; font-size: clamp(14px, 13.415px + .15vw, 16px); }
+.fin__bloc ul.autres-fins { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+.autres-fins h5 { display: flex; gap: .5rem; align-items: baseline; margin: 0 0 .5rem; font-size: clamp(22px, 18px + 1vw, 32px); font-weight: 400; letter-spacing: -.05em; line-height: 1.05em; }
+.autres-fins p { margin: 0; line-height: 1.4em; }
+.fin__actions { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; }
+.fin__actions a:not(.bouton-futur) { font: 400 clamp(14px, 13.415px + .15vw, 16px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em; text-underline-offset: .2em; }
+
+/* ───────────── Mouvement réduit : tout est posé, rien ne bouge ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  .carte-jeu__interieur { transition: none; transform-style: flat; }
+  .carte-jeu.est-jouee .carte-jeu__interieur, .carte-jeu__verso { transform: none; }
+  .carte-jeu.est-jouee .carte-jeu__recto, .carte-jeu:not(.est-jouee) .carte-jeu__verso { visibility: hidden; }
+}
+.table h3[tabindex="-1"]:focus:not(:focus-visible), .table [role="group"][tabindex="-1"]:focus:not(:focus-visible) { outline: none; }

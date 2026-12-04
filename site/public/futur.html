@@ -3,38 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Le futur · Musée des réussites de l'Humanité</title>
-  <meta name="description" content="Le musée des réussites de l'Humanité : inventions, découvertes et innovations de 2006 à 2046.">
+  <title>Le futur, 2027-2046 · Musée des réussites de l'Humanité</title>
+  <meta name="description" content="La partie anticipation (fiction) du musée : vingt inventions imaginées de 2027 à 2046 et la Table des futurs, un jeu de cartes où vous choisissez ce qui a sauvé l'Humanité.">
+  <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
   <script type="module" src="/js/menu.js"></script>
+  <!-- Même direction artistique que l'accueil : on reprend ses styles (polices, palette, frise), sans les modifier. -->
+  <link rel="stylesheet" href="/css/accueil.css">
+  <link rel="stylesheet" href="/css/futur.css">
+  <script>
+    // Bascule 2026 → 2027 jouée à l'arrivée, sauf en « mouvement réduit », sans JavaScript ou vers une ancre.
+    (function () {
+      var d = document.documentElement;
+      d.classList.add("js");
+      if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("bascule-attente");
+    })();
+  </script>
+  <script type="module" src="/js/futur.js"></script>
 </head>
-<body data-page="futur">
+<body data-page="futur" class="accueil futur">
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete">
-    <div class="conteneur">
-      <a class="logo" href="/">Musée des réussites de l'Humanité</a>
-      <nav class="nav" aria-label="Navigation principale">
-        <ul>
-          <li><a href="/">Frise 2006-2026</a></li>
-          <li><a href="/salles.html">Salles</a></li>
-          <li><a href="/parcours.html">Visites guidées</a></li>
-          <li><a href="/expositions.html">Expositions</a></li>
-          <li><a href="/futur.html" aria-current="page">Le futur (2027-2046)</a></li>
-        </ul>
-      </nav>
+
+  <!-- Toujours visible : à partir d'ici, tout est de la fiction (cahier des charges §3.2). -->
+  <div class="bandeau-fiction" role="note" aria-label="Avertissement">
+    <p><span class="bandeau-fiction__nature">Anticipation · fiction</span> <span class="bandeau-fiction__suite">Tout ce qui suit, de 2027 à 2046, est imaginé.</span></p>
+  </div>
+
+  <main id="principal" tabindex="-1">
+    <!-- 1. Le seuil : 2026 roule en 2027, le beige du réel passe au violet de la fiction. -->
+    <section class="seuil" aria-labelledby="titre-futur">
+      <p class="seuil__avant" aria-hidden="true">Fin des faits réels</p>
+      <p class="seuil__annee" id="seuil-annee" aria-hidden="true">2027</p>
+      <h1 class="seuil__titre" id="titre-futur">
+        <span class="visuellement-cache">Le futur, de 2027 à 2046 : </span>
+        <span class="ligne"><span><strong>20</strong> ans</span></span>
+        <span class="ligne"><span>de <strong>fiction.</strong></span></span>
+      </h1>
+      <div class="seuil__note">
+        <p>Quatre crises, <strong>de 2029 à 2043</strong>. À chacune, vous choisissez la réponse</p>
+        <p>et vous voyez ce qu'elle change, jusqu'au monde de 2046.</p>
+      </div>
+    </section>
+
+    <!-- 2. Le jeu (défi CGI) : on choisit, et on voit les conséquences : inspiré du casino, sans argent ni jetons. -->
+    <section class="table" id="table" aria-labelledby="titre-table">
+      <div class="table__entete">
+        <p class="petites-capitales">Le jeu · Anticipation (fiction)</p>
+        <h2 class="table__titre" id="titre-table">La Table des <strong>futurs.</strong></h2>
+        <div class="table__note">
+          <p>Quatre crises. À chaque fois, trois cartes sont posées sur la table : jouez celle qui, selon vous, a sauvé l'Humanité, et découvrez ses conséquences.</p>
+          <p>Vos quatre cartes écrivent l'un des trois futurs possibles. Ici, on ne mise rien : <strong>ni argent, ni jetons.</strong></p>
+        </div>
+        <button type="button" class="bouton-son petites-capitales" id="bouton-son" aria-pressed="false">Son : coupé</button>
+      </div>
+      <div class="table__scene" id="scene">
+        <noscript><p class="message">Le jeu a besoin de JavaScript.</p></noscript>
+      </div>
+      <div class="main-jeu" id="main-jeu" hidden>
+        <h3 class="petites-capitales" id="titre-main">Votre main</h3>
+        <ol class="main-jeu__cases" aria-labelledby="titre-main"></ol>
+      </div>
+    </section>
+    <!-- 3. Le tronc commun : 20 inventions présentes dans tous les futurs, même frise que l'accueil. -->
+    <h2 class="visuellement-cache" id="titre-tronc">Le tronc commun, 2027-2046</h2>
+    <div class="frise" id="frise-futur">
+      <noscript>
+        <p class="message">La frise animée a besoin de JavaScript. Les inventions du futur sont aussi dans les <a href="/salles.html">salles</a>.</p>
+      </noscript>
     </div>
-  </header>
-  <main class="conteneur" id="principal" tabindex="-1">
-    <p><span class="nature nature--anticipation">Anticipation (fiction)</span></p>
-    <h1>Le futur, 2027 – 2046</h1>
-    <p class="chapeau">Bientôt : quatre époques, quatre crises, et à chaque fois trois cartes. À vous de deviner quelle réponse a sauvé l'Humanité.</p>
-    <p class="message">Cette partie est en construction. Tout ce qu'elle contiendra sera de la fiction.</p>
+
   </main>
+
   <footer class="pied">
     <div class="conteneur">
+      <p><img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36"></p>
       <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
-      <p>Crédits des images : voir chaque fiche.</p>
+      <p>Polices : Bricolage Grotesque et Instrument Serif (SIL Open Font License 1.1).</p>
     </div>
   </footer>
 </body>
