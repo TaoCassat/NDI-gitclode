@@ -10,7 +10,7 @@
 
 ## Pour le jury
 
-- **Le musée joué dans le chat** (MCP Apps, §2) : dans claude.ai ou Claude Desktop, la visite du futur devient une interface cliquable (une carte par époque, puis la fin de 2046) et une fiche s'affiche illustrée, avec son badge historique / anticipation.
+- **Le musée joué dans le chat** (MCP Apps, §2) : dans claude.ai ou Claude Desktop, la visite du futur devient une interface cliquable (une carte par époque, puis la fin de 2046), une recherche devient une frise chronologique 2006 → 2046 (réel / fiction séparés) et une fiche s'affiche illustrée, avec son badge historique / anticipation.
 - **L'IA relue par l'IA** : `relire_fiche` fait relire une fiche par DocAgent, la seconde IA de l'équipe. Rien n'est modifié : DocAgent propose, l'humain valide.
 - **Réel ou fiction, toujours dit** : chaque réponse porte `nature` (historique 2006-2026, anticipation 2027-2046), et les instructions serveur demandent à l'IA de le préciser, y compris pour la fin du futur.
 - **Sécurité** (§5) : schémas stricts, lecture seule, jeton pour `relire_fiche`, textes du musée renvoyés comme données (contre l'injection de prompt).
@@ -85,12 +85,13 @@ Les textes des prompts sont fixes : seul `parcours_id` y est inséré, après va
 
 ### Interface interactive (MCP Apps)
 
-Dans les clients compatibles [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Claude Desktop, claude.ai…), deux outils s'affichent aussi sous forme d'**interface dans le chat** (SDK officiel `@modelcontextprotocol/ext-apps`) :
+Dans les clients compatibles [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Claude Desktop, claude.ai…), trois outils s'affichent aussi sous forme d'**interface dans le chat** (SDK officiel `@modelcontextprotocol/ext-apps`) :
 
 - `consulter_futur` → **visite du futur jouable** : les 4 époques (crise, question, 3 cartes), une à la fois ; le visiteur clique une carte par époque, puis l'interface appelle elle-même `obtenir_fin_du_futur` (via le client) et affiche la fin ; si le client le permet, elle dit à l'IA quelle fin a été obtenue (ids des cartes et titre de la fin, sans autre texte). Bandeau « Anticipation : contenu de fiction » toujours visible.
 - `consulter_invention` → **fiche illustrée** : badge historique / anticipation, titre, année, lieu, résumé, description, acteurs, impact, et une image de la banque d'images du site quand elle existe (`https://musee-git-clode.vercel.app/images/inventions/<id>/…`).
+- `rechercher_inventions` → **frise chronologique** 2006 → 2046 : vue d'ensemble (une colonne par année), puis les inventions regroupées par année, en deux zones (historique, réel, 2006-2026 ; anticipation, fiction, 2027-2046) séparées par une frontière « 2026 · aujourd'hui | 2027 · fiction ». Un clic (ou Entrée) sur une invention appelle `consulter_invention` (via le client) et affiche sa fiche illustrée, avec « Retour à la frise ». Filtres Tout / Historique / Anticipation : nouvel appel de `rechercher_inventions` (même recherche, `nature`, `limit` 50, par tranches d'années pour ne rien tronquer). Verticale sur écran étroit.
 
-Le contrat ne change pas : mêmes outils, descriptions, schémas et réponses JSON ; un client sans MCP Apps voit exactement la même chose qu'avant. Côté serveur : une ressource `ui://musee/vue.html` (type `text/html;profile=mcp-app`, un seul HTML autonome, JS et CSS inclus) et `_meta.ui.resourceUri` sur ces deux outils. Seule origine externe autorisée (CSP `resourceDomains`) : le site du musée, pour les images et ses polices (Bricolage Grotesque, Instrument Serif) ; l'interface reprend son identité visuelle (palette, filets, petites capitales), en thème clair et sombre. Les textes du musée sont insérés comme texte, jamais comme du HTML ; aucune saisie libre. **Interrupteur** : `MCP_APPS=off` retire la ressource et les `_meta` (comportement d'avant). Sources de l'interface : `ui/` ; après modification, `npm run build:ui` régénère `src/ui/vue-html.ts` (commité ; un test vérifie qu'il est à jour).
+Le contrat ne change pas : mêmes outils, descriptions, schémas et réponses JSON ; un client sans MCP Apps voit exactement la même chose qu'avant. Côté serveur : une ressource `ui://musee/vue.html` (type `text/html;profile=mcp-app`, un seul HTML autonome, JS et CSS inclus) et `_meta.ui.resourceUri` sur ces trois outils. Seule origine externe autorisée (CSP `resourceDomains`) : le site du musée, pour les images et ses polices (Bricolage Grotesque, Instrument Serif) ; l'interface reprend son identité visuelle (palette, filets, petites capitales), en thème clair et sombre. Les textes du musée sont insérés comme texte, jamais comme du HTML ; aucune saisie libre. **Interrupteur** : `MCP_APPS=off` retire la ressource et les `_meta` (comportement d'avant). Sources de l'interface : `ui/` ; après modification, `npm run build:ui` régénère `src/ui/vue-html.ts` (commité ; un test vérifie qu'il est à jour).
 
 ## 3. Lancer en local et en ligne
 
