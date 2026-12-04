@@ -10,6 +10,7 @@ Equipe : Git Clode
 | **Le Pari 2046** (défi CGI « All in sur l'UX ») | https://musee-git-clode.vercel.app/futur.html |
 | **Serveur MCP** (défi Cyberg) | `https://musee-mcp-one.vercel.app/mcp` |
 | **DocAgent** (édition multi-agents + guide du musée) | https://musee-docagent.vercel.app (et la bulle en bas à droite de chaque page du site) |
+| **Présentation du site** (PDF, 3 pages) | [`docs/Presentation_Musee_Git_Clode.pdf`](docs/Presentation_Musee_Git_Clode.pdf) |
 
 ### Démo en 3 minutes pour le jury
 
