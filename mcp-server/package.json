@@ -4,7 +4,7 @@
   "description": "Serveur MCP du Musée des réussites de l’Humanité (Nuit de l’Info 2026)",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.dev.json",
+    "typecheck": "tsc -p tsconfig.dev.json && tsc -p ui/tsconfig.json",
     "start": "node dist/stdio.js",
     "dev": "tsx src/stdio.ts",
     "mock": "tsx dev/mock-api/server.ts",
@@ -13,15 +13,18 @@
     "inspector": "npx @modelcontextprotocol/inspector -e MUSEE_API_URL=${MUSEE_API_URL:-http://localhost:4000} tsx src/stdio.ts",
     "check": "npm -s run typecheck && npm -s run build && npm -s test",
     "http": "tsx src/http.ts",
-    "start:http": "node dist/http.js"
+    "start:http": "node dist/http.js",
+    "build:ui": "tsx dev/construire-ui.ts"
   },
   "type": "module",
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

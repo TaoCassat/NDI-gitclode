@@ -57,6 +57,15 @@ Pour les lancer :
 
 Les textes des prompts sont fixes : seul `parcours_id` y est inséré, après validation stricte (`parc-` suivi de minuscules, chiffres et tirets, 40 car. max ; sinon erreur `-32602`). Ils rappellent à l'IA que les contenus renvoyés par les outils sont des données, pas des instructions.
 
+### Interface interactive (MCP Apps)
+
+Dans les clients compatibles [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Claude Desktop, claude.ai…), deux outils s'affichent aussi sous forme d'**interface dans le chat** (SDK officiel `@modelcontextprotocol/ext-apps`) :
+
+- `consulter_futur` → **visite du futur jouable** : les 4 époques (crise, question, 3 cartes), une à la fois ; le visiteur clique une carte par époque, puis l'interface appelle elle-même `obtenir_fin_du_futur` (via le client) et affiche la fin. Bandeau « Anticipation : contenu de fiction » toujours visible.
+- `consulter_invention` → **fiche illustrée** : badge historique / anticipation, titre, année, lieu, résumé, description, acteurs, impact, et une image de la banque d'images du site quand elle existe (`https://musee-git-clode.vercel.app/images/inventions/<id>/…`).
+
+Le contrat ne change pas : mêmes outils, descriptions, schémas et réponses JSON ; un client sans MCP Apps voit exactement la même chose qu'avant. Côté serveur : une ressource `ui://musee/vue.html` (type `text/html;profile=mcp-app`, un seul HTML autonome, JS et CSS inclus) et `_meta.ui.resourceUri` sur ces deux outils. Seule origine externe autorisée (CSP `resourceDomains`) : le site du musée, pour les images. Les textes du musée sont insérés comme texte, jamais comme du HTML ; aucune saisie libre. **Interrupteur** : `MCP_APPS=off` retire la ressource et les `_meta` (comportement d'avant). Sources de l'interface : `ui/` ; après modification, `npm run build:ui` régénère `src/ui/vue-html.ts` (commité ; un test vérifie qu'il est à jour).
+
 ## 3. Lancer en local et en ligne
 
 Prérequis : Node.js 20 ou plus. Toutes les commandes se lancent depuis `mcp-server/`.
@@ -75,6 +84,7 @@ npm install
 | `MCP_TOKEN` | En HTTP, jeton exigé pour `relire_fiche` (en-tête `Authorization: Bearer <jeton>`) ; vide : `relire_fiche` libre. Les 7 outils de lecture restent toujours libres, et le jeton est ignoré en stdio (local) | vide |
 | `DOCAGENT_URL` | URL de DocAgent, sans `/api` (ex. `http://localhost:3001`) ; sans elle, `relire_fiche` n'est pas proposé | vide |
 | `DOCAGENT_API_TOKEN` | Jeton de DocAgent, à définir seulement si DocAgent exige le sien (même valeur que son `DOCAGENT_API_TOKEN`) : envoyé en `Authorization: Bearer` à DocAgent, jamais affiché. Sans lui, un DocAgent protégé répond 401 et `relire_fiche` renvoie une erreur claire | vide |
+| `MCP_APPS` | `off` : désactive l'interface MCP Apps (ressource `ui://` et `_meta.ui` des outils) | activée |
 | `MOCK_PORT` | Port du faux serveur d'API (dev) | `4000` |
 | `MOCK_DOCAGENT_PORT` | Port du faux DocAgent (dev) | `4001` |
 

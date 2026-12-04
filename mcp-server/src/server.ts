@@ -4,6 +4,7 @@ import { MuseeApi } from "./api.js";
 import type { DocAgent } from "./docagent.js";
 import { enregistrerOutils, erreurAvantOutil, type OptionsOutils } from "./tools.js";
 import { enregistrerPrompts } from "./prompts.js";
+import { appsDepuisEnv, enregistrerInterface } from "./apps.js";
 
 export const NOM_SERVEUR = "musee-des-reussites";
 export const VERSION = "0.1.0";
@@ -12,6 +13,7 @@ export const VERSION = "0.1.0";
  * Crée un serveur MCP (sans transport) branché sur l'API du musée.
  * `relire_fiche` n'est proposé que si un client DocAgent est fourni (DOCAGENT_URL) ;
  * `options.jeton` (MCP_TOKEN, transport HTTP seulement) le réserve aux porteurs du jeton.
+ * `options.apps` (défaut : MCP_APPS ≠ off) ajoute l'interface MCP Apps (ressource ui:// + `_meta.ui`).
  */
 export function creerServeur(api: MuseeApi, docagent?: DocAgent, options: OptionsOutils = {}): McpServer {
   // Plafond d'éléments des arguments (§6.5) : le plus gros appel valide en compte 5 (`choix`).
@@ -20,7 +22,9 @@ export function creerServeur(api: MuseeApi, docagent?: DocAgent, options: Option
   // brut : on les remet au format JSON des autres erreurs, avec la nature. Méthode privée du SDK
   // (1.32), surchargée sur l'instance ; test/robustesse.test.ts vérifie que la surcharge agit.
   (server as unknown as { createToolError: (message: string) => CallToolResult }).createToolError = erreurAvantOutil;
-  enregistrerOutils(server, api, docagent, options);
+  const apps = options.apps ?? appsDepuisEnv();
+  enregistrerOutils(server, api, docagent, { ...options, apps });
+  if (apps) enregistrerInterface(server);
   // Prompts de démo (§6.1) : mêmes outils, aucun texte libre de l'utilisateur inséré.
   enregistrerPrompts(server);
   return server;
