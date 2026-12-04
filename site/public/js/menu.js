@@ -198,3 +198,16 @@ document.addEventListener("keydown", (e) => {
 });
 
 initialiserParallaxe();
+
+// Accueil : les cartes 01-04 du hero reprennent en petit les illustrations du menu (à la place des photos).
+const DESSIN_PAR_PAGE = Object.fromEntries(LIENS.map((l) => [l.href, l.dessin]));
+for (const carte of document.querySelectorAll(".rubriques .rubrique[href]")) {
+  const nom = DESSIN_PAR_PAGE[carte.getAttribute("href")];
+  const img = carte.querySelector(".rubrique__image");
+  if (!nom || !img) continue;
+  const dessin = illustration(nom);
+  dessin.classList.add("rubrique__dessin");
+  img.replaceWith(dessin);
+  carte.classList.add("rubrique--dessin");
+}
+if (document.querySelector(".rubrique__dessin") && !filtreCrayon.isConnected) document.body.append(filtreCrayon);

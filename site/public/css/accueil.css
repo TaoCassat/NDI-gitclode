@@ -422,3 +422,19 @@
 
 /* Rien ne doit élargir la page en mobile (le bouton de menu reste collé au bord droit de l'écran). */
 html:has(body.accueil), body.accueil { overflow-x: clip; }
+
+/* Cartes 01-04 du hero : illustrations au trait du menu, en petit, sur papier (menu.js) */
+.accueil .rubrique--dessin { background: #fffcf8; color: var(--noir-doux); border-right: 1px solid #e3ddd2; }
+.accueil .rubrique--dessin::after { display: none; }
+.rubrique--dessin .rubrique__numero, .rubrique--dessin .rubrique__titre, .rubrique--dessin .rubrique__fiction { color: var(--noir-doux); }
+.rubrique--dessin .rubrique__fiction { border: 1px dashed currentColor; padding: 0 .4em; }
+.rubrique .rubrique__dessin {
+  position: absolute; z-index: 0; right: 4%; bottom: 6%; width: auto; height: 78%; aspect-ratio: 3 / 4; padding: 0;
+  stroke-width: 3.2; transition: transform .55s var(--ease-kat, ease);
+}
+.rubrique__dessin .trait { stroke-dashoffset: 0; transition: none; }
+.rubrique__dessin :is(.pointille, .plein, .trait-texte, .trait-petit) { opacity: 1; transition: none; }
+.rubrique__dessin .hachure { opacity: .5; transition: none; }
+.accueil .rubrique--dessin:hover .rubrique__dessin, .accueil .rubrique--dessin:focus-visible .rubrique__dessin { transform: scale(1.06) rotate(-1.5deg); }
+.accueil .rubrique--dessin:focus-visible { outline: 2px solid var(--noir-doux); outline-offset: -6px; }
+@media (prefers-reduced-motion: reduce) { .rubrique__dessin { transition: none; } .accueil .rubrique--dessin:hover .rubrique__dessin { transform: none; } }

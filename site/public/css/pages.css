@@ -227,3 +227,9 @@ html:has(body.pages), body.pages { overflow-x: clip; background: #ffffff; }
 /* ───────── Page 404 « Mauvaise mise » : roulette pixel (js/page-404.js) ───────── */
 .page-404 { min-height: calc(100svh - 12rem); align-content: center; padding-top: calc(var(--hauteur-header) + 2rem); }
 .page-404__roue { min-height: 132px; display: grid; place-items: center; }
+
+/* Rangées sans numéro (« Aussi dans », « Avant, après ») : pas de colonne vide de 2,2rem,
+   sinon le texte se retrouvait coincé dans la colonne du numéro ou de la vignette. */
+.rang:not(:has(> .rang__num)) { grid-template-columns: minmax(0, 1fr) auto; }
+.rang--image:not(:has(> .rang__num)) { grid-template-columns: 64px minmax(0, 1fr) auto; }
+@media (max-width: 560px) { .rang--image:not(:has(> .rang__num)) { grid-template-columns: 52px minmax(0, 1fr) auto; } }
