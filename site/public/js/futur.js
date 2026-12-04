@@ -1,56 +1,24 @@
-// La Table des futurs, 2027-2046 (anticipation / fiction) — défi CGI, sans argent ni jetons.
-// Entrée directe dans le jeu (Époque 1) : 4 crises, 3 cartes, conséquences (avec les inventions 2027-2046),
-// récit qui s'empile/se replie, et 3 fins possibles en 2046 calculées par l'API.
-// Données : /api/inventions?nature=anticipation, /api/futur/epoques, POST /api/futur/fin.
+// Le Pari 2046 (anticipation / fiction, 2027-2046) — défi CGI (« All in sur l'expérience utilisateur »).
+// Expérience plein écran 100svh : 4 crises, 3 lignes éditoriales (01/02/03), 100 % clavier (1/2/3, Entrée, R),
+// cotes en direct calculées mathématiquement selon la règle §4.5, conséquences in-place, fin 2046 + analyse IA DocAgent.
+// Données : /api/futur/epoques, /api/inventions?nature=anticipation, POST /api/futur/fin, POST DocAgent.
 // Texte des données inséré via textContent uniquement (el()).
 import { api, el } from "./musee.js";
 
+const DOCAGENT_RUN = "https://musee-docagent.vercel.app/api/docagent/run";
 const AXES = {
   tech: { libelle: "Technologie" },
   planete: { libelle: "Planète" },
   humain: { libelle: "Humain" },
 };
-const LETTRES = ["A", "B", "C"];
-const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
-const easeOutExpo = (t) => (t === 1 ? 1 : 1 - 2 ** (-10 * t));
-const EASE_OUT_EXPO = (() => {
-  const v = `linear(${Array.from({ length: 21 }, (_, i) => easeOutExpo(i / 20).toFixed(4)).join(", ")})`;
-  return CSS.supports("transition-timing-function", v) ? v : "cubic-bezier(.16,1,.3,1)";
-})();
-const anime = (cible, images, options) => (cible?.animate ? cible.animate(images, { fill: "forwards", ...options }) : null);
+const AXE_CLES = Object.keys(AXES);
+const NUMEROS = ["01", "02", "03"];
 const $ = (id) => document.getElementById(id);
+const JSON_POST = (corps) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+const finPeriode = (ep) => Number(String(ep.periode).split(/[-–]/).at(-1));
+const aLaCrise = (t) => (/^le\s/i.test(t) ? `au ${t.slice(3)}` : /^les\s/i.test(t) ? `aux ${t.slice(4)}` : `à ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
 
-/* ───────────── Odomètre d'année pour la révélation 2043 → 2046 ───────────── */
-function creerGrandeAnnee(classe = "revelation__annee") {
-  const noeud = el("p", { class: classe, "aria-hidden": "true" });
-  let valeur = "", minuterie = 0;
-  const poser = (texte) => {
-    clearTimeout(minuterie);
-    noeud.replaceChildren(...[...texte].map((c) => el("span", { class: "chiffre" }, el("span", { class: "glyphe" }, c))));
-    valeur = texte;
-  };
-  const changer = (texte) => {
-    if (texte === valeur) return;
-    if (!valeur || mouvementReduit.matches || texte.length !== valeur.length) return poser(texte);
-    const sens = Number(texte) < Number(valeur) ? -1 : 1;
-    poser(valeur);
-    [...noeud.children].forEach((chiffre, i) => {
-      if (texte[i] === valeur[i]) return;
-      const ancienne = chiffre.firstChild;
-      const nouvelle = el("span", { class: "glyphe" }, texte[i]);
-      chiffre.append(nouvelle);
-      const options = { duration: 1000, easing: EASE_OUT_EXPO, delay: 50 + i * 60 };
-      anime(ancienne, [{ transform: "translateY(0)" }, { transform: `translateY(${-120 * sens}%)` }], options);
-      anime(nouvelle, [{ transform: `translateY(${120 * sens}%)` }, { transform: "translateY(0)" }], { ...options, delay: i * 60, fill: "both" });
-    });
-    const cible = texte;
-    valeur = texte;
-    minuterie = setTimeout(() => valeur === cible && poser(cible), 1300);
-  };
-  return { noeud, changer, poser };
-}
-
-/* ───────────── Son (coupé par défaut ; généré dans le navigateur, sans fichier) ───────────── */
+/* ───────────── Son (coupé par défaut ; Web Audio sans fichier externe) ───────────── */
 const son = {
   actif: false, ctx: null, ambiance: null,
   contexte() {
@@ -78,17 +46,17 @@ const son = {
     o.start(debut);
     o.stop(debut + duree + 0.05);
   },
-  carte() {
+  clic() {
     if (!this.actif) return;
     const ctx = this.contexte();
     const s = ctx.createBufferSource();
-    s.buffer = this.bruit(0.15);
+    s.buffer = this.bruit(0.11);
     const f = ctx.createBiquadFilter();
     f.type = "bandpass";
-    f.frequency.value = 2200;
+    f.frequency.value = 2100;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.12, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
+    g.gain.setValueAtTime(0.1, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.1);
     s.connect(f).connect(g).connect(ctx.destination);
     s.start();
   },
@@ -98,7 +66,7 @@ const son = {
     const ctx = this.contexte();
     const sortie = ctx.createGain();
     sortie.gain.setValueAtTime(0, ctx.currentTime);
-    sortie.gain.linearRampToValueAtTime(1, ctx.currentTime + 2);
+    sortie.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.8);
     sortie.connect(ctx.destination);
     const sources = [], minuteries = [];
     const nappe = (freq, q, volume) => {
@@ -152,239 +120,371 @@ const son = {
     const t = this.ctx.currentTime;
     sortie.gain.cancelScheduledValues(t);
     sortie.gain.setValueAtTime(sortie.gain.value, t);
-    sortie.gain.linearRampToValueAtTime(0, t + 0.6);
-    setTimeout(() => { sources.forEach((s) => { try { s.stop(); } catch {} }); sortie.disconnect(); }, 700);
+    sortie.gain.linearRampToValueAtTime(0, t + 0.5);
+    setTimeout(() => { sources.forEach((s) => { try { s.stop(); } catch {} }); sortie.disconnect(); }, 600);
     this.ambiance = null;
   },
 };
 
-/* ───────────── La Table des futurs ───────────── */
-const jeu = { epoques: [], choix: [], fin: null, tronc: [], fins: {} };
-const scene = () => $("scene");
-const JSON_POST = (corps) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
-const finPeriode = (ep) => Number(String(ep.periode).split(/[-–]/).at(-1));
-const aLaCrise = (titre) => (/^le\s/i.test(titre) ? `au ${titre.slice(3)}` : /^les\s/i.test(titre) ? `aux ${titre.slice(4)}` : `à ${titre.charAt(0).toLowerCase()}${titre.slice(1)}`);
+/* ───────────── État du jeu & cotes exactes (§4.5) ───────────── */
+const jeu = {
+  epoques: [],
+  tronc: [],
+  fins: {},
+  choix: [],
+  index: 0,
+  vue: "chargement", // "crise" | "consequences" | "fin"
+  fin: null,
+  actionSuite: null,
+};
 
-function decalageHaut() {
-  const bandeau = document.querySelector(".bandeau-fiction");
-  return (bandeau ? Math.max(0, bandeau.getBoundingClientRect().bottom) : 0) + 20;
+function axeGagnant(quatreAxes) {
+  const compte = { tech: 0, planete: 0, humain: 0 };
+  quatreAxes.forEach((a) => compte[a]++);
+  const max = Math.max(compte.tech, compte.planete, compte.humain);
+  const tete = AXE_CLES.filter((a) => compte[a] === max);
+  return tete.length === 1 ? tete[0] : quatreAxes[quatreAxes.length - 1];
 }
+
+/** Cotes exactes en temps réel : énumère les 3^(4-k) suites possibles selon la règle exacte du §4.5. */
+function calculerCotes() {
+  const total = jeu.epoques.length || 4;
+  const faits = jeu.choix.map((c) => c.axe);
+  const compte = { tech: 0, planete: 0, humain: 0 };
+  let combinaisons = 0;
+  const explorer = (suite) => {
+    if (suite.length === total) {
+      compte[axeGagnant(suite)]++;
+      combinaisons++;
+      return;
+    }
+    for (const a of AXE_CLES) explorer([...suite, a]);
+  };
+  explorer(faits);
+  return Object.fromEntries(AXE_CLES.map((a) => [a, combinaisons ? Math.round((compte[a] / combinaisons) * 100) : 33]));
+}
+
+function tendanceCourante() {
+  if (!jeu.choix.length) return null;
+  return axeGagnant(jeu.choix.map((c) => c.axe));
+}
+
 function puceAxe(axe, texte = AXES[axe].libelle) {
   return el("span", { class: `axe axe--${axe}` }, el("span", { class: "axe__pastille", "aria-hidden": "true" }), texte ? el("span", {}, texte) : null);
 }
-function bouton(texte, action) {
-  const b = el("button", { type: "button", class: "bouton-futur" }, texte);
-  b.addEventListener("click", action);
-  return b;
-}
-function focaliser(n, bloc = "start", repere = n) {
-  if (!n.hasAttribute("tabindex")) n.setAttribute("tabindex", "-1");
-  n.focus({ preventScroll: true });
-  const haut = Math.max(0, repere.getBoundingClientRect().top + scrollY - decalageHaut());
-  if (bloc === "start") scrollTo({ top: haut, behavior: mouvementReduit.matches ? "instant" : "smooth" });
-  else n.scrollIntoView({ block: "nearest", behavior: mouvementReduit.matches ? "instant" : "smooth" });
-}
 
-/** Axe vers lequel penche la partie : même règle que l'API (§4.5), appliquée aux cartes déjà jouées. */
-function tendance() {
-  const compte = { tech: 0, planete: 0, humain: 0 };
-  jeu.choix.forEach((c) => compte[c.axe]++);
-  const max = Math.max(...Object.values(compte));
-  const enTete = Object.keys(compte).filter((a) => compte[a] === max);
-  return enTete.length === 1 ? enTete[0] : jeu.choix.at(-1).axe;
-}
-
-function majMain() {
-  $("main-jeu").querySelector(".main-jeu__cases").replaceChildren(...jeu.epoques.map((ep, i) => {
+function majPied() {
+  const cotes = calculerCotes();
+  const max = Math.max(...Object.values(cotes));
+  AXE_CLES.forEach((a) => {
+    const li = $("cotes-liste").querySelector(`[data-axe="${a}"]`);
+    if (!li) return;
+    li.querySelector(".cote__val").textContent = `${cotes[a]} %`;
+    li.querySelector(".cote__barre").style.width = `${cotes[a]}%`;
+    li.classList.toggle("est-en-tete", cotes[a] === max && jeu.choix.length > 0);
+  });
+  $("jalons").replaceChildren(...jeu.epoques.map((ep, i) => {
     const c = jeu.choix[i];
-    return el("li", { class: c ? "case est-remplie" : "case" },
-      el("span", { class: "case__epoque" }, `${ep.crise.annee} · Époque ${i + 1}`),
-      c ? el("span", { class: "case__titre" }, puceAxe(c.axe, ""), el("span", {}, c.titre, el("span", { class: "visuellement-cache" }, ` (axe ${AXES[c.axe].libelle})`)))
-        : el("span", { class: "case__titre" }, "À jouer"),
+    const courant = jeu.vue !== "fin" && i === jeu.index;
+    const classes = ["jalon", c ? `est-joue axe--${c.axe}` : "", courant ? "est-courant" : ""].filter(Boolean).join(" ");
+    return el("li", { class: classes },
+      el("span", { class: "jalon__point", "aria-hidden": "true" }),
+      el("span", {}, String(ep.crise.annee)),
+      c ? el("span", { class: "visuellement-cache" }, ` : ${c.titre} (${AXES[c.axe].libelle})`) : null,
     );
   }));
 }
 
-function demarrer(defilement = true) {
+function majEtape(texte) {
+  $("pari-etape").textContent = texte;
+}
+
+/* ───────────── Vues dans la scène 100svh ───────────── */
+function demarrer(focus = true) {
   son.arreterAmbiance();
   jeu.choix = [];
+  jeu.index = 0;
   jeu.fin = null;
-  scene().replaceChildren(el("ol", { class: "recit", id: "recit", "aria-label": "Votre partie, époque par époque" }));
-  $("main-jeu").hidden = false;
-  ajouterEpoque(0, defilement);
+  jeu.actionSuite = null;
+  afficherCrise(0, focus);
 }
 
-function ajouterEpoque(i, defilement = true) {
+function afficherCrise(i, focus = true) {
   const ep = jeu.epoques[i];
-  const idQuestion = `question-${ep.id}`;
-  const titreCrise = el("h3", { class: "crise__titre", tabindex: "-1" }, ep.crise.titre);
-  const suite = el("div", { class: "epoque__suite" });
-  const cartes = el("ul", { class: "cartes", "aria-labelledby": idQuestion });
-  const etape = el("li", { class: "etape" });
-  ep.cartes.forEach((carte, k) => {
-    const lettre = LETTRES[k];
-    const recto = el("button", { type: "button", class: "carte-jeu__recto" },
-      el("span", { class: "carte-jeu__lettre", "aria-hidden": "true" }, lettre),
-      el("span", { class: "visuellement-cache" }, `Carte ${lettre} : `),
-      el("span", { class: "carte-jeu__titre" }, carte.titre),
-      el("span", { class: "carte-jeu__resume" }, carte.resume),
-      el("span", { class: "carte-jeu__appel petites-capitales" }, "Jouer cette carte"),
-    );
-    const verso = el("div", { class: `carte-jeu__verso axe--${carte.axe}`, "aria-hidden": "true" },
-      el("p", { class: "petites-capitales" }, `Axe ${AXES[carte.axe].libelle}`),
-      el("p", { class: "carte-jeu__titre" }, carte.titre),
-      el("p", {}, carte.description),
-    );
-    const li = el("li", { class: "carte-jeu" }, el("div", { class: "carte-jeu__interieur" }, recto, verso));
-    recto.addEventListener("click", () => jouer(i, carte, { etape, li, cartes, suite }));
-    cartes.append(li);
-  });
-  etape.append(
-    el("p", { class: "epoque__progression petites-capitales" }, `Époque ${i + 1} sur ${jeu.epoques.length} · ${ep.periode}`),
-    el("div", { class: "epoque__haut" },
-      el("p", { class: "crise__annee", "aria-hidden": "true" }, String(ep.crise.annee)),
-      el("div", { class: "crise__corps" },
-        el("p", { class: "petites-capitales" }, `La crise de ${ep.crise.annee}`),
-        titreCrise,
-        el("p", { class: "crise__texte" }, ep.crise.texte),
-      ),
-    ),
-    el("h4", { class: "question", id: idQuestion }, ep.question),
-    el("p", { class: "consigne" }, "Choisissez l'une des trois cartes : elle se retourne et ses conséquences apparaissent dessous."),
-    cartes,
-    suite,
+  jeu.index = i;
+  jeu.vue = "crise";
+  jeu.actionSuite = null;
+  majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · ${ep.crise.annee}`);
+  majPied();
+
+  const titre = el("h2", { class: "crise__titre", tabindex: "-1" },
+    el("span", { class: "crise__annee" }, String(ep.crise.annee)),
+    ` — ${ep.crise.titre}`,
   );
-  $("recit").append(etape);
-  majMain();
-  if (defilement) focaliser(titreCrise, "start", etape);
-}
-
-/** Conséquences d'une carte : sa description, les inventions 2027-2046 qui suivent la crise, et la tendance. */
-function consequences(i, carte) {
-  const ep = jeu.epoques[i];
-  const debut = ep.crise.annee + 1, fin = finPeriode(ep);
-  const suites = jeu.tronc.filter((inv) => inv.annee >= debut && inv.annee <= fin);
-  const axe = tendance();
-  const finVisee = jeu.fins[axe];
-  const id = `consequences-${ep.id}`;
-  return el("section", { class: "consequences", "aria-labelledby": id, tabindex: "-1" },
-    el("h5", { class: "petites-capitales", id }, `Les conséquences · ${debut}-${fin}`),
-    el("div", { class: "consequences__choix" },
-      el("p", { class: "consequences__annee", "aria-hidden": "true" }, String(ep.crise.annee)),
-      el("div", {},
-        el("p", { class: "consequences__titre" }, puceAxe(carte.axe, ""), el("span", {}, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`)),
-        el("p", { class: "consequences__texte" }, carte.description),
-      ),
-    ),
-    suites.length ? el("ol", { class: "consequences__suites" }, suites.map((inv) =>
-      el("li", {},
-        el("span", { class: "consequences__an" }, String(inv.annee)),
-        el("div", {},
-          el("a", { class: "consequences__invention", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
-          el("p", {}, inv.resume),
+  const liste = el("ol", { class: "choix", "aria-label": ep.question },
+    ep.cartes.map((carte, k) => {
+      const btn = el("button", { type: "button", class: "choix__btn", "data-index": String(k) },
+        el("span", { class: "choix__num", "aria-hidden": "true" }, NUMEROS[k]),
+        el("span", { class: "choix__titre" }, carte.titre),
+        el("span", { class: "choix__resume" }, carte.resume),
+        el("span", { class: `choix__axe axe axe--${carte.axe}` },
+          el("span", { class: "axe__pastille", "aria-hidden": "true" }),
+          el("span", {}, AXES[carte.axe].libelle),
         ),
-      ))) : null,
-    el("p", { class: "consequences__tendance" },
-      el("span", { class: "petites-capitales" }, i === jeu.epoques.length - 1 ? "Votre partie mène à" : "Si l'histoire s'arrêtait ici"),
-      el("span", { class: "consequences__fin" }, puceAxe(axe, ""), el("span", {}, finVisee ? finVisee.titre : `l'axe ${AXES[axe].libelle}`)),
+        el("span", { class: "choix__fleche", "aria-hidden": "true" }, "→"),
+      );
+      btn.addEventListener("click", () => choisir(i, carte));
+      return el("li", { class: "choix__item" }, btn);
+    }),
+  );
+
+  $("scene").replaceChildren(
+    el("div", { class: "vue" },
+      el("div", { class: "crise__entete" },
+        titre,
+        el("p", { class: "crise__contexte" }, ep.crise.texte),
+        el("p", { class: "crise__question" }, ep.question),
+      ),
+      liste,
     ),
   );
+  if (focus) titre.focus({ preventScroll: true });
 }
 
-function jouer(i, carte, { etape, li, cartes, suite }) {
+function choisir(i, carte) {
   if (jeu.choix[i]) return;
   jeu.choix[i] = carte;
-  son.carte();
-  li.classList.add("est-jouee");
-  cartes.classList.add("est-jouee");
-  li.querySelector(".carte-jeu__verso").removeAttribute("aria-hidden");
-  cartes.querySelectorAll(".carte-jeu__recto").forEach((b) => (b.disabled = true));
-  li.querySelector(".carte-jeu__recto").setAttribute("aria-hidden", "true");
-  majMain();
-  const bloc = consequences(i, carte);
-  etape.insertBefore(bloc, suite);
-  focaliser(bloc, "nearest", bloc);
+  son.clic();
+  afficherConsequences(i, carte);
+}
+
+function afficherConsequences(i, carte) {
+  const ep = jeu.epoques[i];
+  jeu.vue = "consequences";
+  const debut = ep.crise.annee + 1, fin = finPeriode(ep);
+  const suites = jeu.tronc.filter((inv) => inv.annee >= debut && inv.annee <= fin).slice(0, 2);
+  const axe = tendanceCourante();
+  const finVisee = jeu.fins[axe];
   const derniere = i === jeu.epoques.length - 1;
-  suite.replaceChildren(bouton(derniere ? "Découvrir votre 2046" : `Passer à ${jeu.epoques[i + 1]?.crise.annee ?? ""}`, () => {
-    etape.classList.add("est-passee");
-    suite.replaceChildren();
-    derniere ? revelation() : ajouterEpoque(i + 1);
-  }));
+  const suivant = derniere ? () => chargerFin() : () => afficherCrise(i + 1, true);
+  jeu.actionSuite = suivant;
+
+  majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · Conséquences ${debut}–${fin}`);
+  majPied();
+
+  const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`);
+  const btnSuite = el("button", { type: "button", class: "bouton-pari" },
+    derniere ? "Découvrir 2046 →" : `Crise suivante (${jeu.epoques[i + 1].crise.annee}) →`,
+  );
+  btnSuite.addEventListener("click", suivant);
+
+  $("scene").replaceChildren(
+    el("div", { class: "vue" },
+      el("p", { class: "conseq__surtitre" }, puceAxe(carte.axe), el("span", {}, `· Crise de ${ep.crise.annee}`)),
+      titre,
+      el("p", { class: "conseq__desc" }, carte.description),
+      suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },
+        suites.map((inv) => el("li", {},
+          el("span", { class: "conseq__an" }, String(inv.annee)),
+          el("div", {},
+            el("a", { class: "conseq__lien", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
+            el("p", {}, inv.resume),
+          ),
+        )),
+      ) : null,
+      el("div", { class: "conseq__actions" },
+        el("p", { class: "conseq__tendance" },
+          el("span", {}, derniere ? "Cap final :" : "Tendance actuelle :"),
+          puceAxe(axe, ""),
+          el("strong", {}, finVisee ? finVisee.titre : AXES[axe].libelle),
+        ),
+        btnSuite,
+      ),
+    ),
+  );
+  titre.focus({ preventScroll: true });
 }
 
-async function revelation(etapeExistante = null) {
-  const annee = creerGrandeAnnee("revelation__annee");
-  annee.changer(String(jeu.epoques.at(-1).crise.annee));
-  const titre = el("h3", { class: "petites-capitales", tabindex: "-1" }, "Votre futur se décide…");
-  const contenu = el("div", { class: "revelation" }, titre, annee.noeud);
-  const etape = etapeExistante ?? el("li", { class: "etape etape--fin" });
-  etape.replaceChildren(contenu);
-  if (!etapeExistante) $("recit").append(etape);
-  focaliser(titre, "start", etape);
-  let resultat;
+async function chargerFin() {
+  jeu.vue = "fin";
+  jeu.actionSuite = null;
+  majEtape("2046 · Résultat");
+  majPied();
+  $("scene").replaceChildren(el("p", { class: "pari__chargement", role: "status" }, "Calcul de votre monde de 2046…"));
   try {
-    resultat = await api("/futur/fin", JSON_POST({ choix: jeu.choix.map((c) => c.id) }));
+    const resultat = await api("/futur/fin", JSON_POST({ choix: jeu.choix.map((c) => c.id) }));
+    afficherFin(resultat);
   } catch (e) {
-    etape.replaceChildren(
-      el("p", { class: "message", role: "alert" }, `Impossible de calculer la fin : ${e.message}`),
-      el("div", { class: "fin__actions" }, bouton("Réessayer", () => revelation(etape)), bouton("Rejouer", () => demarrer(true))),
+    const retry = el("button", { type: "button", class: "bouton-pari" }, "Réessayer →");
+    retry.addEventListener("click", chargerFin);
+    const replay = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Rejouer");
+    replay.addEventListener("click", () => demarrer(true));
+    $("scene").replaceChildren(
+      el("div", { class: "vue" },
+        el("p", { class: "message", role: "alert" }, `Impossible de calculer la fin : ${e.message}`),
+        el("div", { class: "fin__actions" }, retry, replay),
+      ),
     );
-    return;
   }
-  const montrer = () => ecranFin(resultat, etape);
-  if (mouvementReduit.matches) return montrer();
-  setTimeout(() => annee.changer("2046"), 300);
-  setTimeout(montrer, 2000);
 }
 
-function ecranFin({ fin, decompte }, etape) {
+/* ───────────── Analyse IA (DocAgent) + fallback local propre ───────────── */
+function syntheseLocale(fin, decompte) {
+  const resumeChoix = jeu.choix.map((c, i) => `${jeu.epoques[i].crise.annee} (${c.titre})`).join(", ");
+  const max = Math.max(...Object.values(decompte));
+  const egalite = Object.values(decompte).filter((v) => v === max).length > 1;
+  const pivot = egalite
+    ? `Votre ultime décision de ${jeu.epoques.at(-1).crise.annee} a tranché l'égalité vers l'axe ${AXES[fin.axe].libelle}.`
+    : `En privilégiant l'axe ${AXES[fin.axe].libelle} (${decompte[fin.axe]}/${jeu.epoques.length} choix), vous avez dessiné une trajectoire cohérente.`;
+  return `Ce scénario d'anticipation (fiction) relie vos quatre décisions : ${resumeChoix}. ${pivot} Il conduit à « ${fin.titre} », où l'innovation répond aux crises sans jamais perdre de vue le collectif.`;
+}
+
+async function analyserAvecIA(fin, decompte, bouton, zone) {
+  bouton.disabled = true;
+  bouton.textContent = "Analyse en cours…";
+  zone.hidden = false;
+  zone.replaceChildren(
+    el("span", { class: "fin__ia-meta" }, "DocAgent · Analyse de votre scénario"),
+    el("span", {}, "Analyse de vos quatre choix par DocAgent…"),
+  );
+
+  const documentTexte = [
+    "Scénario d'anticipation (fiction) joué dans Le Pari 2046 du Musée des réussites de l'Humanité :",
+    ...jeu.choix.map((c, i) => `- ${jeu.epoques[i].crise.annee} (${jeu.epoques[i].crise.titre}) : ${c.titre} [axe ${AXES[c.axe].libelle}] — ${c.resume}`),
+    `Fin obtenue en 2046 : ${fin.titre}. ${fin.texte}`,
+  ].join("\n");
+
+  const controleur = new AbortController();
+  const minuterie = setTimeout(() => controleur.abort(), 22000);
+  try {
+    const rep = await fetch(DOCAGENT_RUN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controleur.signal,
+      body: JSON.stringify({
+        document: documentTexte,
+        instruction: "Analyse en 3 phrases courtes maximum les choix du joueur et ce qu'ils disent de ce futur de 2046, en rappelant explicitement qu'il s'agit d'anticipation (fiction).",
+        mode: "synthese",
+      }),
+    });
+    if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
+    const data = await rep.json();
+    const texte = data?.synthese?.resumeExecutif || data?.resumeSynthese || data?.synthese?.pointsCles?.slice(0, 2).join(" ");
+    if (!texte) throw new Error("Réponse vide");
+    zone.replaceChildren(
+      el("span", { class: "fin__ia-meta" }, "DocAgent · Analyse IA (anticipation / fiction)"),
+      el("span", {}, texte),
+    );
+    bouton.textContent = "Analyse IA affichée";
+  } catch {
+    zone.replaceChildren(
+      el("span", { class: "fin__ia-meta" }, "Synthèse du scénario (anticipation / fiction)"),
+      el("span", {}, syntheseLocale(fin, decompte)),
+    );
+    bouton.textContent = "Analyser à nouveau";
+    bouton.disabled = false;
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
+function afficherFin({ fin, decompte }) {
   jeu.fin = fin;
-  $("main-jeu").hidden = true; // les quatre époques jouées restent visibles au-dessus
+  majEtape(`2046 · ${AXES[fin.axe].libelle}`);
+  majPied();
+  son.jouerAmbiance(fin.axe);
+
   const [annee, ...reste] = fin.titre.split(" – ");
-  const titre = el("h3", { class: "fin__titre", id: "titre-fin", tabindex: "-1" }, reste.length ? reste.join(" – ") : fin.titre,
-    el("span", { class: "visuellement-cache" }, ` (${annee})`));
+  const titreTexte = reste.length ? reste.join(" – ") : fin.titre;
+  const titre = el("h2", { class: "fin__titre", tabindex: "-1" },
+    el("em", {}, annee),
+    ` — ${titreTexte}`,
+  );
   const max = Math.max(...Object.values(decompte));
   const egalite = Object.values(decompte).filter((v) => v === max).length > 1;
   const autres = Object.values(jeu.fins).filter((f) => f.axe !== fin.axe);
-  etape.replaceChildren(
-    el("article", { class: `fin axe--${fin.axe}`, "aria-labelledby": "titre-fin" },
-      el("p", { class: "fin__etiquette petites-capitales" },
-        el("span", {}, "Votre futur · Anticipation (fiction)"),
-        el("span", { class: "fin__badge" }, `Axe ${AXES[fin.axe].libelle}`),
+
+  const texteAutre = el("p", { class: "autres__texte" }, autres[0] ? autres[0].texte : "");
+  const onglets = autres.map((f, idx) => {
+    const b = el("button", { type: "button", class: "autres__btn", "aria-pressed": String(idx === 0) },
+      puceAxe(f.axe, ""),
+      el("span", {}, f.titre.replace(/^2046\s–\s/, "")),
+    );
+    b.addEventListener("click", () => {
+      onglets.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      texteAutre.textContent = f.texte;
+    });
+    return b;
+  });
+
+  const zoneIA = el("div", { class: "fin__ia", "aria-live": "polite", hidden: "" });
+  const btnIA = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Analyser mon futur avec l'IA");
+  btnIA.addEventListener("click", () => analyserAvecIA(fin, decompte, btnIA, zoneIA));
+
+  const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer →");
+  btnRejouer.addEventListener("click", () => demarrer(true));
+
+  $("scene").replaceChildren(
+    el("article", { class: `vue fin axe--${fin.axe}` },
+      el("div", { class: "fin__haut" },
+        el("p", { class: "fin__surtitre" }, puceAxe(fin.axe), el("span", {}, "· Votre futur (anticipation, fiction)")),
+        titre,
+        el("p", { class: "fin__texte" }, fin.texte),
+        el("p", { class: "fin__ambiance" }, `Ambiance : ${fin.ambiance}.`),
       ),
-      el("p", { class: "fin__annee", "aria-hidden": "true" }, annee),
-      titre,
-      el("p", { class: "fin__texte" }, fin.texte),
-      el("p", { class: "fin__ambiance" }, `Ambiance : ${fin.ambiance}.`),
-      el("div", { class: "fin__colonnes" },
-        el("section", { class: "fin__bloc", "aria-labelledby": "titre-decompte" },
-          el("h4", { class: "petites-capitales", id: "titre-decompte" }, "Le décompte"),
-          el("ol", { class: "decompte" }, Object.keys(AXES).map((a) =>
-            el("li", {},
-              puceAxe(a),
-              el("span", { class: "decompte__barre", "aria-hidden": "true" }, el("span", { style: `width: ${(decompte[a] / jeu.epoques.length) * 100}%` })),
-              el("span", {}, el("span", { class: "visuellement-cache" }, " : "), String(decompte[a]), el("span", { class: "visuellement-cache" }, decompte[a] > 1 ? " cartes" : " carte")),
-            ))),
+      el("div", { class: "fin__grille" },
+        el("div", {},
+          el("h3", { class: "fin__bloc-titre" }, "Décompte de vos choix"),
+          el("ol", { class: "fin__decompte" }, AXE_CLES.map((a) =>
+            el("li", {}, puceAxe(a), el("strong", {}, `${decompte[a]} / ${jeu.epoques.length}`)),
+          )),
           el("p", { class: "fin__regle" }, egalite
-            ? `Égalité : votre carte de ${jeu.epoques.at(-1).crise.annee} (${AXES[jeu.choix.at(-1).axe].libelle}) a tranché.`
-            : "L'axe que vous avez le plus joué décide de la fin."),
+            ? `Égalité tranchée par votre choix de ${jeu.epoques.at(-1).crise.annee} (${AXES[jeu.choix.at(-1).axe].libelle}).`
+            : "L'axe majoritaire décide du monde de 2046."),
         ),
-        autres.length ? el("section", { class: "fin__bloc", "aria-labelledby": "titre-autres" },
-          el("h4", { class: "petites-capitales", id: "titre-autres" }, "Les autres futurs possibles"),
-          el("ul", { class: "autres-fins" }, autres.map((f) => el("li", {}, el("h5", {}, puceAxe(f.axe, ""), el("span", {}, f.titre)), el("p", {}, f.texte)))),
+        autres.length ? el("div", {},
+          el("h3", { class: "fin__bloc-titre" }, "Les 2 autres futurs possibles"),
+          el("div", { class: "autres__onglets" }, onglets),
+          texteAutre,
         ) : null,
       ),
+      zoneIA,
       el("div", { class: "fin__actions" },
-        bouton("Rejouer", () => demarrer(true)),
-        el("a", { href: "/salles.html" }, "Explorer les salles du musée"),
+        btnRejouer,
+        btnIA,
+        el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
       ),
     ),
   );
-  son.jouerAmbiance(fin.axe);
-  focaliser(titre, "start", etape);
+  titre.focus({ preventScroll: true });
 }
 
-function boutonSon() {
+/* ───────────── Clavier 100 % (1/2/3, Entrée, R) & Son ───────────── */
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.documentElement.classList.contains("menu-ouvert")) return;
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+
+  if (jeu.vue === "crise" && (e.key === "1" || e.key === "2" || e.key === "3")) {
+    const idx = Number(e.key) - 1;
+    const ep = jeu.epoques[jeu.index];
+    if (ep?.cartes[idx]) {
+      e.preventDefault();
+      choisir(jeu.index, ep.cartes[idx]);
+    }
+  } else if (jeu.vue === "consequences" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
+    if (jeu.actionSuite) {
+      e.preventDefault();
+      jeu.actionSuite();
+    }
+  } else if (jeu.vue === "fin" && (e.key === "r" || e.key === "R")) {
+    e.preventDefault();
+    demarrer(true);
+  }
+});
+
+function initSon() {
   const b = $("bouton-son");
   b.addEventListener("click", () => {
     son.actif = !son.actif;
@@ -397,8 +497,8 @@ function boutonSon() {
   });
 }
 
-async function table() {
-  boutonSon();
+async function init() {
+  initSon();
   try {
     const [epoques, tronc] = await Promise.all([
       api("/futur/epoques"),
@@ -406,13 +506,13 @@ async function table() {
     ]);
     jeu.epoques = epoques;
     jeu.tronc = tronc;
-    const fins = await Promise.all(Object.keys(AXES).map((axe) =>
+    const fins = await Promise.all(AXE_CLES.map((axe) =>
       api("/futur/fin", JSON_POST({ choix: jeu.epoques.map((ep) => ep.cartes.find((c) => c.axe === axe).id) })).then((r) => r.fin).catch(() => null)));
     fins.filter(Boolean).forEach((f) => (jeu.fins[f.axe] = f));
     demarrer(false);
   } catch (e) {
-    scene().replaceChildren(el("p", { class: "message", role: "status" }, `Impossible de charger le jeu : ${e.message}`));
+    $("scene").replaceChildren(el("p", { class: "message", role: "alert" }, `Impossible de charger le jeu : ${e.message}`));
   }
 }
 
-table();
+init();

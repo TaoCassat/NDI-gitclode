@@ -3,13 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>La Table des futurs, 2027-2046 · Musée des réussites de l'Humanité</title>
-  <meta name="description" content="La Table des futurs (anticipation, fiction) : quatre crises de 2029 à 2043, trois cartes à chaque fois pour écrire votre monde de 2046.">
+  <title>Le Pari 2046 · Musée des réussites de l'Humanité</title>
+  <meta name="description" content="Le Pari 2046 (anticipation, fiction) : quatre crises de 2029 à 2043, trois choix éditoriaux et des cotes en direct pour écrire votre monde de 2046.">
   <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
   <script type="module" src="/js/menu.js"></script>
-  <!-- Polices et palette du musée (sans changer le fond blanc de cette page). -->
   <link rel="stylesheet" href="/css/accueil.css">
   <link rel="stylesheet" href="/css/futur.css">
   <script type="module" src="/js/futur.js"></script>
@@ -31,49 +30,53 @@
     </div>
   </header>
 
-  <!-- Toujours visible : à partir d'ici, tout est de la fiction (cahier des charges §3.2). -->
-  <div class="bandeau-fiction" role="note" aria-label="Avertissement">
-    <p>
-      <span class="bandeau-fiction__nature">Anticipation · Fiction — 2027–2046</span>
-      <span class="bandeau-fiction__suite">Tout ce qui suit est imaginé.</span>
-    </p>
-  </div>
-
   <main id="principal" tabindex="-1">
-    <!-- Le jeu (défi CGI) : on arrive directement sur les cartes de l'Époque 1, sans argent ni jetons. -->
-    <section class="table" id="table" aria-labelledby="titre-table">
-      <header class="table__entete">
-        <h1 class="table__titre" id="titre-table">La Table des <strong>futurs.</strong></h1>
-        <p class="table__note">Quatre crises, de 2029 à 2043 : jouez une carte à chaque époque pour voir ses conséquences et écrire l'un des trois mondes de 2046 — sans argent ni jetons.</p>
-        <div class="table__meta">
-          <ul class="axes" aria-label="Les trois axes">
-            <li><span class="axe axe--tech"><span class="axe__pastille" aria-hidden="true"></span><span>Technologie</span></span></li>
-            <li><span class="axe axe--planete"><span class="axe__pastille" aria-hidden="true"></span><span>Planète</span></span></li>
-            <li><span class="axe axe--humain"><span class="axe__pastille" aria-hidden="true"></span><span>Humain</span></span></li>
-          </ul>
-          <button type="button" class="bouton-son petites-capitales" id="bouton-son" aria-pressed="false">Son : coupé</button>
-        </div>
-      </header>
+    <section class="pari" id="pari" aria-labelledby="titre-pari">
+      <h1 class="visuellement-cache" id="titre-pari">Le Pari 2046 · Anticipation (fiction), 2027–2046</h1>
 
-      <h2 class="visuellement-cache">La partie</h2>
-      <div class="table__scene" id="scene">
-        <p class="message" role="status">Chargement de la partie…</p>
-        <noscript><p class="message">Le jeu a besoin de JavaScript.</p></noscript>
+      <!-- Barre haute discrète : avertissement fiction + étape courante + son -->
+      <div class="pari__barre">
+        <p class="pari__fiction" role="note">
+          <span class="pari__pastille-fiction" aria-hidden="true"></span>
+          <span>Anticipation · Fiction (2027–2046)</span>
+        </p>
+        <div class="pari__outils">
+          <span class="pari__etape" id="pari-etape" aria-live="polite">01 / 04 · 2029</span>
+          <button type="button" class="pari__son" id="bouton-son" aria-pressed="false">Son : coupé</button>
+        </div>
       </div>
 
-      <div class="main-jeu" id="main-jeu" hidden>
-        <h2 class="petites-capitales" id="titre-main">Votre main</h2>
-        <ol class="main-jeu__cases" aria-labelledby="titre-main"></ol>
+      <!-- Scène centrale : crise (3 lignes éditoriales) → conséquences → fin 2046 -->
+      <div class="pari__scene" id="scene">
+        <p class="pari__chargement" role="status">Chargement du Pari 2046…</p>
+        <noscript><p class="message">Le Pari 2046 a besoin de JavaScript pour fonctionner.</p></noscript>
+      </div>
+
+      <!-- Pied fixe dans le cadre 100svh : cotes en direct vers 2046 + jalons des 4 crises -->
+      <div class="pari__pied">
+        <div class="cotes" aria-label="Cotes en direct vers 2046">
+          <p class="cotes__titre">Cotes vers 2046 <span class="cotes__sans-argent">· sans argent ni jetons</span></p>
+          <ul class="cotes__liste" id="cotes-liste">
+            <li class="cote axe--tech" data-axe="tech">
+              <div class="cote__entete"><span class="axe"><span class="axe__pastille" aria-hidden="true"></span><span>Technologie</span></span><strong class="cote__val">33 %</strong></div>
+              <span class="cote__rail" aria-hidden="true"><span class="cote__barre" style="width: 33%"></span></span>
+            </li>
+            <li class="cote axe--planete" data-axe="planete">
+              <div class="cote__entete"><span class="axe"><span class="axe__pastille" aria-hidden="true"></span><span>Planète</span></span><strong class="cote__val">33 %</strong></div>
+              <span class="cote__rail" aria-hidden="true"><span class="cote__barre" style="width: 33%"></span></span>
+            </li>
+            <li class="cote axe--humain" data-axe="humain">
+              <div class="cote__entete"><span class="axe"><span class="axe__pastille" aria-hidden="true"></span><span>Humain</span></span><strong class="cote__val">33 %</strong></div>
+              <span class="cote__rail" aria-hidden="true"><span class="cote__barre" style="width: 33%"></span></span>
+            </li>
+          </ul>
+        </div>
+        <div class="pari__repere">
+          <ol class="jalons" id="jalons" aria-label="Progression des quatre crises"></ol>
+          <p class="pari__clavier" aria-hidden="true"><span>1 · 2 · 3</span> choisir · <span>Entrée</span> suite · <span>R</span> rejouer</p>
+        </div>
       </div>
     </section>
   </main>
-
-  <footer class="pied">
-    <div class="conteneur">
-      <p><img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36"></p>
-      <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
-      <p>Polices : Bricolage Grotesque et Instrument Serif (SIL Open Font License 1.1).</p>
-    </div>
-  </footer>
 </body>
 </html>
