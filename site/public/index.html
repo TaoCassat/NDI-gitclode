@@ -104,42 +104,57 @@
           <div class="l-counter gauche"><div class="l-move"><span>20</span></div></div>
           <div class="l-counter droite"><div class="l-move"><span>46</span></div></div>
         </div>
-        <h1 class="hero__titre" id="titre-accueil">
-          <span class="ligne ligne-1"><span><strong>40</strong> ans</span></span>
-          <span class="ligne ligne-2"><span>de <strong>technologies.</strong></span></span>
-        </h1>
-        <!-- Rubriques du musée (mêmes que le menu) : bandeau d'images rognées au bas de l'écran, texte par-dessus un voile sombre.
+        <div class="hero__entete">
+          <h1 class="hero__titre" id="titre-accueil">
+            <span class="ligne ligne-1"><span><strong>40</strong> ans</span></span>
+            <span class="ligne ligne-2"><span>de <strong>technologies.</strong></span></span>
+          </h1>
+          <p class="hero__soustitre">Découvrez le musée, revivez vingt ans d'inventions et prenez le contrôle de l'avenir.</p>
+        </div>
+        <!-- Rubriques du musée : bandeau pleine largeur de 5 cartes collées bord à bord au bas du hero,
+             avec une carte centrale d'invitation au scroll vers le musée.
              Images décoratives (alt="") : le lien porte le texte. -->
         <nav class="rubriques" aria-label="Rubriques du musée">
           <ol class="rubriques__liste">
-          <li><a class="rubrique" href="#frise-annees">
-            <img class="rubrique__image" src="/images/inventions/inv-2026-01/01.webp" alt="" width="480" height="320" decoding="async">
-            <span class="rubrique__numero" aria-hidden="true">01</span>
-            <span class="rubrique__titre">La frise</span>
-          </a></li>
           <li><a class="rubrique" href="/salles.html">
             <img class="rubrique__image" src="/images/inventions/inv-2021-01/01.webp" alt="" width="480" height="320" decoding="async">
-            <span class="rubrique__numero" aria-hidden="true">02</span>
+            <span class="rubrique__numero" aria-hidden="true">01</span>
             <span class="rubrique__titre">Salles</span>
           </a></li>
           <li><a class="rubrique" href="/parcours.html">
             <img class="rubrique__image" src="/images/inventions/inv-2018-03/01.webp" alt="" width="480" height="320" decoding="async">
-            <span class="rubrique__numero" aria-hidden="true">03</span>
+            <span class="rubrique__numero" aria-hidden="true">02</span>
             <span class="rubrique__titre">Parcours</span>
+          </a></li>
+          <li class="rubriques__item--scroll"><a class="rubrique rubrique--scroll" href="#recit-intro">
+            <span class="rubrique__scroll-texte">Scrollez vers le bas pour découvrir le musée</span>
+            <svg class="rubrique__fleche" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14"/>
+              <path d="m6 13 6 6 6-6"/>
+            </svg>
           </a></li>
           <li><a class="rubrique" href="/expositions.html">
             <img class="rubrique__image" src="/images/inventions/inv-2019-01/01.webp" alt="" width="480" height="320" decoding="async">
-            <span class="rubrique__numero" aria-hidden="true">04</span>
+            <span class="rubrique__numero" aria-hidden="true">03</span>
             <span class="rubrique__titre">Expositions</span>
           </a></li>
           <li><a class="rubrique" href="/futur.html">
             <img class="rubrique__image" src="/images/inventions/inv-2017-02/01.webp" alt="" width="480" height="320" decoding="async">
-            <span class="rubrique__numero" aria-hidden="true">05</span>
+            <span class="rubrique__numero" aria-hidden="true">04</span>
             <span class="rubrique__titre">Futur</span>
             <span class="rubrique__fiction">Anticipation (fiction)</span>
           </a></li>
           </ol>
         </nav>
+      </section>
+
+      <!-- Section 2 : storytelling éditorial sur fond blanc, révélé progressivement au scroll avant la frise. -->
+      <section class="recit recit--intro" id="recit-intro" aria-label="Vingt ans de réussites de l'Humanité">
+        <div class="recit__collant">
+          <div class="recit__contenu">
+            <p class="recit__texte" data-recit-progressif>En vingt ans, l'Humanité a tenu le monde dans sa poche, écouté vibrer l'Univers, réécrit le vivant et appris aux machines à raisonner. Chaque année de cette frise célèbre ce que nous bâtissons quand la curiosité l'emporte.</p>
+          </div>
+        </div>
       </section>
 
       <div class="frise" id="frise-annees">

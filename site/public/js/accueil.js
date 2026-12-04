@@ -12,6 +12,30 @@ import { animerVingt } from "./vingt.js";
 const ANNEE_MIN = 2006;
 const ANNEE_MAX = 2026;
 const THEMES = ["beige", "jaune", "noir", "vert", "violet", "gris"];
+// Pauses éditoriales de storytelling insérées tous les ~5 ans dans la frise (après l'année clé indiquée).
+const JALONS_FRISE = new Map([
+  [2010, {
+    id: "jalon-2011",
+    label: "Récit 2006 à 2010",
+    texte: "Cinq ans pour mettre Internet dans chaque poche, ouvrir le cloud à tous les créateurs et lancer les premiers regards vers les exoplanètes. L'outil numérique cesse d'être un bureau : il devient un lien permanent.",
+  }],
+  [2015, {
+    id: "jalon-2016",
+    label: "Récit 2011 à 2015",
+    texte: "Des ciseaux génétiques CRISPR aux ondes gravitationnelles, la science franchit l'invisible. On se pose sur une comète, on fait revenir une fusée sur Terre, et l'ingéniosité du quotidien s'invite dans chaque atelier.",
+  }],
+  [2020, {
+    id: "jalon-2021",
+    label: "Récit 2016 à 2020",
+    texte: "Les architectures Transformer ouvrent une nouvelle ère pour l'intelligence artificielle. On photographie un trou noir, on prédit le repliement des protéines et les vaccins à ARN messager protègent la planète en un temps record.",
+  }],
+  [2026, {
+    id: "jalon-2026",
+    label: "Récit 2021 à 2026",
+    texte: "Du télescope James Webb au retour autour de la Lune avec Artemis II, de la fusion nucléaire aux thérapies géniques sur mesure, vingt ans d'audace nous mènent au seuil des vingt prochaines années.",
+    lien: { href: "/futur.html", libelle: "Explorer 2027 — 2046 (anticipation)" },
+  }],
+]);
 const racine = document.documentElement;
 const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -268,25 +292,44 @@ async function construireFrise() {
       el("a", { href: `#annee-${a}` }, el("span", { class: "frise__trait", "aria-hidden": "true" }), el("span", { class: "frise__libelle" }, String(a)))))),
   );
   let k = 0;
-  const sections = annees.map((a) =>
-    el("section", { class: "annee", id: `annee-${a}`, "data-annee": a, "aria-labelledby": `titre-${a}` },
+  const sections = [];
+  const pauses = [];
+  const flux = [];
+  for (const a of annees) {
+    const section = el("section", { class: "annee", id: `annee-${a}`, "data-annee": a, "aria-labelledby": `titre-${a}` },
       el("div", { class: "annee__scene" },
         el("h3", { class: "annee__titre", id: `titre-${a}`, tabindex: "-1" }, String(a)),
         el("div", { class: "annee__fenetre" },
           el("ol", { class: "annee__piste" }, parAnnee.get(a).map((inv) => carteInvention(inv, k++, sallesParId.get(inv.salle_id), tousCredits, listeCredits))),
         ),
       ),
-    ),
-  );
+    );
+    sections.push(section);
+    flux.push(section);
+
+    const jalon = JALONS_FRISE.get(a);
+    if (jalon) {
+      const pause = el("section", { class: "recit recit--jalon", id: jalon.id, "aria-label": jalon.label },
+        el("div", { class: "recit__collant" },
+          el("div", { class: "recit__contenu" },
+            el("p", { class: "recit__texte", "data-recit-progressif": "" }, jalon.texte),
+            jalon.lien ? el("a", { class: "recit__lien", href: jalon.lien.href }, jalon.lien.libelle) : null,
+          ),
+        ),
+      );
+      pauses.push(pause);
+      flux.push(pause);
+    }
+  }
   conteneur.replaceChildren(
     el("div", { class: "frise__calque" }, el("div", { class: "frise__collant" }, index, grande.noeud)),
-    el("div", { class: "frise__annees" }, sections),
+    el("div", { class: "frise__annees" }, flux),
   );
-  return { conteneur, sections, index, grande };
+  return { conteneur, sections, pauses, index, grande };
 }
 
 // ───────────── Défilement : vertical entre années, horizontal dans l'année [AMP] ─────────────
-function animerFrise({ conteneur, sections, index, grande }) {
+function animerFrise({ conteneur, sections, pauses = [], index, grande }) {
   const horizontal = matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
   const liensIndex = new Map([...index.querySelectorAll("li")].map((li) => [li.dataset.annee, li]));
   let mesures = [];
@@ -336,13 +379,17 @@ function animerFrise({ conteneur, sections, index, grande }) {
       if (m.haut <= milieu) active = m;
     }
     if (!active) return;
-    // Pendant le passage d'une année à l'autre (une section entre ou sort de l'écran), la grande année s'efface :
-    // elle ne réapparaît qu'une fois la nouvelle année calée, sans jamais croiser les images.
+    // Pendant le passage d'une année à l'autre (ou sur un jalon blanc), la grande année s'efface :
+    // elle ne réapparaît qu'une fois la nouvelle année calée, sans jamais croiser les images ni les textes.
     const enTransition = mesures.some((m) => {
       const haut = m.haut - scrollY;
       return haut > 1 && haut < innerHeight - 1;
     });
-    grande.noeud.classList.toggle("est-masquee", enTransition);
+    const enPause = pauses.some((p) => {
+      const r = p.getBoundingClientRect();
+      return r.top < innerHeight - 1 && r.bottom > 1;
+    });
+    grande.noeud.classList.toggle("est-masquee", enTransition || enPause);
     const annee = active.s.dataset.annee;
     if (annee !== anneeCourante) {
       liensIndex.get(anneeCourante)?.classList.remove("est-courante");
@@ -353,7 +400,7 @@ function animerFrise({ conteneur, sections, index, grande }) {
     }
     // Le roulement des chiffres ne part qu'une fois l'année calée et la grande année de nouveau visible :
     // lancé pendant le masquage, il était encore à mi-course (chiffres coupés, deux années mêlées) au retour.
-    if (!enTransition || !grande.valeur()) grande.changer(anneeCourante);
+    if ((!enTransition && !enPause) || !grande.valeur()) grande.changer(anneeCourante);
     if (horizontal.matches) {
       // Invention dont le centre est le plus proche du milieu de l'écran → couleur de fond.
       let meilleure = 0, ecart = Infinity;
@@ -449,10 +496,86 @@ function animerFrise({ conteneur, sections, index, grande }) {
   conteneur.querySelectorAll(".invention").forEach((c) => observateur.observe(c));
 }
 
+// ───────────── Révélation progressive au scroll des sections blanches de storytelling ─────────────
+function creerControleurRecits() {
+  const recits = [];
+  let raf = 0;
+
+  const preparer = (section) => {
+    const paragraphe = section?.querySelector("[data-recit-progressif]");
+    if (!paragraphe || paragraphe.dataset.recitPret) return;
+    paragraphe.dataset.recitPret = "1";
+    const morceaux = (paragraphe.textContent ?? "").trim().split(/\s+/).filter(Boolean);
+    const mots = [];
+    const noeuds = [];
+    morceaux.forEach((texte, i) => {
+      const span = el("span", { class: "recit__mot" }, texte);
+      mots.push(span);
+      noeuds.push(span);
+      if (i < morceaux.length - 1) noeuds.push(" ");
+    });
+    paragraphe.replaceChildren(...noeuds);
+    recits.push({ section, mots, dernierP: -1 });
+  };
+
+  const mettreAJour = (forcer = false) => {
+    raf = 0;
+    const reduit = mouvementReduit.matches;
+    const vh = innerHeight;
+    for (const r of recits) {
+      if (reduit) {
+        if (r.dernierP !== 2) {
+          for (const mot of r.mots) mot.style.setProperty("--p", "1");
+          r.dernierP = 2;
+        }
+        continue;
+      }
+      const rect = r.section.getBoundingClientRect();
+      if (!forcer && (rect.bottom < -vh || rect.top > vh * 1.5)) continue;
+      const depart = vh * 0.25;
+      const course = Math.max(1, r.section.offsetHeight - vh);
+      const arrivee = -course * 0.82;
+      const p = borne(0, 1, (depart - rect.top) / Math.max(1, depart - arrivee));
+      if (!forcer && Math.abs(p - r.dernierP) < 0.002) continue;
+      r.dernierP = p;
+      const n = r.mots.length || 1;
+      for (let i = 0; i < n; i++) {
+        const d = (i / n) * 0.86;
+        const alpha = 0.14 + 0.86 * borne(0, 1, (p - d) / 0.14);
+        r.mots[i].style.setProperty("--p", alpha.toFixed(3));
+      }
+    }
+  };
+
+  const planifier = () => {
+    if (!raf) raf = requestAnimationFrame(() => mettreAJour(false));
+  };
+
+  addEventListener("scroll", planifier, { passive: true });
+  addEventListener("resize", () => mettreAJour(true));
+  mouvementReduit.addEventListener("change", () => mettreAJour(true));
+
+  return {
+    ajouter(sections) {
+      sections.forEach(preparer);
+      mettreAJour(true);
+    },
+  };
+}
+
 // ───────────── Démarrage ─────────────
 const hero = document.querySelector(".hero");
 const avecIntro = racine.classList.contains("avec-intro");
 if (avecIntro) hero?.classList.add("est-cachee");
+// Carte centrale du hero : défilement doux vers la section storytelling / découverte du musée.
+document.querySelector(".rubrique--scroll")?.addEventListener("click", (e) => {
+  const cible = document.getElementById("recit-intro");
+  if (!cible) return;
+  e.preventDefault();
+  scrollTo({ top: cible.getBoundingClientRect().top + scrollY, behavior: mouvementReduit.matches ? "instant" : "smooth" });
+});
+const recits = creerControleurRecits();
+recits.ajouter([...document.querySelectorAll(".recit")]);
 const frisePrete = construireFrise();
 // Grand « 40 » en photos derrière le titre [KAT scene-header] : première image de chaque invention illustrée.
 // Son entrée est la seule animation de chargement ; le compteur d'années se cale dessus.
@@ -472,6 +595,7 @@ if (avecIntro && (!document.activeElement || document.activeElement === document
 }
 const frise = await frisePrete;
 if (frise) {
+  recits.ajouter(frise.pauses);
   animerFrise(frise);
   // Lien entrant du type /#annee-2010 (ex. « Retour à 2010 » sur une fiche) : la section n'existait pas au chargement.
   const cible = /^#annee-\d{4}$/.test(location.hash) && document.getElementById(location.hash.slice(1));

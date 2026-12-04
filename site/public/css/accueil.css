@@ -62,7 +62,8 @@
 /* En-tête du site (garde la navigation commune) */
 .accueil .logo { font-family: var(--serif); font-style: italic; font-size: 1.35rem; }
 .accueil .nav a[aria-current="page"] { color: var(--noir-doux); }
-.accueil a:hover { color: inherit; }
+.accueil :where(a):hover { color: inherit; }
+.accueil .lien-evitement:hover, .accueil .lien-evitement:focus-visible { background: var(--noir-doux); color: var(--beige); }
 .accueil main { padding: 0; }
 .accueil .pied { margin-top: 0; background: var(--beige); color: var(--noir-doux); }
 .pied__logo { width: 180px; height: auto; }
@@ -94,18 +95,32 @@
   position: relative; overflow: hidden; text-align: center;
   height: 100svh; min-height: 34rem; color: var(--noir-doux); background: var(--beige);
 }
-/* Grand « 40 » en photos [KAT scene-header], en haut ; il laisse libre la colonne du bouton de menu */
-.hero__vingt { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; } /* la colonne du menu est exclue au dessin (vingt.js) */
-.hero__oval { display: none; }
-/* Titre sur une ligne, sous le « 40 » (croquis de l'équipe) */
-.hero__titre {
-  position: absolute; left: 0; right: 0; top: 58%; z-index: 1; margin: 0; padding: 0 var(--reserve-menu, 1rem);
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .28em; font-weight: 400;
+/* Grand « 40 » en photos [KAT scene-header], en haut (proportions plus larges et moins hautes gérées dans vingt.js) */
+.hero__vingt {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
 }
-.hero__titre .ligne { display: block; white-space: nowrap; letter-spacing: -.05em; font-size: clamp(40px, 28.105px + 3.05vw, 80px); line-height: 1.05em; }
+.hero__oval { display: none; }
+/* Bloc titre + sous-titre centré dans l'espace libre entre le bas du « 40 » et le haut du bandeau */
+.hero__entete {
+  position: absolute; left: 0; right: 0; top: calc(25% + 8.5vw + .5rem); bottom: calc(var(--peek) + .75rem); z-index: 1;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(.55rem, 1.3vh, 1.1rem);
+  padding: 0 var(--reserve-menu, 1rem);
+}
+.hero__titre {
+  margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .25em; font-weight: 400;
+}
+.hero__titre .ligne { display: block; white-space: nowrap; letter-spacing: -.05em; font-size: clamp(38px, 24px + 3.2vw, 82px); line-height: 1.02em; }
 .hero__titre .ligne > span { display: block; }
 .hero__titre strong { letter-spacing: -.05em; }
-@media (max-width: 743px) { .hero__titre { top: 52%; } }
+.hero__soustitre {
+  margin: 0; max-width: 46ch; font-size: clamp(17px, 14px + .65vw, 25px); line-height: 1.4;
+  color: #2b2926; text-wrap: balance;
+}
+@media (max-width: 743px) {
+  .hero__entete { top: calc(24% + 8.5vw + .5rem); bottom: calc(var(--peek) + .5rem); }
+  .hero__titre .ligne { font-size: clamp(34px, 22px + 3.2vw, 48px); }
+  .hero__soustitre { font-size: clamp(15px, 13.5px + .6vw, 18px); }
+}
 .hero__bas {
   position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: end; align-items: center;
   gap: clamp(12px, 9.621px + .61vw, 20px); padding: 0 1rem 20px; pointer-events: none;
@@ -113,35 +128,56 @@
 .hero__note { max-width: 40rem; text-wrap: balance; pointer-events: auto; }
 .hero__note p { margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
 
-/* ───────────── Rubriques : bandeau d'images rognées au bas de l'écran (consignes de Paul : minimaliste) ───────────── */
-/* --peek : hauteur du bandeau. Le « 40 » (vingt.js) est centré à 30 % de la hauteur et haut d'environ 24 % de la largeur :
-   le titre se centre dans l'espace libre entre le bas du « 40 » et le haut du bandeau, sans jamais le chevaucher. */
-.accueil { --peek: clamp(130px, 22svh, 230px); }
-.hero__titre { top: calc(30% + 12vw + 1rem); bottom: calc(var(--peek) + 1rem); align-content: center; }
+/* ───────────── Rubriques : 5 cartes collées pleine largeur au bas de l'écran (dont carte centrale scroll) ───────────── */
+.accueil { --peek: clamp(126px, 20svh, 210px); }
 .rubriques {
-  position: absolute; z-index: 2; bottom: 0; height: var(--peek);
-  left: var(--reserve-menu, 1rem); right: var(--reserve-menu, 1rem); /* marges égales ; la colonne du menu reste sans image */
+  position: absolute; z-index: 2; bottom: 0; left: 0; right: 0; width: 100%; height: var(--peek);
 }
-.rubriques__liste { list-style: none; margin: 0; padding: 0; height: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--grid-gap); }
+.rubriques__liste { list-style: none; margin: 0; padding: 0; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
 .rubrique {
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; height: 100%; overflow: hidden;
-  padding: clamp(10px, 1.2vw, 18px); color: #fff; text-decoration: none; text-align: left; background: var(--noir-doux);
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; width: 100%; height: 100%; overflow: hidden;
+  border-radius: 0; padding: clamp(12px, 1.4vw, 22px); color: #fff; text-decoration: none; text-align: left; background: var(--noir-doux);
 }
 .rubrique__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .8s var(--ease-kat); }
 /* Voile sombre : texte blanc à 5,7:1 au moins, même sur une photo blanche (fond au plus clair #666) */
 .rubrique::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / .6); }
-.rubrique > span { position: relative; z-index: 1; }
+.rubrique > span, .rubrique > svg { position: relative; z-index: 1; }
 .rubrique__numero { font: italic 400 clamp(13px, 12px + .25vw, 16px)/1 var(--serif); }
 .rubrique__titre { font-size: clamp(17px, 14px + .55vw, 24px); line-height: 1.1; letter-spacing: -.03em; }
 .rubrique__fiction { font-size: 12px; line-height: 1.3; }
+.accueil .rubrique:hover, .accueil .rubrique:focus-visible { color: #fff; }
 .rubrique:hover .rubrique__image, .rubrique:focus-visible .rubrique__image { scale: 1.05; }
 .rubrique:hover .rubrique__titre { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .accueil .rubrique:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
-/* Mobile : le bandeau défile horizontalement */
+/* Carte centrale d'invitation au scroll entre Parcours et Expositions : fond blanc pur, encre noire nette */
+.rubrique--scroll {
+  justify-content: center; align-items: center; text-align: center; gap: .6rem;
+  background: #fff; color: var(--noir-doux);
+  transition: background-color .3s var(--ease-kat), color .3s var(--ease-kat);
+}
+.rubrique--scroll::after { display: none; }
+.accueil .rubrique--scroll:hover, .accueil .rubrique--scroll:focus-visible { background: #f3f1ed; color: #000; }
+.accueil .rubrique--scroll:focus-visible { outline: 2px solid var(--noir-doux); outline-offset: -6px; }
+.rubrique__scroll-texte {
+  font-size: clamp(13px, 11px + .32vw, 16px); line-height: 1.35; letter-spacing: -.01em;
+  max-width: 19ch; text-wrap: balance;
+}
+.rubrique__fleche {
+  flex: none; width: 22px; height: 22px;
+  animation: fleche-scroll 2.2s ease-in-out infinite;
+}
+@keyframes fleche-scroll {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+/* Mobile : grille 2×2 collée pleine largeur + barre d'invitation au scroll pleine largeur en bas */
 @media (max-width: 743px) {
-  .rubriques__liste { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 40vw; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .rubriques__liste::-webkit-scrollbar { display: none; }
-  .rubriques__liste li { scroll-snap-align: start; }
+  .accueil { --peek: clamp(195px, 30svh, 250px); }
+  .rubriques__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr 1fr auto; gap: 0; }
+  .rubrique { padding: 10px 12px; }
+  .rubriques__item--scroll { grid-column: 1 / -1; order: 1; }
+  .rubrique--scroll { flex-direction: row; justify-content: center; gap: .5rem; min-height: 46px; padding: 10px 14px; }
+  .rubrique__scroll-texte { max-width: none; font-size: 13px; }
 }
 /* Apparaît avec le titre, à la fin du chargement */
 .js .rubriques { transition: opacity .7s var(--ease-out-cubic) .2s; }
@@ -149,6 +185,7 @@
 @media (prefers-reduced-motion: reduce) {
   .rubrique__image { transition: none; }
   .rubrique:hover .rubrique__image, .rubrique:focus-visible .rubrique__image { scale: none; }
+  .rubrique__fleche { animation: none; }
   .js .hero.est-cachee .rubriques { opacity: 1; }
 }
 
@@ -156,11 +193,49 @@
 .js .hero__titre .ligne > span { transition: transform .7s var(--ease-out-cubic), opacity .7s var(--ease-out-cubic); }
 .js .hero.est-cachee .hero__titre .ligne > span, .avec-intro .hero__titre .ligne > span { transform: translateY(40%); opacity: 0; }
 .js .hero__titre .ligne-2 > span { transition-delay: .1s; }
-/* Puis le texte, en simple fondu */
+/* Puis le sous-titre et le texte, en simple fondu */
+.js .hero__soustitre { transition: opacity .7s var(--ease-out-cubic) .18s; }
+.js .hero.est-cachee .hero__soustitre, .avec-intro .hero__soustitre { opacity: 0; }
 .js .hero__note { transition: opacity .7s var(--ease-out-cubic) .25s; }
 .js .hero.est-cachee .hero__note, .avec-intro .hero__note { opacity: 0; }
 
-/* ───────────── Bloc « History » [KAT] ───────────── */
+/* ───────────── Sections blanches de storytelling progressif au scroll (intro + jalons tous les ~5 ans) ───────────── */
+.recit {
+  position: relative; width: 100%; background: #fff; color: var(--noir-doux);
+}
+.js .recit--intro { min-height: 220vh; }
+/* Les jalons dans la frise passent proprement au-dessus du calque fixe (règle graduée + grande année). */
+.recit--jalon { z-index: 2; }
+.js .recit--jalon { min-height: 185vh; }
+.recit__collant {
+  display: grid; place-items: center; width: 100%;
+  padding: clamp(4rem, 10vh, 7rem) max(1.5rem, var(--reserve-menu, 1rem));
+}
+.js .recit__collant {
+  position: sticky; top: 0; min-height: 100svh;
+  padding: clamp(2.5rem, 6vh, 5rem) max(1.5rem, var(--reserve-menu, 1rem));
+}
+.recit__contenu { max-width: 54rem; margin-inline: auto; text-align: center; }
+.recit__texte {
+  margin: 0; font-family: var(--sans); font-weight: 400;
+  font-size: clamp(26px, 16px + 2.4vw, 52px); line-height: 1.22; letter-spacing: -.03em;
+  text-wrap: balance; color: var(--noir-doux);
+}
+.recit__mot { opacity: var(--p, 1); transition: opacity .12s linear; will-change: opacity; }
+.recit__lien {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  margin-top: clamp(1.75rem, 4vh, 2.75rem); padding: .55rem 1.4rem;
+  border: 1px solid var(--noir-doux); color: var(--noir-doux); text-decoration: none;
+  font-family: var(--serif); font-style: italic; font-size: clamp(19px, 16px + .45vw, 25px); line-height: 1.2;
+  transition: background-color .25s var(--ease-kat), color .25s var(--ease-kat);
+}
+.accueil .recit__lien:hover, .accueil .recit__lien:focus-visible { background: var(--noir-doux); color: #fff; }
+.accueil .recit__lien:focus-visible { outline: 3px solid var(--noir-doux); outline-offset: 4px; }
+@media (max-width: 743px) {
+  .js .recit--intro { min-height: 180vh; }
+  .js .recit--jalon { min-height: 155vh; }
+  .recit__texte { font-size: clamp(23px, 16px + 2.6vw, 34px); line-height: 1.28; }
+}
 
 /* ───────────── Frise ───────────── */
 /* Thèmes de couleur par invention : palette [KAT] ; texte choisi pour ≥ 4,5:1 */
@@ -172,7 +247,8 @@
 [data-theme="gris"], .frise:not(.frise--horizontale) [data-couleur="gris"] { --fond: var(--gris-doux); --texte: var(--noir-doux); }
 
 /* Neutralise les anciens styles de frise de base.css (grille 9rem + 1fr, bordures) */
-.accueil .frise { display: block; position: relative; background: var(--fond); color: var(--texte); transition: background-color .6s var(--ease-amp), color .6s var(--ease-amp); }
+.accueil .frise { display: block; position: relative; width: 100%; margin: 0; padding: 0; background: var(--fond); color: var(--texte); transition: background-color .6s var(--ease-amp), color .6s var(--ease-amp); }
+.accueil .frise__annees, .accueil .annee, .accueil .annee__scene { width: 100%; }
 .accueil .annee { padding: 0; border: 0; }
 .accueil .frise__index { position: static; }
 .frise > .message { margin: 2rem; color: var(--noir-doux); }
@@ -248,11 +324,11 @@
   display: flex; flex-wrap: nowrap; align-items: flex-start; height: 100%; width: max-content;
   padding-left: 4.70588vh; padding-right: 12vh; will-change: transform;
 }
-/* Fenêtre de défilement qui s'arrête au bord de l'index (le texte ne passe jamais sous les années) */
+/* Fenêtre de défilement qui s'arrête au bord de l'index à gauche et va jusqu'au bord droit de l'écran */
 /* Bande basse réservée à la grande année : les inventions tiennent au-dessus (unités réduites --u), jamais par-dessus. */
 .frise--horizontale { --bande: 26vh; --u: .72vh; }
 .frise--horizontale .invention__titre { font-size: min(clamp(34px, 23.86px + 2.6vw, 68px), 6vh); }
-.frise--horizontale .annee__fenetre { position: absolute; inset: 0 var(--reserve-menu, 0px) var(--bande) calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
+.frise--horizontale .annee__fenetre { position: absolute; inset: 0 0 var(--bande) calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
 .frise--horizontale .invention { position: relative; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: calc(4.70588 * var(--u)); margin-right: calc(16 * var(--u)); height: 100%; }
 .frise--horizontale .invention:last-child { margin-right: 0; }
 /* Hauteurs et décalages [AMP] .project--H5/H4, .project--top-1/2 */
@@ -278,7 +354,7 @@
 .frise:not(.frise--horizontale) .annee { scroll-margin-top: 0; }
 .frise:not(.frise--horizontale) .invention {
   display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; align-items: start;
-  padding: 3rem max(1rem, var(--grid-margin)); padding-right: max(1rem, var(--grid-margin), var(--reserve-menu, 0px)); background: var(--fond); color: var(--texte);
+  padding: 3rem max(1rem, var(--grid-margin)); background: var(--fond); color: var(--texte);
 }
 @media (max-width: 743px) { .frise:not(.frise--horizontale) .invention { grid-template-columns: minmax(0, 1fr); } }
 .invention__titre, .invention__resume { overflow-wrap: break-word; hyphens: auto; }
@@ -318,7 +394,12 @@
 @media (prefers-reduced-motion: reduce) {
   .js .invention__cadre::after { display: none; }
   .js .hero.est-cachee .hero__titre .ligne > span { transform: none; opacity: 1; }
+  .js .hero.est-cachee .hero__soustitre { opacity: 1; }
   .js .hero.est-cachee .hero__note { opacity: 1; }
+  .js .recit--intro, .js .recit--jalon { min-height: auto; }
+  .js .recit__collant { position: static; min-height: auto; padding-block: clamp(4rem, 10vh, 7rem); }
+  .recit__mot { opacity: 1 !important; transition: none; }
+  .recit__lien { transition: none; }
 }
 
 /* ───────────── Logo Nuit de l'Info 2026, en haut au centre ───────────── */

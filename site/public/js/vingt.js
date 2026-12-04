@@ -6,19 +6,19 @@
 // Décoratif : le canvas est aria-hidden, et il ne s'anime pas en « mouvement réduit » (image fixe).
 
 // « 40 » géométrique et symétrique autour du logo NDI (centre de l'écran) : un « 4 » (hampe, diagonale, barre)
-// et un « 0 » elliptique, tous deux larges de 380 et hauts de 300, séparés par 200 pour le logo.
-// Deux sous-tracés : les vignettes sautent du 4 au 0 sans traverser le logo.
-const TRACE = "M300,300L300,0L0,205L380,205"
-  + "M770,0A190,150 0 1,1 770,300A190,150 0 1,1 770,0";
-const VB = { x: 0, y: 0, l: 960, h: 300 };
+// et un « 0 » elliptique, tous deux larges de 380 et hauts de 195 (proportion plus large et moins haute),
+// séparés par 200 pour le logo. Deux sous-tracés : les vignettes sautent du 4 au 0 sans traverser le logo.
+const TRACE = "M300,195L300,0L0,134L380,134"
+  + "M770,0A190,97.5 0 1,1 770,195A190,97.5 0 1,1 770,0";
+const VB = { x: 0, y: 0, l: 960, h: 195 };
 // Taille des vignettes le long du tracé (fraction de la hauteur du tracé) [KAT If]
 const PROFIL = [
   { at: 0, size: .09 }, { at: .07, size: .01 }, { at: .12, size: .1 }, { at: .2, size: .06 }, { at: .3, size: .02 },
   { at: .34, size: .1 }, { at: .45, size: .02 }, { at: .48, size: .01 }, { at: .51, size: .1 }, { at: .6, size: .08 },
   { at: .67, size: .01 }, { at: .74, size: .09 }, { at: .85, size: .08 }, { at: .93, size: .01 }, { at: 1, size: .1 },
 ];
-const BUREAU = { duration: 180, scale: .66, offsetX: 0, offsetY: -.2, tuiles: 1.7, count: 300, spread: 1, pathDeviation: .03, sizeDeviation: .35, noiseSpeed: .2, fadeIn: .02, fadeOut: .1, mouseToCycle: 2.5, mouseToPath: 1, mouseToNoise: 2, hoverSize: .4, hoverRange: .15, hoverSmoothing: .3, highlightThreshold: .7, depth: 0 };
-const MOBILE = { ...BUREAU, scale: .66, offsetX: 0, offsetY: -.2, fadeOut: .05, mouseToCycle: .01, mouseToPath: .01, mouseToNoise: .01, hoverSize: .3, hoverRange: 0, hoverSmoothing: 0 };
+const BUREAU = { duration: 180, scale: .76, offsetX: 0, offsetY: -.25, tuiles: 2.15, count: 300, spread: 1, pathDeviation: .03, sizeDeviation: .35, noiseSpeed: .2, fadeIn: .02, fadeOut: .1, mouseToCycle: 2.5, mouseToPath: 1, mouseToNoise: 2, hoverSize: .4, hoverRange: .15, hoverSmoothing: .3, highlightThreshold: .7, depth: 0 };
+const MOBILE = { ...BUREAU, scale: .8, offsetX: 0, offsetY: -.26, fadeOut: .05, mouseToCycle: .01, mouseToPath: .01, mouseToNoise: .01, hoverSize: .3, hoverRange: 0, hoverSmoothing: 0 };
 const INTRO_F = { mouseToPath: 0, mouseToNoise: .7, hoverSize: .25, hoverRange: 0, hoverSmoothing: .5 }; // [KAT _f]
 const MAX = 500, DEPART = 150; // [KAT hf, gf]
 const FOCALE = 267, PROF = 200, Z_REPOS = 2 / (PROF / 2), DELTA_TANGENTE = .1; // [KAT yf, bf, wf, jf]
