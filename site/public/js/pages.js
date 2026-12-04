@@ -1,40 +1,48 @@
-// Pages intérieures du musée, dans la DA de l'accueil, avec guidance et storytelling.
-// La page est choisie par <body data-page="...">. Données : uniquement l'API du site (api() de musee.js).
-// Le texte des données est toujours inséré via textContent (el()), jamais innerHTML.
+// Pages intérieures du musée, dans le style de la page futur : une colonne centrée, titres en serif,
+// rangées de choix, boutons pilules, robot pixel. La page est choisie par <body data-page="...">.
+// Données : uniquement l'API du site (api() de musee.js). Texte inséré via textContent (el()), jamais innerHTML.
 import { api, el, message, ORIGINES, param, titrePage } from "./musee.js";
 import {
-  activerAnimations, allerA, animerRecits, ariane, badge, chargerCredits, deux, ensuite, etendue, ficheUrl,
-  creditsDe, photo, pluriel, progression, recit, reveler, sectionCredits,
+  activerAnimations, allerA, animerRecits, ariane, badge, chargerCredits, creditsDe, deux, ensuite, etendue, ficheUrl,
+  ouverture, photo, pluriel, progression, rang, recit, reveler, sectionCredits,
 } from "./pages-commun.js";
+import { sprite } from "./pixels.js";
 
 const contenu = () => document.getElementById("contenu");
-const EN_LETTRES = ["Zéro", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix"];
-const serif = (t) => el("strong", { class: "serif" }, t);
+const em = (t) => el("em", {}, t);
 const parAnnee = (a, b) => a.annee - b.annee || a.id.localeCompare(b.id);
-/** Trois inventions réparties sur l'étendue d'une liste (début, milieu, fin). */
-const trois = (liste) => (liste.length <= 3 ? liste : [liste[0], liste[Math.floor(liste.length / 2)], liste.at(-1)]);
+const natureCourte = (inv) => (inv.nature === "anticipation" ? "anticipation (fiction)" : "fait réel");
+const annees = (liste) => etendue(liste).replace(/^de /, "").replace(" à ", "-").replace(/^en /, "");
+const fleche = (t) => [t, " ", el("span", { "aria-hidden": "true" }, "↓")];
 
-function mosaique(inventions) {
-  return el("div", { class: "mosaique", "aria-hidden": "true" }, trois(inventions).map((inv) => photo(inv)));
+/** Rangée vers la fiche d'une invention : vignette, titre, année et nature, résumé. */
+function rangInvention(inv, num) {
+  const li = rang({
+    href: ficheUrl(inv.id), num, titre: inv.titre,
+    resume: `${inv.annee} · ${natureCourte(inv)}. ${inv.resume}`,
+    vignette: photo(inv, { classe: "" }),
+  });
+  li.id = inv.id;
+  return li;
 }
 
-/** Une invention racontée dans une frise verticale (salle, exposition). */
-function station(inv, salles, { titre = "h3" } = {}) {
+/** Une invention racontée au fil du scroll, sur une colonne. */
+function station(inv, { repere, id = inv.id, salles, suite } = {}) {
   const salle = salles?.find((s) => s.id === inv.salle_id);
-  return el("li", { class: "station", id: inv.id, "data-revele": "" },
+  return el("li", { class: "station colonne", id, "data-revele": "" },
+    repere && el("p", { class: "station__repere" }, repere),
     el("p", { class: "station__annee", "aria-hidden": "true" }, String(inv.annee)),
-    el("div", { class: "station__media" }, photo(inv)),
-    el("div", { class: "station__corps" },
-      el(titre, { class: "apparait" }, el("a", { href: ficheUrl(inv.id) }, inv.titre)),
-      el("p", { class: "station__meta apparait" }, badge(inv.nature), el("span", {}, String(inv.annee)),
-        inv.origine && el("span", {}, ORIGINES[inv.origine] ?? inv.origine),
-        inv.lieu && el("span", {}, inv.lieu),
-        salle && el("span", {}, "Salle ", el("a", { href: `/salles.html?id=${salle.id}` }, salle.nom))),
-      el("p", { class: "station__resume apparait" }, inv.resume),
-      inv.impact && el("p", { class: "station__impact apparait" }, inv.impact),
-      el("a", { class: "lien-fleche apparait", href: ficheUrl(inv.id) }, "Lire la fiche ", el("span", { "aria-hidden": "true" }, "→"),
-        el("span", { class: "visuellement-cache" }, ` : ${inv.titre}`)),
-    ),
+    el("h2", { class: "station__titre" }, el("a", { href: ficheUrl(inv.id) }, inv.titre)),
+    el("p", { class: "station__meta" }, badge(inv.nature), el("span", {}, String(inv.annee)),
+      inv.origine && el("span", {}, ORIGINES[inv.origine] ?? inv.origine),
+      inv.lieu && el("span", {}, inv.lieu),
+      salle && el("span", {}, "Salle ", el("a", { href: `/salles.html?id=${salle.id}` }, salle.nom))),
+    el("div", { class: "station__media" }, photo(inv, { decorative: false })),
+    el("p", { class: "station__resume" }, inv.resume),
+    inv.impact && el("p", { class: "station__impact" }, inv.impact),
+    el("p", { class: "actions" }, suite,
+      el("a", { class: suite ? "lien-discret" : "bouton bouton--secondaire", href: ficheUrl(inv.id) }, "Lire la fiche",
+        el("span", { class: "visuellement-cache" }, ` : ${inv.titre}`))),
   );
 }
 
@@ -49,6 +57,13 @@ function rendre(...noeuds) {
   }
 }
 
+/** Bouton qui fait défiler jusqu'à une cible (et y place le focus). */
+function boutonVers(cible, texte, classe = "bouton") {
+  const a = el("a", { class: classe, href: `#${cible.id}` }, ...fleche(texte));
+  a.addEventListener("click", (e) => (e.preventDefault(), allerA(cible)));
+  return a;
+}
+
 // ═════════════════════════ SALLES ═════════════════════════
 async function salles() {
   const id = param("id");
@@ -58,59 +73,32 @@ async function salles() {
 
   titrePage("Salles");
   const express = [...parcours].sort((a, b) => a.duree_min - b.duree_min)[0];
-  const n = toutesSalles.length;
+  const liste = el("section", { class: "colonne bloc", id: "salles", tabindex: "-1", "aria-labelledby": "titre-salles" },
+    el("h2", { class: "titre-bloc", id: "titre-salles" }, `${toutesSalles.length} `, em("salles")),
+    el("ol", { class: "rangs" }, toutesSalles.map((s, i) => {
+      const invs = dansSalle(s);
+      return rang({
+        href: `/salles.html?id=${s.id}`, num: deux(i + 1), titre: s.nom,
+        resume: `${s.description} ${pluriel(invs.length, "invention")}, ${etendue(invs)}.`,
+        vignette: invs[0] ? photo(invs[0], { classe: "" }) : null,
+      });
+    })));
   rendre(
     ariane([{ texte: "Accueil", href: "/" }, { texte: "Salles" }]),
-    el("header", { class: "ouverture ouverture--image" },
-      el("div", {},
-      el("p", { class: "surtitre-page" }, el("span", {}, "Le musée"), el("span", {}, "01 · Salles")),
-      el("h1", { class: "ouverture__titre" }, `${EN_LETTRES[n] ?? n} salles, une `, serif("même"), " curiosité."),
-      el("p", { class: "ouverture__chapeau" },
-        `${inventions.length} inventions réelles, ${etendue(inventions)}, rangées par thème. Entrez dans la salle qui vous attire, ou laissez-vous guider.`),
-      el("ul", { class: "ouverture__meta" },
-        el("li", {}, el("b", {}, String(n)), el("span", {}, "salles")),
-        el("li", {}, el("b", {}, String(inventions.length)), el("span", {}, "inventions")),
-        el("li", {}, el("b", {}, etendue(inventions).replace("de ", "").replace(" à ", "-")), el("span", {}, "faits réels")))),
-      el("div", { class: "planche", "aria-hidden": "true" }, toutesSalles.map((s, i) => {
-        const premiere = dansSalle(s)[0];
-        return el("div", { class: "planche__case" }, premiere ? photo(premiere, { classe: "cadre--carre", chargement: "eager" }) : null, el("span", {}, deux(i + 1)));
-      })),
-    ),
-    el("section", { class: "guidance", "aria-labelledby": "titre-guidance" },
-      el("h2", { class: "guidance__titre", id: "titre-guidance" }, "Par où ", serif("commencer"), " ?"),
-      el("ol", { class: "guidance__liste" },
-        express && el("li", { class: "guidance__item" },
-          el("span", { class: "guidance__num", "aria-hidden": "true" }, "01"),
-          el("h3", {}, `Vous avez ${express.duree_min} minutes`),
-          el("p", {}, `Suivez « ${express.titre} » : ${pluriel(express.inventions.length, "étape")}, du début à la fin.`),
-          el("a", { class: "lien-fleche", href: `/parcours.html?id=${express.id}` }, "Commencer la visite ", el("span", { "aria-hidden": "true" }, "→"))),
-        el("li", { class: "guidance__item" },
-          el("span", { class: "guidance__num", "aria-hidden": "true" }, "02"),
-          el("h3", {}, "Un thème vous attire"),
-          el("p", {}, "Chaque salle est un chapitre : choisissez-en un ci-dessous et suivez ses inventions dans l'ordre du temps."),
-          el("a", { class: "lien-fleche", href: "#salles" }, "Voir les salles ", el("span", { "aria-hidden": "true" }, "↓"))),
-        el("li", { class: "guidance__item" },
-          el("span", { class: "guidance__num", "aria-hidden": "true" }, "03"),
-          el("h3", {}, "Vous préférez la chronologie"),
-          el("p", {}, "Remontez la frise de l'accueil, année après année, trois inventions à chaque fois."),
-          el("a", { class: "lien-fleche", href: "/#frise-annees" }, "Parcourir la frise ", el("span", { "aria-hidden": "true" }, "→"))),
-      ),
-    ),
-    recit("Chaque salle raconte un chapitre de ces vingt ans. On y entre par un thème, on en ressort avec une époque.", "Comment lire les salles"),
-    el("nav", { class: "sommaire", "aria-label": "Aller à une salle" },
-      el("ol", {}, toutesSalles.map((s, i) => el("li", {}, el("a", { href: `#salle-${s.id}` }, el("span", { "aria-hidden": "true" }, deux(i + 1)), s.nom))))),
-    el("ol", { class: "chapitres", id: "salles", tabindex: "-1", "aria-label": "Les salles" }, toutesSalles.map((s, i) => {
-      const liste = dansSalle(s);
-      return el("li", { class: "chapitre", id: `salle-${s.id}`, "data-revele": "" },
-        el("div", { class: "chapitre__texte" },
-          el("span", { class: "chapitre__num apparait", "aria-hidden": "true" }, deux(i + 1)),
-          el("h2", { class: "chapitre__titre apparait" }, el("a", { href: `/salles.html?id=${s.id}` }, el("span", { class: "visuellement-cache" }, `Salle ${i + 1} : `), s.nom)),
-          el("p", { class: "chapitre__accroche apparait" }, s.description),
-          el("p", { class: "chapitre__meta apparait" }, `${pluriel(liste.length, "invention")}, ${etendue(liste)}`),
-          el("a", { class: "bouton apparait", href: `/salles.html?id=${s.id}` }, "Entrer dans la salle", el("span", { "aria-hidden": "true" }, "→"),
-            el("span", { class: "visuellement-cache" }, ` ${s.nom}`))),
-        mosaique(liste));
-    })),
+    ouverture(
+      el("h1", { class: "ouverture__titre" }, "Les ", em("salles")),
+      el("p", { class: "ouverture__chapeau" }, "Une salle par thème. Dans chacune, les inventions vont de la plus ancienne à la plus récente."),
+      el("p", { class: "ouverture__meta" }, `${toutesSalles.length} salles · ${inventions.length} inventions · ${annees(inventions)}`),
+      el("p", { class: "actions" }, boutonVers(liste, "Voir les salles"))),
+    el("section", { class: "colonne bloc", "aria-labelledby": "titre-guidance" },
+      el("h2", { class: "titre-bloc", id: "titre-guidance" }, "Par où ", em("commencer"), " ?"),
+      el("ol", { class: "rangs" },
+        express && rang({ href: `/parcours.html?id=${express.id}`, num: "01", titre: `Vous avez ${express.duree_min} minutes`,
+          resume: `Suivez la visite « ${express.titre} », en ${pluriel(express.inventions.length, "étape")}.` }),
+        rang({ href: "#salles", num: "02", titre: "Un thème vous intéresse", resume: "Choisissez une salle dans la liste plus bas." }),
+        rang({ href: "/#frise-annees", num: "03", titre: "Vous préférez l'ordre des années", resume: "La frise de l'accueil montre trois inventions par année." }))),
+    recit(`${toutesSalles.length} salles, ${inventions.length} inventions réelles. Chaque salle se lit dans l'ordre des années.`, "Comment lire les salles"),
+    liste,
     ensuite("salles"),
   );
 }
@@ -123,33 +111,28 @@ function salle(id, toutesSalles, dansSalle) {
   titrePage(s.nom);
   const precedente = toutesSalles[(i - 1 + toutesSalles.length) % toutesSalles.length];
   const suivante = toutesSalles[(i + 1) % toutesSalles.length];
-  const frise = el("ol", { class: "frise-v", id: "frise", "aria-label": `Les inventions de la salle ${s.nom}, de la plus ancienne à la plus récente`, tabindex: "-1" },
-    liste.map((inv) => station(inv)));
-  const commencer = el("a", { class: "bouton", href: "#frise" }, "Commencer la visite de la salle", el("span", { "aria-hidden": "true" }, "↓"));
-  commencer.addEventListener("click", (e) => (e.preventDefault(), allerA(frise)));
-  const voisin = (salleV, sens, classe) => {
+  const recits = el("ol", { class: "recits", id: "inventions", tabindex: "-1", "aria-label": `Les inventions de la salle ${s.nom}, de la plus ancienne à la plus récente` },
+    liste.map((inv, k) => station(inv, { repere: `Invention ${k + 1} sur ${liste.length}` })));
+  const voisine = (salleV, sens) => {
     const premiere = dansSalle(salleV)[0];
-    return el("a", { class: `voisin ${classe}`, href: `/salles.html?id=${salleV.id}` },
-      premiere ? photo(premiere, { classe: "" }) : el("span"),
-      el("span", {}, el("span", { class: "voisin__sens" }, sens), el("span", { class: "voisin__titre" }, salleV.nom)));
+    return rang({ href: `/salles.html?id=${salleV.id}`, num: deux(toutesSalles.indexOf(salleV) + 1), titre: `${sens} : ${salleV.nom}`,
+      resume: salleV.description, vignette: premiere ? photo(premiere, { classe: "" }) : null });
   };
   rendre(
-    progression([...frise.children].map((li, k) => ({ el: li, libelle: liste[k].titre })), "Invention"),
+    progression([...recits.children].map((li, k) => ({ el: li, libelle: liste[k].titre }))),
     ariane([{ texte: "Accueil", href: "/" }, { texte: "Salles", href: "/salles.html" }, { texte: s.nom }]),
-    el("header", { class: "ouverture ouverture--image" },
-      el("div", {},
-        el("p", { class: "surtitre-page" }, el("span", {}, `Salle ${deux(i + 1)} sur ${deux(toutesSalles.length)}`), el("span", {}, `${pluriel(liste.length, "invention")}, ${etendue(liste)}`)),
-        el("span", { class: "ouverture__num", "aria-hidden": "true" }, deux(i + 1)),
-        el("h1", { class: "ouverture__titre" }, s.nom),
-        el("p", { class: "ouverture__chapeau" }, s.description),
-        el("p", { style: "margin:2rem 0 0" }, commencer)),
-      liste[0] && photo(liste[0], { decorative: false, legende: true, chargement: "eager", classe: "cadre--43" })),
+    ouverture(
+      el("p", { class: "ouverture__meta" }, `Salle ${deux(i + 1)} / ${deux(toutesSalles.length)} · ${pluriel(liste.length, "invention")} · ${annees(liste)}`),
+      el("h1", { class: "ouverture__titre" }, s.nom),
+      el("p", { class: "ouverture__chapeau" }, s.description),
+      liste.length > 0 && el("p", { class: "actions" }, boutonVers(recits, "Commencer la visite de la salle"))),
     liste.length > 1 && recit(
-      `Tout commence en ${liste[0].annee} avec ${liste[0].titre}. ${liste.length - 1} inventions plus tard, en ${liste.at(-1).annee}, la salle s'achève sur ${liste.at(-1).titre}.`,
+      `La salle commence en ${liste[0].annee} avec ${liste[0].titre}. Elle se termine en ${liste.at(-1).annee} avec ${liste.at(-1).titre}.`,
       `Le fil de la salle ${s.nom}`),
-    el("h2", { class: "visuellement-cache" }, "Les inventions de la salle"),
-    frise,
-    el("nav", { class: "voisins", "aria-label": "Autres salles" }, voisin(precedente, "← Salle précédente", "voisin--precedent"), voisin(suivante, "Salle suivante →", "voisin--suivant")),
+    recits,
+    el("nav", { class: "colonne bloc", "aria-labelledby": "titre-voisines" },
+      el("h2", { class: "titre-bloc", id: "titre-voisines" }, "Une autre ", em("salle"), " ?"),
+      el("ol", { class: "rangs" }, voisine(precedente, "Salle précédente"), voisine(suivante, "Salle suivante"))),
     ensuite("salles-detail"),
   );
 }
@@ -162,96 +145,60 @@ async function parcours() {
 
   titrePage("Visites guidées");
   const durees = tous.map((p) => p.duree_min);
+  const liste = el("section", { class: "colonne bloc", id: "visites", tabindex: "-1", "aria-labelledby": "titre-visites" },
+    el("h2", { class: "titre-bloc", id: "titre-visites" }, "Choisissez une ", em("visite")),
+    el("ol", { class: "rangs" }, tous.map((p, i) => rang({
+      href: `/parcours.html?id=${p.id}`, num: deux(i + 1), titre: p.titre,
+      resume: `${p.duree_min} min · ${pluriel(p.inventions.length, "étape")} · public : ${p.public}. De ${p.inventions[0]?.titre ?? "…"} à ${p.inventions.at(-1)?.titre ?? "…"}.`,
+      vignette: p.inventions[0] ? photo(p.inventions[0], { classe: "" }) : null,
+    }))));
   rendre(
     ariane([{ texte: "Accueil", href: "/" }, { texte: "Visites guidées" }]),
-    el("header", { class: "ouverture" },
-      el("p", { class: "surtitre-page" }, el("span", {}, "Le musée"), el("span", {}, "02 · Visites guidées")),
-      el("h1", { class: "ouverture__titre" }, "Laissez-vous ", serif("guider"), "."),
-      el("p", { class: "ouverture__chapeau" },
-        `${EN_LETTRES[tous.length] ?? tous.length} visites, de ${Math.min(...durees)} à ${Math.max(...durees)} minutes. Chacune suit un fil : choisissez le vôtre, puis avancez étape par étape.`)),
-    el("section", { class: "guidance", "aria-labelledby": "titre-guidance" },
-      el("h2", { class: "guidance__titre", id: "titre-guidance" }, "Comment ça ", serif("marche"), " ?"),
-      el("ol", { class: "guidance__liste" },
-        el("li", { class: "guidance__item" }, el("span", { class: "guidance__num", "aria-hidden": "true" }, "01"),
-          el("h3", {}, "Choisissez une visite"), el("p", {}, "Chaque billet indique sa durée, son public et ses étapes.")),
-        el("li", { class: "guidance__item" }, el("span", { class: "guidance__num", "aria-hidden": "true" }, "02"),
-          el("h3", {}, "Avancez étape par étape"), el("p", {}, "Une barre en haut de l'écran vous dit où vous en êtes, et chaque étape mène à la suivante.")),
-        el("li", { class: "guidance__item" }, el("span", { class: "guidance__num", "aria-hidden": "true" }, "03"),
-          el("h3", {}, "Et à la fin ?"), el("p", {}, "Une autre visite, une salle ou la frise prennent le relais."),
-          el("a", { class: "lien-fleche", href: "/salles.html" }, "Ou explorez librement les salles ", el("span", { "aria-hidden": "true" }, "→"))))),
-    el("h2", { class: "section-titre enveloppe", style: "margin-top:clamp(3rem,8vh,5rem)" }, "Les visites"),
-    el("ol", { class: "billets" }, tous.map((p, i) =>
-      el("li", { class: "billet", "data-revele": "" },
-        el("p", { class: "billet__duree apparait" }, `${p.duree_min} min`, el("small", {}, `Public : ${p.public} · ${pluriel(p.inventions.length, "étape")}`)),
-        el("div", { class: "apparait" },
-          el("p", { class: "surtitre-page" }, `Visite ${deux(i + 1)}`),
-          el("h2", {}, el("a", { href: `/parcours.html?id=${p.id}` }, p.titre)),
-          el("p", { class: "billet__meta" }, `${pluriel(p.inventions.length, "invention")}, ${etendue(p.inventions)}`),
-          el("ol", { class: "billet__etapes", "aria-label": "Étapes" }, p.inventions.map((inv, k) =>
-            el("li", {}, el("span", { "aria-hidden": "true" }, deux(k + 1)), inv.titre)))),
-        el("div", { class: "billet__vignettes", "aria-hidden": "true" }, trois(p.inventions).map((inv) => photo(inv, { classe: "cadre--carre" }))),
-        el("p", { class: "billet__cta", "aria-hidden": "true" }, el("span", {}, "Commencer la visite →")),
-      ))),
+    ouverture(
+      el("h1", { class: "ouverture__titre" }, "Visites ", em("guidées")),
+      el("p", { class: "ouverture__chapeau" }, "Choisissez une visite, puis suivez les étapes dans l'ordre. Une pastille en bas de l'écran indique où vous en êtes."),
+      el("p", { class: "ouverture__meta" }, `${pluriel(tous.length, "visite")} · ${Math.min(...durees)} à ${Math.max(...durees)} min`),
+      el("p", { class: "actions" }, boutonVers(liste, "Voir les visites"))),
+    liste,
     ensuite("parcours"),
   );
 }
 
 function visite(id, tous, toutesSalles) {
-  const rang = tous.findIndex((p) => p.id === id);
-  if (rang < 0) return message("Cette visite n'existe pas.");
-  const p = tous[rang];
+  const rangVisite = tous.findIndex((p) => p.id === id);
+  if (rangVisite < 0) return message("Cette visite n'existe pas.");
+  const p = tous[rangVisite];
   const n = p.inventions.length;
   titrePage(p.titre);
-  const sallesTraversees = new Set(p.inventions.map((i) => i.salle_id).filter(Boolean));
   const etapes = p.inventions.map((inv, k) => {
-    const salle = toutesSalles.find((s) => s.id === inv.salle_id);
     const suivante = p.inventions[k + 1];
-    const lienSuite = el("a", { class: "bouton bouton--clair", href: suivante ? `#etape-${k + 2}` : "#fin" },
-      suivante ? `Étape suivante : ${suivante.titre}` : "Terminer la visite", el("span", { "aria-hidden": "true" }, "↓"));
-    lienSuite.addEventListener("click", (e) => (e.preventDefault(), allerA(document.getElementById(suivante ? `etape-${k + 2}` : "fin"))));
-    return el("section", { class: "etape", id: `etape-${k + 1}`, "aria-labelledby": `titre-etape-${k + 1}`, "data-revele": "" },
-      el("p", { class: "etape__tete apparait" }, el("span", { class: "etape__num", "aria-hidden": "true" }, deux(k + 1)),
-        el("span", { class: "etape__sur" }, `Étape ${k + 1} sur ${n}`)),
-      el("div", { class: "etape__grille" },
-        photo(inv, { decorative: false, legende: true }),
-        el("div", {},
-          el("h2", { id: `titre-etape-${k + 1}`, class: "apparait" }, inv.titre),
-          el("p", { class: "station__meta apparait" }, badge(inv.nature), el("span", {}, String(inv.annee)),
-            salle && el("span", {}, "Salle ", el("a", { href: `/salles.html?id=${salle.id}` }, salle.nom)), inv.lieu && el("span", {}, inv.lieu)),
-          el("p", { class: "station__resume apparait" }, inv.resume),
-          inv.description && el("p", { class: "etape__description apparait" }, inv.description),
-          inv.impact && el("p", { class: "station__impact apparait" }, inv.impact),
-          el("div", { class: "etape__suite" }, lienSuite,
-            el("a", { class: "lien-fleche", href: ficheUrl(inv.id) }, "Lire la fiche ", el("span", { "aria-hidden": "true" }, "→"),
-              el("span", { class: "visuellement-cache" }, ` : ${inv.titre}`))))));
+    const lien = el("a", { class: "bouton", href: suivante ? `#etape-${k + 2}` : "#fin" }, ...fleche(suivante ? "Étape suivante" : "Terminer la visite"));
+    lien.addEventListener("click", (e) => (e.preventDefault(), allerA(document.getElementById(suivante ? `etape-${k + 2}` : "fin"))));
+    return station(inv, { id: `etape-${k + 1}`, repere: `Étape ${k + 1} sur ${n}`, salles: toutesSalles, suite: lien });
   });
-  const commencer = el("a", { class: "bouton", href: "#etape-1" }, "Commencer la visite", el("span", { "aria-hidden": "true" }, "↓"));
-  commencer.addEventListener("click", (e) => (e.preventDefault(), allerA(etapes[0])));
+  const recits = el("ol", { class: "recits", "aria-label": "Les étapes de la visite" }, etapes);
   const autres = tous.filter((x) => x.id !== p.id);
+  const robotFin = sprite("robot", { taille: 4, etat: "joie" }).el;
   rendre(
-    progression(etapes.map((e, k) => ({ el: e, libelle: p.inventions[k].titre })), "Étape"),
+    progression(etapes.map((e, k) => ({ el: e, libelle: p.inventions[k].titre }))),
     ariane([{ texte: "Accueil", href: "/" }, { texte: "Visites guidées", href: "/parcours.html" }, { texte: p.titre }]),
-    el("header", { class: "ouverture" },
-      el("p", { class: "surtitre-page" }, el("span", {}, `Visite guidée ${deux(rang + 1)}`), el("span", {}, `Public : ${p.public}`)),
+    ouverture(
+      el("p", { class: "ouverture__meta" }, `${p.duree_min} min · ${pluriel(n, "étape")} · public : ${p.public}`),
       el("h1", { class: "ouverture__titre" }, p.titre),
-      el("p", { class: "ouverture__chapeau" },
-        `${pluriel(n, "étape")}, ${etendue(p.inventions)}. Suivez-les dans l'ordre : la barre en haut de l'écran vous indique où vous en êtes.`),
-      el("ul", { class: "ouverture__meta" },
-        el("li", {}, el("b", {}, String(p.duree_min)), el("span", {}, "minutes")),
-        el("li", {}, el("b", {}, String(n)), el("span", {}, "étapes")),
-        el("li", {}, el("b", {}, String(sallesTraversees.size)), el("span", {}, sallesTraversees.size > 1 ? "salles traversées" : "salle"))),
-      el("p", { style: "margin:2.5rem 0 0" }, commencer),
-      el("h2", { class: "visuellement-cache" }, "Le programme"),
-      el("ol", { class: "programme", "aria-label": "Le programme" }, p.inventions.map((inv, k) =>
-        el("li", {}, el("span", { "aria-hidden": "true" }, deux(k + 1)),
-          el("a", { href: `#etape-${k + 1}` }, inv.titre), el("small", {}, `${inv.annee} · ${inv.nature === "anticipation" ? "fiction" : "fait réel"}`))))),
-    etapes,
-    el("section", { class: "fin-visite", id: "fin", tabindex: "-1", "aria-labelledby": "titre-fin" },
-      el("h2", { class: "section-titre", id: "titre-fin" }, "Fin de la ", serif("visite"), "."),
-      el("p", {}, `Vous avez traversé ${pluriel(n, "invention")}, ${etendue(p.inventions)}. Une autre visite vous tente ?`),
-      el("p", { style: "display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem" },
-        autres.map((x) => el("a", { class: "bouton", href: `/parcours.html?id=${x.id}` }, `${x.titre} · ${x.duree_min} min`))),
-      el("p", {}, el("a", { class: "lien-fleche", href: "/salles.html" }, "Ou explorez librement les salles ", el("span", { "aria-hidden": "true" }, "→")))),
+      el("p", { class: "ouverture__chapeau" }, `${pluriel(n, "invention")}, ${etendue(p.inventions)}. Une pastille en bas de l'écran indique l'étape en cours.`),
+      n > 0 && el("p", { class: "actions" }, boutonVers(etapes[0], "Commencer la visite"))),
+    el("section", { class: "colonne bloc", "aria-labelledby": "titre-programme" },
+      el("h2", { class: "titre-bloc", id: "titre-programme" }, "Le ", em("programme")),
+      el("ol", { class: "rangs" }, p.inventions.map((inv, k) =>
+        rang({ href: `#etape-${k + 1}`, num: deux(k + 1), titre: inv.titre, resume: `${inv.annee} · ${natureCourte(inv)}` })))),
+    recits,
+    el("section", { class: "colonne bloc fin", id: "fin", tabindex: "-1", "aria-labelledby": "titre-fin" },
+      robotFin,
+      el("h2", { class: "titre-bloc", id: "titre-fin", style: "margin:0" }, "Fin de la ", em("visite")),
+      el("p", {}, `Vous avez vu ${pluriel(n, "invention")}, ${etendue(p.inventions)}.`),
+      autres.length > 0 && el("p", { class: "actions" }, autres.map((x) =>
+        el("a", { class: "bouton bouton--secondaire", href: `/parcours.html?id=${x.id}` }, `${x.titre} (${x.duree_min} min)`))),
+      el("a", { class: "lien-discret", href: "/salles.html" }, "Ou parcourir les salles librement")),
     ensuite("parcours-detail"),
   );
 }
@@ -260,13 +207,14 @@ function visite(id, tous, toutesSalles) {
 const dateFr = (iso, opts = { day: "numeric", month: "long", year: "numeric" }) =>
   new Intl.DateTimeFormat("fr-FR", { ...opts, timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 function statut(e) {
-  if (e.type === "permanente") return "Toujours visible";
+  if (e.type === "permanente") return "toujours visible";
   const auj = new Date().toISOString().slice(0, 10);
-  if (e.debut && auj < e.debut) return `À venir · dès le ${dateFr(e.debut)}`;
-  if (e.fin && auj > e.fin) return "Terminée";
-  return `En cours · jusqu'au ${dateFr(e.fin)}`;
+  if (e.debut && auj < e.debut) return `à partir du ${dateFr(e.debut)}`;
+  if (e.fin && auj > e.fin) return "terminée";
+  return `jusqu'au ${dateFr(e.fin)}`;
 }
-const dates = (e) => (e.type === "permanente" ? "Permanente" : `${dateFr(e.debut, { day: "numeric", month: "short" })} → ${dateFr(e.fin, { day: "numeric", month: "short", year: "numeric" })}`);
+const genre = (e) => (e.type === "permanente" ? "Exposition permanente" : "Exposition éphémère");
+const dates = (e) => (e.type === "permanente" ? "" : `du ${dateFr(e.debut)} au ${dateFr(e.fin)}`);
 
 async function expositions() {
   const id = param("id");
@@ -277,28 +225,22 @@ async function expositions() {
 
   titrePage("Expositions");
   const listes = await Promise.all(toutes.map(contenuDe));
-  const nPerm = toutes.filter((e) => e.type === "permanente").length;
-  const nEph = toutes.length - nPerm;
+  const nEph = toutes.filter((e) => e.type !== "permanente").length;
+  const liste = el("section", { class: "colonne bloc", id: "expositions", tabindex: "-1", "aria-labelledby": "titre-expos" },
+    el("h2", { class: "titre-bloc", id: "titre-expos" }, "À ", em("voir")),
+    el("ol", { class: "rangs" }, toutes.map((e, i) => rang({
+      href: `/expositions.html?id=${e.id}`, num: deux(i + 1), titre: e.titre,
+      resume: `${genre(e)}, ${e.type === "permanente" ? statut(e) : dates(e)}. ${pluriel(listes[i].length, "invention")}, ${etendue(listes[i])}.`,
+      vignette: listes[i][0] ? photo(listes[i][0], { classe: "" }) : null,
+    }))));
   rendre(
     ariane([{ texte: "Accueil", href: "/" }, { texte: "Expositions" }]),
-    el("header", { class: "ouverture" },
-      el("p", { class: "surtitre-page" }, el("span", {}, "Le musée"), el("span", {}, "03 · Expositions")),
-      el("h1", { class: "ouverture__titre" }, `${EN_LETTRES[nPerm] ?? nPerm} permanente${nPerm > 1 ? "s" : ""}, `, serif(`${(EN_LETTRES[nEph] ?? String(nEph)).toLowerCase()} éphémère${nEph > 1 ? "s" : ""}`), "."),
-      el("p", { class: "ouverture__chapeau" },
-        "La collection complète du musée, et des sélections le temps d'une saison. Chaque affiche donne ses dates : entrez, puis laissez l'exposition se dérouler au fil du scroll.")),
-    toutes.map((e, i) => {
-      const liste = listes[i];
-      const sombre = e.type === "permanente";
-      return el("section", { class: `affiche${sombre ? " affiche--sombre" : ""}`, "aria-labelledby": `titre-${e.id}`, "data-revele": "" },
-        el("div", { class: "affiche__texte" },
-          el("p", { class: "affiche__statut apparait" }, el("span", { class: "pastille" }, sombre ? "Exposition permanente" : "Exposition éphémère"), el("span", {}, statut(e))),
-          el("p", { class: "affiche__dates apparait" }, dates(e)),
-          el("h2", { id: `titre-${e.id}`, class: "apparait" }, el("a", { href: `/expositions.html?id=${e.id}` }, e.titre)),
-          el("p", { class: "chapitre__meta apparait" }, `${pluriel(liste.length, "invention")}, ${etendue(liste)}`),
-          el("a", { class: "bouton apparait", href: `/expositions.html?id=${e.id}` }, "Visiter l'exposition", el("span", { "aria-hidden": "true" }, "→"),
-            el("span", { class: "visuellement-cache" }, ` ${e.titre}`))),
-        mosaique(liste));
-    }),
+    ouverture(
+      el("h1", { class: "ouverture__titre" }, "Les ", em("expositions")),
+      el("p", { class: "ouverture__chapeau" }, `La collection complète, et ${pluriel(nEph, "sélection")} sur une période donnée. Les dates sont indiquées pour chacune.`),
+      el("p", { class: "ouverture__meta" }, `${toutes.length - nEph} permanente · ${nEph} éphémère${nEph > 1 ? "s" : ""}`),
+      el("p", { class: "actions" }, boutonVers(liste, "Voir les expositions"))),
+    liste,
     ensuite("expositions"),
   );
 }
@@ -312,45 +254,35 @@ async function exposition(id, toutes, contenuDe, toutesSalles) {
   let corps;
   let etapes = [];
   if (permanente) {
-    const annees = Map.groupBy(liste, (i) => i.annee);
-    corps = el("ol", { class: "annees-expo", id: "parcours-expo", tabindex: "-1", "aria-label": "Les inventions, année par année" },
-      [...annees].map(([a, invs]) => el("li", { class: "annee-expo", id: `annee-${a}` },
-        el("h2", {}, String(a)),
-        el("ul", { class: "vitrines" }, invs.map((inv) => el("li", { class: "vitrine", id: inv.id, "data-revele": "" },
-          photo(inv),
-          el("p", { class: "station__meta" }, badge(inv.nature)),
-          el("h3", {}, el("a", { href: ficheUrl(inv.id) }, inv.titre)),
-          el("p", {}, inv.resume)))))));
+    const parAn = Map.groupBy(liste, (i) => i.annee);
+    corps = el("div", { class: "colonne", id: "parcours-expo", tabindex: "-1" },
+      [...parAn].map(([a, invs]) => el("section", { id: `annee-${a}`, "aria-labelledby": `titre-${a}`, "data-revele": "", style: "padding-block:1.75rem" },
+        el("h2", { class: "station__annee", id: `titre-${a}`, style: "text-align:center;margin-bottom:1rem" }, String(a)),
+        el("ol", { class: "rangs" }, invs.map((inv) => rangInvention(inv))))));
   } else {
-    corps = el("ol", { class: "frise-v", id: "parcours-expo", tabindex: "-1", "aria-label": `Les inventions de l'exposition, de la plus ancienne à la plus récente` },
-      liste.map((inv) => station(inv, toutesSalles)));
+    corps = el("ol", { class: "recits", id: "parcours-expo", tabindex: "-1", "aria-label": "Les inventions de l'exposition, de la plus ancienne à la plus récente" },
+      liste.map((inv, k) => station(inv, { repere: `${k + 1} sur ${liste.length}`, salles: toutesSalles })));
     etapes = [...corps.children].map((li, k) => ({ el: li, libelle: liste[k].titre }));
   }
-  const entrer = el("a", { class: "bouton", href: "#parcours-expo" }, "Entrer dans l'exposition", el("span", { "aria-hidden": "true" }, "↓"));
-  entrer.addEventListener("click", (ev) => (ev.preventDefault(), allerA(corps)));
   const autres = toutes.filter((x) => x.id !== e.id);
   rendre(
-    etapes.length && progression(etapes, "Invention"),
+    etapes.length > 0 && progression(etapes),
     ariane([{ texte: "Accueil", href: "/" }, { texte: "Expositions", href: "/expositions.html" }, { texte: e.titre }]),
-    el("header", { class: "ouverture ouverture--image" },
-      el("div", {},
-        el("p", { class: "surtitre-page" }, el("span", {}, permanente ? "Exposition permanente" : "Exposition éphémère"), el("span", {}, statut(e))),
-        el("p", { class: "affiche__dates" }, dates(e)),
-        el("h1", { class: "ouverture__titre" }, e.titre),
-        el("p", { class: "ouverture__chapeau" }, permanente
-          ? `${pluriel(liste.length, "invention")}, ${etendue(liste)} : toute la collection, année par année.`
-          : `${pluriel(liste.length, "invention")} réunies, ${etendue(liste)}. Du ${dateFr(e.debut)} au ${dateFr(e.fin)}.`),
-        el("p", { style: "margin:2rem 0 0" }, entrer)),
-      el("div", { class: "planche", "aria-hidden": "true" }, liste.slice(0, 6).map((inv) => photo(inv, { classe: "cadre--carre", chargement: "eager" })))),
+    ouverture(
+      el("p", { class: "ouverture__meta" }, `${genre(e)} · ${permanente ? statut(e) : dates(e)}`),
+      el("h1", { class: "ouverture__titre" }, e.titre),
+      el("p", { class: "ouverture__chapeau" }, permanente
+        ? `${pluriel(liste.length, "invention")}, ${etendue(liste)}, classées par année.`
+        : `${pluriel(liste.length, "invention")}, ${etendue(liste)}. Visible ${statut(e)}.`),
+      liste.length > 0 && el("p", { class: "actions" }, boutonVers(corps, "Entrer dans l'exposition"))),
     !permanente && liste.length > 1 && recit(
-      `Tout commence en ${liste[0].annee} avec ${liste[0].titre}, et le fil mène jusqu'en ${liste.at(-1).annee}, à ${liste.at(-1).titre}.`,
+      `L'exposition commence en ${liste[0].annee} avec ${liste[0].titre}. Elle se termine en ${liste.at(-1).annee} avec ${liste.at(-1).titre}.`,
       `Le fil de l'exposition ${e.titre}`),
-    permanente && el("nav", { class: "sommaire", "aria-label": "Aller à une année" },
-      el("ol", {}, [...new Set(liste.map((i) => i.annee))].map((a) => el("li", {}, el("a", { href: `#annee-${a}` }, String(a)))))),
     corps,
-    autres.length && el("nav", { class: "appartient", "aria-labelledby": "titre-autres" },
-      el("h2", { class: "section-titre", id: "titre-autres" }, "Les autres ", serif("expositions")),
-      el("ul", {}, autres.map((x) => el("li", {}, el("a", { href: `/expositions.html?id=${x.id}` }, x.titre, el("small", {}, `${dates(x)} · ${statut(x)}`)))))),
+    autres.length > 0 && el("nav", { class: "colonne bloc", "aria-labelledby": "titre-autres" },
+      el("h2", { class: "titre-bloc", id: "titre-autres" }, "Les autres ", em("expositions")),
+      el("ol", { class: "rangs" }, autres.map((x, i) => rang({ href: `/expositions.html?id=${x.id}`, num: deux(i + 1), titre: x.titre,
+        resume: `${genre(x)}, ${x.type === "permanente" ? statut(x) : dates(x)}.` })))),
     ensuite("expositions-detail"),
   );
 }
@@ -361,14 +293,13 @@ async function invention() {
   if (!id) return message("Aucune invention demandée.");
   const inv = await api(`/inventions/${encodeURIComponent(id)}`).catch((e) => (message(e.message), null));
   if (!inv) return;
+  const fiction = inv.nature === "anticipation";
   const [toutesSalles, memeNature, tousParcours, toutesExpos] = await Promise.all([
-    api("/salles"), api(`/inventions?nature=${inv.nature === "anticipation" ? "anticipation" : "historique"}`).catch(() => []),
+    api("/salles"), api(`/inventions?nature=${fiction ? "anticipation" : "historique"}`).catch(() => []),
     api("/parcours"), api("/expositions")]);
   titrePage(inv.titre);
-  const fiction = inv.nature === "anticipation";
   // Les salles n'exposent que les faits réels : une fiche d'anticipation renvoie au futur, pas à une salle.
   const salle = fiction ? null : toutesSalles.find((s) => s.id === inv.salle_id);
-  const numSalle = toutesSalles.indexOf(salle) + 1;
   const ordre = [...memeNature].sort(parAnnee);
   const pos = ordre.findIndex((i) => i.id === inv.id);
   const prec = pos > 0 ? ordre[pos - 1] : null;
@@ -378,38 +309,24 @@ async function invention() {
   const visites = tousParcours.map((p) => ({ p, k: p.inventions.findIndex((i) => i.id === inv.id) })).filter((x) => x.k >= 0);
   const expos = toutesExpos.filter((e) => e.inventions.includes(inv.id));
   const nbImages = creditsDe(inv.id).length;
-
-  const voisin = (v, sens, classe) => el("a", { class: `voisin ${classe}`, href: ficheUrl(v.id) },
-    photo(v, { classe: "" }),
-    el("span", {}, el("span", { class: "voisin__sens" }, sens),
-      el("span", { class: "voisin__titre" }, v.titre),
-      el("span", { class: "voisin__annee" }, `${v.annee} · ${v.nature === "anticipation" ? "fiction" : "fait réel"}`)));
+  const voisine = (v, sens) => rang({ href: ficheUrl(v.id), titre: `${sens} : ${v.titre}`, resume: `${v.annee} · ${natureCourte(v)}`, vignette: photo(v, { classe: "" }) });
 
   rendre(
     ariane(salle
       ? [{ texte: "Accueil", href: "/" }, { texte: "Salles", href: "/salles.html" }, { texte: salle.nom, href: `/salles.html?id=${salle.id}` }, { texte: inv.titre }]
       : [{ texte: "Accueil", href: "/" }, fiction ? { texte: "Le futur", href: "/futur.html" } : { texte: "Frise", href: "/#frise-annees" }, { texte: inv.titre }]),
-    el("header", { class: "fiche-tete" },
-      el("div", {},
-        el("p", { class: "surtitre-page" }, badge(inv.nature), salle && el("span", {}, `Salle ${deux(numSalle)} · ${salle.nom}`)),
-        el("span", { class: "fiche-tete__annee", "aria-hidden": "true" }, String(inv.annee)),
-        el("h1", { class: "ouverture__titre" }, inv.titre),
-        el("p", { class: "ouverture__chapeau" }, inv.resume)),
-      el("nav", { class: "guidance__item", "aria-label": "Où suis-je dans le musée" },
-        el("span", { class: "guidance__num" }, "Vous êtes ici"),
-        salle && rangSalle >= 0 && el("p", {}, `Invention ${rangSalle + 1} sur ${dansSalle.length} de la salle « ${salle.nom} ».`),
-        salle && el("a", { class: "lien-fleche", href: `/salles.html?id=${salle.id}#${inv.id}` }, "Revenir à la salle ", el("span", { "aria-hidden": "true" }, "→")),
-        !fiction && el("a", { class: "lien-fleche", href: `/#annee-${inv.annee}` }, `Revoir ${inv.annee} sur la frise `, el("span", { "aria-hidden": "true" }, "→")),
-        fiction && el("a", { class: "lien-fleche", href: "/futur.html" }, "Retour au futur (fiction) ", el("span", { "aria-hidden": "true" }, "→")))),
-    el("div", { class: "fiche-image" }, photo(inv, { decorative: false, legende: true, chargement: "eager", classe: "" })),
-    el("div", { class: "fiche-corps" },
-      el("div", { class: "fiche-corps__texte" },
-        inv.description && el("p", {}, inv.description),
-        inv.impact && el("figure", { class: "fiche-citation" }, el("blockquote", { style: "margin:0" }, el("p", {}, inv.impact)), el("figcaption", {}, "Ce qui a changé")),
-        inv.sources?.length > 0 && el("details", { class: "sources" }, el("summary", {}, "Sources"),
-          el("ul", {}, inv.sources.map((s) => el("li", {}, el("a", { href: s, rel: "noopener", target: "_blank" }, s)))))),
-      el("aside", { class: "cartel", "aria-labelledby": "titre-cartel" },
-        el("h2", { id: "titre-cartel" }, "Cartel"),
+    ouverture(
+      el("p", { class: "actions" }, badge(inv.nature)),
+      el("p", { class: "grande-annee", "aria-hidden": "true" }, String(inv.annee)),
+      el("h1", { class: "ouverture__titre" }, inv.titre),
+      el("p", { class: "ouverture__chapeau" }, inv.resume),
+      salle && rangSalle >= 0 && el("p", { class: "ouverture__meta" }, `${salle.nom} · invention ${rangSalle + 1} sur ${dansSalle.length}`)),
+    el("div", { class: "colonne" }, photo(inv, { decorative: false, legende: true, chargement: "eager" })),
+    el("div", { class: "colonne bloc" },
+      el("div", { class: "fiche-texte" }, inv.description && el("p", {}, inv.description)),
+      inv.impact && el("figure", { class: "citation" }, el("blockquote", {}, el("p", {}, inv.impact)), el("figcaption", {}, "Ce que cela a changé")),
+      el("section", { class: "cartel", "aria-labelledby": "titre-cartel" },
+        el("h2", { class: "visuellement-cache", id: "titre-cartel" }, "Cartel"),
         el("dl", {},
           el("dt", {}, "Année"), el("dd", {}, String(inv.annee)),
           el("dt", {}, "Nature"), el("dd", {}, badge(inv.nature)),
@@ -417,21 +334,27 @@ async function invention() {
           inv.origine && [el("dt", {}, "Origine"), el("dd", {}, ORIGINES[inv.origine] ?? inv.origine)],
           inv.acteurs?.length > 0 && [el("dt", {}, "Acteurs"), el("dd", {}, inv.acteurs.join(", "))],
           inv.lieu && [el("dt", {}, "Lieu"), el("dd", {}, inv.lieu)],
-          inv.tags?.length > 0 && [el("dt", {}, "Mots-clés"), el("dd", {}, el("ul", { class: "mots-cles" }, inv.tags.map((t) => el("li", {}, t))))]))),
-    nbImages > 1 && el("section", { class: "galerie", "aria-labelledby": "titre-galerie" },
-      el("h2", { class: "section-titre", id: "titre-galerie" }, "En ", serif("images")),
-      el("ul", { class: "galerie__liste" }, Array.from({ length: nbImages - 1 }, (_, k) =>
-        el("li", { "data-revele": "" }, photo(inv, { rang: k + 1, decorative: false, legende: true, classe: "cadre--43" }))))),
-    (visites.length || expos.length) && el("section", { class: "appartient", "aria-labelledby": "titre-appartient" },
-      el("h2", { class: "section-titre", id: "titre-appartient" }, "Retrouvez-la ", serif("aussi"), " dans"),
-      el("ul", {},
-        visites.map(({ p, k }) => el("li", {}, el("a", { href: `/parcours.html?id=${p.id}#etape-${k + 1}` }, p.titre,
-          el("small", {}, `Visite guidée · étape ${k + 1} sur ${p.inventions.length} · ${p.duree_min} min`)))),
-        expos.map((e) => el("li", {}, el("a", { href: `/expositions.html?id=${e.id}#${inv.id}` }, e.titre,
-          el("small", {}, `Exposition ${e.type === "permanente" ? "permanente" : `éphémère · ${statut(e)}`}`)))))),
-    (prec || suiv) && el("nav", { class: "voisins", "aria-label": "Inventions voisines dans le temps" },
-      prec ? voisin(prec, "← Invention précédente", "voisin--precedent") : el("span"),
-      suiv ? voisin(suiv, "Invention suivante →", "voisin--suivant") : el("span")),
+          inv.tags?.length > 0 && [el("dt", {}, "Mots-clés"), el("dd", {}, el("ul", { class: "mots-cles" }, inv.tags.map((t) => el("li", {}, t))))])),
+      inv.sources?.length > 0 && el("details", { class: "sources" }, el("summary", {}, "Sources"),
+        el("ul", {}, inv.sources.map((s) => el("li", {}, el("a", { href: s, rel: "noopener", target: "_blank" }, s)))))),
+    nbImages > 1 && el("section", { class: "colonne bloc", "aria-labelledby": "titre-galerie", style: "padding-top:0" },
+      el("h2", { class: "titre-bloc", id: "titre-galerie" }, "En ", em("images")),
+      el("ul", { class: "galerie" }, Array.from({ length: nbImages - 1 }, (_, k) =>
+        el("li", {}, photo(inv, { rang: k + 1, decorative: false, legende: true, classe: "cadre--43" }))))),
+    (visites.length > 0 || expos.length > 0) && el("section", { class: "colonne bloc", "aria-labelledby": "titre-aussi", style: "padding-top:0" },
+      el("h2", { class: "titre-bloc", id: "titre-aussi" }, "Aussi ", em("dans")),
+      el("ol", { class: "rangs" },
+        visites.map(({ p, k }) => rang({ href: `/parcours.html?id=${p.id}#etape-${k + 1}`, titre: p.titre,
+          resume: `Visite guidée, étape ${k + 1} sur ${p.inventions.length} · ${p.duree_min} min` })),
+        expos.map((e) => rang({ href: `/expositions.html?id=${e.id}#${e.type === "permanente" ? `annee-${inv.annee}` : inv.id}`, titre: e.titre,
+          resume: `${genre(e)}, ${e.type === "permanente" ? statut(e) : dates(e)}` })))),
+    el("nav", { class: "colonne bloc", "aria-labelledby": "titre-suite", style: "padding-top:0" },
+      el("h2", { class: "titre-bloc", id: "titre-suite" }, "Avant, ", em("après")),
+      el("ol", { class: "rangs" }, prec && voisine(prec, "Avant"), suiv && voisine(suiv, "Après")),
+      el("p", { class: "actions", style: "margin-top:2rem" },
+        salle && el("a", { class: "bouton bouton--secondaire", href: `/salles.html?id=${salle.id}#${inv.id}` }, `Revenir à la salle ${salle.nom}`),
+        !fiction && el("a", { class: "bouton bouton--secondaire", href: `/#annee-${inv.annee}` }, `Revoir ${inv.annee} sur la frise`),
+        fiction && el("a", { class: "bouton bouton--secondaire", href: "/futur.html" }, "Retour au futur (fiction)"))),
     ensuite("invention"),
   );
 }

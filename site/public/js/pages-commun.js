@@ -2,6 +2,7 @@
 // images avec crédits, révélations au scroll, récit mot à mot (comme l'accueil), fil d'Ariane, « Et ensuite ? ».
 // Le texte des données est toujours inséré via textContent (el() de musee.js), jamais innerHTML.
 import { credits, el } from "./musee.js";
+import { sprite } from "./pixels.js";
 
 export const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
 const borne = (min, max, v) => Math.min(max, Math.max(min, v));
@@ -58,8 +59,8 @@ function noterCredit(inv, c) {
 }
 export function sectionCredits() {
   listeCredits = el("ul", { class: "credits__liste" });
-  return el("section", { class: "credits enveloppe", "aria-labelledby": "titre-credits", hidden: "" },
-    el("h2", { id: "titre-credits", class: "section-titre" }, "Crédits des images"), listeCredits);
+  return el("section", { class: "credits colonne", "aria-labelledby": "titre-credits", hidden: "" },
+    el("h2", { id: "titre-credits" }, "Crédits des images"), listeCredits);
 }
 
 /**
@@ -95,31 +96,45 @@ export function badge(nature) {
 // ───────── Guidance ─────────
 /** Fil d'Ariane « où suis-je ». items : [{ texte, href? }], le dernier est la page courante. */
 export function ariane(items) {
-  return el("nav", { class: "ariane", "aria-label": "Vous êtes ici" },
+  return el("nav", { class: "ariane colonne", "aria-label": "Vous êtes ici" },
     el("ol", {}, items.map((it, i) =>
       el("li", {}, i === items.length - 1 || !it.href ? el("span", { "aria-current": "page" }, it.texte) : el("a", { href: it.href }, it.texte)))));
 }
 
+/** Ouverture centrée : sprite robot pixel, titre, chapeau, ligne de repères, actions. Enfants décalés à l'entrée. */
+export function ouverture(...enfants) {
+  const robot = sprite("robot", { taille: 3, etat: "repos" }).el;
+  const liste = [robot, ...enfants.flat().filter(Boolean)];
+  liste.forEach((n, k) => n.style?.setProperty("--k", String(k)));
+  return el("header", { class: "ouverture colonne" }, liste);
+}
+
+/**
+ * Rangée de choix (comme les choix du futur) : numéro, vignette facultative, titre, résumé, flèche.
+ * Tout le texte est dans le lien : il est lu en entier par les lecteurs d'écran.
+ */
+export function rang({ href, num, titre, resume, vignette }) {
+  return el("li", {}, el("a", { class: `rang${vignette ? " rang--image" : ""}`, href },
+    num !== undefined && el("span", { class: "rang__num", "aria-hidden": "true" }, num),
+    vignette && el("span", { class: "rang__vignette", "aria-hidden": "true" }, vignette),
+    el("span", { class: "rang__corps" }, el("span", { class: "rang__titre" }, titre), resume && el("span", { class: "rang__resume" }, resume)),
+    el("span", { class: "rang__fleche", "aria-hidden": "true" }, "→")));
+}
+
 const RUBRIQUES = [
-  { page: "accueil", href: "/", titre: "La frise 2006-2026", detail: "Vingt ans d'inventions, année par année", image: "inv-2026-01" },
-  { page: "salles", href: "/salles.html", titre: "Les salles", detail: "Six thèmes à parcourir librement", image: "inv-2021-01" },
-  { page: "parcours", href: "/parcours.html", titre: "Les visites guidées", detail: "Un fil, des étapes, une durée", image: "inv-2018-03" },
-  { page: "expositions", href: "/expositions.html", titre: "Les expositions", detail: "Permanente et éphémères", image: "inv-2019-01" },
-  { page: "futur", href: "/futur.html", titre: "Le futur 2027-2046", detail: "Anticipation (fiction) : jouez l'avenir", image: "inv-2017-02" },
+  { page: "accueil", href: "/", titre: "La frise 2006-2026", detail: "Les inventions, année par année." },
+  { page: "salles", href: "/salles.html", titre: "Les salles", detail: "Les inventions rangées par thème." },
+  { page: "parcours", href: "/parcours.html", titre: "Les visites guidées", detail: "Un parcours court, étape par étape." },
+  { page: "expositions", href: "/expositions.html", titre: "Les expositions", detail: "Une permanente et des sélections datées." },
+  { page: "futur", href: "/futur.html", titre: "Le futur 2027-2046", detail: "Un jeu d'anticipation (fiction)." },
 ];
 
-/** « Et ensuite ? » : cartes pleine largeur vers les autres rubriques (images décoratives, le lien porte le texte). */
-export function ensuite(pageCourante, titre = "Et ensuite ?") {
+/** « Et ensuite ? » : les autres rubriques, en rangées. */
+export function ensuite(pageCourante) {
   const autres = RUBRIQUES.filter((r) => r.page !== pageCourante);
-  return el("nav", { class: "ensuite", "aria-labelledby": "titre-ensuite" },
-    el("h2", { class: "section-titre", id: "titre-ensuite" }, titre),
-    el("ol", { class: "ensuite__liste", style: `--n:${autres.length}` }, autres.map((r, i) =>
-      el("li", {}, el("a", { class: "ensuite__carte", href: r.href },
-        el("img", { src: `/images/inventions/${r.image}/01.webp`, alt: "", loading: "lazy", decoding: "async", "data-no-parallax": "" }),
-        el("span", { class: "ensuite__num", "aria-hidden": "true" }, deux(i + 1)),
-        el("span", { class: "ensuite__titre" }, r.titre),
-        el("span", { class: "ensuite__detail" }, r.detail),
-      )))));
+  return el("nav", { class: "colonne bloc", "aria-labelledby": "titre-ensuite" },
+    el("h2", { class: "titre-bloc", id: "titre-ensuite" }, "Et ", el("em", {}, "ensuite"), " ?"),
+    el("ol", { class: "rangs" }, autres.map((r, i) => rang({ href: r.href, num: deux(i + 1), titre: r.titre, resume: r.detail }))));
 }
 
 // ───────── Révélations au scroll ─────────
@@ -166,25 +181,27 @@ export function animerRecits() {
 }
 
 /**
- * Barre de progression collante : « Étape 3 sur 10 — Titre ». etapes : [{ el, libelle }].
- * Apparaît quand on entre dans la première étape, disparaît après la dernière.
+ * Pastille de progression en bas d'écran (comme le HUD du futur) : « 03 / 10 · Titre » et un rail.
+ * etapes : [{ el, libelle }]. Visible entre la première et la dernière étape. Décorative : le même
+ * repère « Étape n sur N » est écrit dans chaque étape.
  */
-export function progression(etapes, prefixe) {
-  const texte = el("span", { class: "progression__texte" });
-  const barre = el("span", { class: "progression__barre", "aria-hidden": "true" });
-  const bandeau = el("div", { class: "progression", hidden: "" }, texte, barre);
+export function progression(etapes) {
+  const compte = el("span", { class: "progression__compte" });
+  const titre = el("span", { class: "progression__titre" });
+  const barre = el("span", { class: "progression__barre" });
+  const bandeau = el("div", { class: "progression", "aria-hidden": "true", hidden: "" },
+    el("span", { class: "progression__ligne" }, compte, titre), el("span", { class: "progression__rail" }, barre));
   let raf = 0;
   const maj = () => {
     raf = 0;
-    const repere = innerHeight * 0.4;
+    const repere = innerHeight * 0.5;
     let courant = -1;
     etapes.forEach((e, i) => { if (e.el.getBoundingClientRect().top <= repere) courant = i; });
     const derniere = etapes.at(-1)?.el.getBoundingClientRect();
-    const visible = courant >= 0 && !(derniere && derniere.bottom < repere * 0.5);
-    bandeau.hidden = !visible;
-    document.body.classList.toggle("avec-progression", visible);
-    if (!visible) return;
-    texte.replaceChildren(el("b", {}, deux(courant + 1)), `${prefixe} ${courant + 1} sur ${etapes.length} · ${etapes[courant].libelle}`);
+    bandeau.hidden = !(courant >= 0 && !(derniere && derniere.bottom < repere * 0.6));
+    if (bandeau.hidden) return;
+    compte.textContent = `${deux(courant + 1)} / ${deux(etapes.length)}`;
+    titre.textContent = etapes[courant].libelle;
     barre.style.setProperty("--avance", ((courant + 1) / etapes.length).toFixed(3));
   };
   addEventListener("scroll", () => (raf ||= requestAnimationFrame(maj)), { passive: true });
