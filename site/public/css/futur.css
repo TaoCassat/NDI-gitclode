@@ -514,3 +514,14 @@ body.futur {
   #scene > .vue:has(> .fin__alliance) .bilan li { padding: .55rem .6rem; }
   #scene > .vue:has(> .fin__alliance) .fin__alliance { margin-top: .5rem; }
 }
+
+/* Lien permanent pour passer le jeu (visible sur tous les écrans, dans la mention fiction) */
+.jeu__passer {
+  position: fixed; left: clamp(12px, 2vw, 24px); bottom: clamp(12px, 2vw, 24px); z-index: 40;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px;
+  background: #1b1b1b; color: #ffffff; font-weight: 600; text-decoration: none; white-space: nowrap;
+  letter-spacing: .06em; box-shadow: 0 4px 16px rgba(27, 27, 27, .18);
+}
+.jeu__passer:hover, .jeu__passer:focus-visible { background: #3a3a40; color: #ffffff; }
+.jeu__fiction > span[aria-hidden] { display: none; }
+@media (max-width: 743px) { .jeu__passer { font-size: 11px; min-height: 40px; padding: 0 .8rem; letter-spacing: .03em; } }
