@@ -1,16 +1,16 @@
 import { Suspense } from "react";
-import { DocAgentStudio } from "@/components/DocAgentStudio";
+import { DocAgentEntry } from "@/components/DocAgentEntry";
 
 export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-zinc-600">
-          Chargement de l&apos;atelier DocAgent…
+        <div className="flex min-h-screen items-center justify-center text-sm text-neutral-500">
+          Chargement de DocAgent…
         </div>
       }
     >
-      <DocAgentStudio />
+      <DocAgentEntry />
     </Suspense>
   );
 }

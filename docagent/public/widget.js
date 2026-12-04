@@ -99,7 +99,8 @@
   const params = new URLSearchParams(window.location.search);
   const invId = params.get("id");
   const isInventionId = invId && /^(inv|fut)-\d{4}(-\d{2})?$/.test(invId);
-  const embedUrl = `${origin}/?embed=1${isInventionId ? `&invention=${encodeURIComponent(invId)}` : ""}`;
+  const siteParam = `&site=${encodeURIComponent(window.location.origin)}`;
+  const embedUrl = `${origin}/?embed=1${siteParam}${isInventionId ? `&invention=${encodeURIComponent(invId)}` : ""}`;
   const fullUrl = `${origin}/${isInventionId ? `?invention=${encodeURIComponent(invId)}` : ""}`;
 
   const drawer = document.createElement("aside");
