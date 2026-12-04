@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Compass,
   Copy,
   Download,
   ExternalLink,
@@ -16,6 +17,7 @@ import {
   FileText,
   Info,
   Loader2,
+  Map as MapIcon,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -349,103 +351,103 @@ export function DocAgentWidget() {
               </p>
             </div>
 
-            {/* 3 lignes d'action légères */}
+            {/* 3 lignes d'action adaptées : fiche précise vs navigation générale du musée */}
             <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(
-                    "simplification",
-                    currentInvention
-                      ? `Analyse et explique simplement "${currentInvention.titre}" (${currentInvention.annee}) : contexte, impact et liens avec d'autres inventions du musée.`
-                      : "Présente les grands thèmes du musée et aide-moi à choisir une salle ou un parcours guidé.",
-                    "synthese",
-                  )
-                }
-                className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
-                    <FileSearch className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <div className="text-[13px] font-medium text-neutral-900">
-                      Analyser &amp; expliquer
-                    </div>
-                    <div className="text-[11px] text-neutral-500">
-                      Contexte, impact et liens avec le musée
+              {(currentInvention
+                ? [
+                    {
+                      icon: <FileSearch className="h-4 w-4" aria-hidden="true" />,
+                      title: "Analyser & expliquer",
+                      desc: "Contexte, impact et liens avec le musée",
+                      action: () =>
+                        void runAction(
+                          "simplification",
+                          `Analyse et explique simplement "${currentInvention.titre}" (${currentInvention.annee}) : contexte, impact et liens avec d'autres inventions du musée.`,
+                          "synthese",
+                        ),
+                    },
+                    {
+                      icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+                      title: "Vérifier la cohérence",
+                      desc: "Faits, dates et distinction réel / fiction",
+                      action: () =>
+                        void runAction(
+                          "verification",
+                          `Vérifie la cohérence de la fiche "${currentInvention.titre}" : faits, dates, distinction historique vs anticipation et points de vigilance.`,
+                          "coherence",
+                        ),
+                    },
+                    {
+                      icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+                      title: "Synthèse & export",
+                      desc: "Points clés structurés (.md, .json, .html)",
+                      action: () =>
+                        void runAction(
+                          "synthese",
+                          `Produis une synthèse structurée et directement exploitable sur "${currentInvention.titre}" (points clés, acteurs, impact, export).`,
+                          "synthese",
+                        ),
+                    },
+                  ]
+                : [
+                    {
+                      icon: <Compass className="h-4 w-4" aria-hidden="true" />,
+                      title: "Découvrir des inventions marquantes",
+                      desc: "Explorer les 6 salles (IA, espace, santé, planète, Lépine)",
+                      action: () =>
+                        void runAction(
+                          "complet",
+                          "Présente 5 inventions marquantes réparties dans les 6 salles du musée (avec leur année et salle) pour me donner envie de commencer ma visite.",
+                          "synthese",
+                        ),
+                    },
+                    {
+                      icon: <MapIcon className="h-4 w-4" aria-hidden="true" />,
+                      title: "Choisir une visite guidée",
+                      desc: "Comparer les parcours selon votre temps et vos envies",
+                      action: () =>
+                        void runAction(
+                          "synthese",
+                          "Compare les visites guidées (parcours) disponibles au musée selon leur durée et leur public, et recommande-moi par laquelle commencer.",
+                          "synthese",
+                        ),
+                    },
+                    {
+                      icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+                      title: "Réel (2006–2026) vs Futur (2027–2046)",
+                      desc: "Comprendre la séparation historique / anticipation",
+                      action: () =>
+                        void runAction(
+                          "verification",
+                          "Explique clairement comment le musée sépare les inventions historiques réelles (2006-2026) des scénarios d'anticipation fictionnels (2027-2046) et comment fonctionne la page Le futur.",
+                          "synthese",
+                        ),
+                    },
+                  ]
+              ).map((item) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={item.action}
+                  className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
+                      {item.icon}
+                    </span>
+                    <div>
+                      <div className="text-[13px] font-medium text-neutral-900">
+                        {item.title}
+                      </div>
+                      <div className="text-[11px] text-neutral-500">{item.desc}</div>
                     </div>
                   </div>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
-                  aria-hidden="true"
-                />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(
-                    "verification",
-                    currentInvention
-                      ? `Vérifie la cohérence de la fiche "${currentInvention.titre}" : faits, dates, distinction historique vs anticipation et points de vigilance.`
-                      : "Rappelle les règles de cohérence du musée : distinction entre faits historiques (2006-2026) et anticipation (2027-2046).",
-                    "coherence",
-                  )
-                }
-                className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <div className="text-[13px] font-medium text-neutral-900">
-                      Vérifier la cohérence
-                    </div>
-                    <div className="text-[11px] text-neutral-500">
-                      Faits, dates et distinction réel / fiction
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
-                  aria-hidden="true"
-                />
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(
-                    "synthese",
-                    currentInvention
-                      ? `Produis une synthèse structurée et directement exploitable sur "${currentInvention.titre}" (points clés, acteurs, impact, export).`
-                      : "Produis une synthèse structurée des salles et parcours guidés du musée pour organiser ma visite.",
-                    "synthese",
-                  )
-                }
-                className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
-                    <FileText className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <div className="text-[13px] font-medium text-neutral-900">
-                      Synthèse &amp; export
-                    </div>
-                    <div className="text-[11px] text-neutral-500">
-                      Points clés structurés (.md, .json, .html)
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
-                  aria-hidden="true"
-                />
-              </button>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
             </div>
 
             {/* Liens de navigation discrets sur une ligne */}
