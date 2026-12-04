@@ -13,8 +13,6 @@ const LIENS = [
   { href: "/expositions.html", texte: "Expositions", detail: "Sélections", page: "expositions", image: "inv-2019-01" },
   { href: "/futur.html", texte: "Futur", detail: "2027-2046", page: "futur", image: "inv-2017-02", fiction: true },
 ];
-// Crédits des vignettes (images/credits.json) : affichés en pied de menu.
-const CREDITS = "Images : NASA/Josh Valcarcel (DP), NASA/MSFC (DP), SpaceX (CC0), Event Horizon Telescope (CC BY 4.0), University of Warwick/Mark Garlick (CC BY 4.0).";
 
 function creer(tag, attrs = {}, ...enfants) {
   const n = document.createElement(tag);
@@ -28,7 +26,7 @@ const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)");
 document.documentElement.classList.add("avec-menu");
 
 const bouton = creer("button", { type: "button", class: "menu-bouton", "aria-expanded": "false", "aria-controls": "menu-principal" },
-  creer("span", { class: "menu-bouton__traits", "aria-hidden": "true" }, creer("span"), creer("span")),
+  creer("span", { class: "menu-bouton__traits", "aria-hidden": "true" }, creer("span"), creer("span"), creer("span")),
   creer("span", { class: "menu-bouton__libelle" }, "Menu"),
 );
 
@@ -53,11 +51,6 @@ const panneau = creer("nav", { class: "menu", id: "menu-principal", "aria-label"
     creer("p", { class: "menu__dates" }, "2006 — 2046"),
   ),
   liste,
-  creer("div", { class: "menu__pied" },
-    creer("p", {}, "Nuit de l'Info 2026", creer("br"), "Équipe Git Clode"),
-    creer("p", {}, "De 2006 à 2026, des faits réels.", creer("br"), "De 2027 à 2046, de l'anticipation (fiction)."),
-    creer("p", { class: "menu__credits" }, CREDITS),
-  ),
 );
 document.body.append(panneau, bouton);
 
