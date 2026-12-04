@@ -1,0 +1,220 @@
+/*
+ * Le récit 2027-2046 (anticipation / fiction) : le scénario du Pari 2046 en scrollytelling.
+ * DA du musée : fond papier blanc, encre #1b1b1b, Instrument Serif + Bricolage Grotesque,
+ * violet de l'anticipation. Les animations n'existent que sous html.recit-anime
+ * (ajoutée par JS hors prefers-reduced-motion) : sans elle, tout est lisible d'emblée.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/BricolageGrotesque-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/InstrumentSerif-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/InstrumentSerif-Italic.woff2") format("woff2");
+  font-weight: 400; font-style: italic; font-display: swap;
+}
+
+body.recit {
+  --fond: #ffffff;
+  --texte: #1b1b1b;
+  --texte-doux: #5d5a63;       /* 6.6:1 sur blanc */
+  --surface: #f6f4f2;
+  --violet: #5b2a86;            /* anticipation, 9.6:1 sur blanc */
+  --violet-clair: #e7aaff;
+  --violet-voile: #f6ecfb;
+  --sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --ease: cubic-bezier(.165, .84, .44, 1);
+  --gouttiere: max(1.25rem, var(--reserve-menu, 1rem));
+  --hauteur-frise: 64px;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--sans);
+  padding-bottom: var(--hauteur-frise);
+}
+.recit h1, .recit h2, .recit h3 { font-family: var(--serif); font-weight: 400; }
+.recit a { color: inherit; }
+.recit main { outline: none; }
+.recit__scenes { outline: none; }
+
+/* ───────── Prologue ───────── */
+.prologue {
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  max-width: 68rem; margin: 0 auto;
+  padding: calc(var(--hauteur-header, 88px) + 2rem) var(--gouttiere) 4rem;
+}
+.surtitre, .scene__chapitre, .scene__etiquette {
+  font-size: .8rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--violet); margin: 0 0 1.25rem;
+}
+.prologue__titre {
+  font-size: clamp(2.4rem, 5.6vw, 5.2rem); line-height: 1.02; letter-spacing: -.02em;
+  margin: 0 0 2rem; max-width: 20ch;
+}
+.prologue__titre em { display: block; color: var(--violet); }
+.prologue__chapo { font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.55; color: var(--texte-doux); max-width: 40rem; margin: 0 0 2.5rem; }
+.prologue__actions, .finale__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; }
+
+.bouton-recit {
+  display: inline-flex; align-items: center; min-height: 48px; padding: .75rem 1.6rem;
+  border-radius: 999px; background: var(--texte); color: #fff !important; text-decoration: none;
+  font-size: 1rem; transition: background .25s var(--ease);
+}
+.bouton-recit:hover { background: var(--violet); }
+.lien-jeu { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; text-underline-offset: .25em; color: var(--violet) !important; }
+.lien-jeu:hover { text-decoration-thickness: 2px; }
+
+/* ───────── Scènes ───────── */
+.scene, .finale {
+  max-width: 72rem; margin: 0 auto;
+  padding: clamp(5rem, 16vh, 10rem) var(--gouttiere) clamp(3rem, 8vh, 6rem);
+}
+.scene__annee {
+  font-family: var(--serif); font-size: clamp(7rem, 27vw, 22rem); line-height: .78; letter-spacing: -.05em;
+  color: var(--violet); margin: 0 0 .1em -.06em;
+  font-variant-numeric: lining-nums;
+}
+.scene__titre, .finale__titre {
+  font-size: clamp(2.2rem, 5.4vw, 4.6rem); line-height: 1.02; margin: 0; max-width: 16ch;
+}
+.finale__titre em { color: var(--violet); }
+
+/* Crise révélée mot à mot : bloc haut, contenu collant au centre de l'écran */
+.scene__crise { margin: clamp(2rem, 6vh, 4rem) 0; }
+.scene__crise-collant { max-width: 52rem; }
+.scene__crise-texte {
+  font-family: var(--serif); font-size: clamp(1.9rem, 4.4vw, 3.6rem); line-height: 1.12; letter-spacing: -.01em;
+  margin: 0 0 1.5rem;
+}
+.scene__question { font-size: clamp(1rem, 1.4vw, 1.2rem); color: var(--texte-doux); margin: 0; }
+.revele__mot { opacity: var(--p, 1); transition: opacity .12s linear; }
+
+.recit-anime .scene__crise { height: 210vh; margin: 0; }
+.recit-anime .scene__crise-collant {
+  position: sticky; top: 0; min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding-bottom: var(--hauteur-frise);
+}
+.recit-anime .revele__mot { --p: .12; }
+
+/* L'invention qui a sauvé l'Humanité */
+.sauvetage {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center; margin: clamp(2rem, 6vh, 4rem) 0 clamp(3rem, 8vh, 5rem);
+}
+.sauvetage__visuel {
+  position: relative; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden;
+  background: var(--violet-clair); color: var(--texte);
+  display: grid; padding: clamp(1rem, 2vw, 1.5rem);
+}
+.sauvetage__axe { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; align-self: start; }
+.sauvetage__annee { position: absolute; top: clamp(1rem, 2vw, 1.5rem); right: clamp(1rem, 2vw, 1.5rem); font-size: .9rem; }
+.sauvetage__numero {
+  font-family: var(--serif); font-style: italic; font-size: clamp(6rem, 16vw, 13rem); line-height: .8;
+  align-self: end; justify-self: start; color: var(--violet);
+}
+.sauvetage__titre { font-size: clamp(2rem, 4.6vw, 3.8rem); line-height: 1.02; margin: 0 0 1rem; }
+.sauvetage__resume { font-family: var(--serif); font-style: italic; font-size: clamp(1.3rem, 2.2vw, 1.8rem); line-height: 1.25; margin: 0 0 1rem; }
+.sauvetage__desc { font-size: 1.05rem; line-height: 1.6; color: var(--texte-doux); margin: 0 0 1.25rem; max-width: 34rem; }
+.sauvetage__nature, .pendant__nature {
+  display: inline-block; font-size: .75rem; letter-spacing: .06em; padding: .3rem .7rem; border-radius: 999px;
+  background: var(--violet-voile); color: var(--violet); margin: 0;
+}
+
+/* Pendant ce temps : inventions de la période (API) */
+.pendant { margin: 0 0 clamp(2rem, 6vh, 4rem); }
+.pendant__titre { font-size: clamp(1.5rem, 2.6vw, 2.2rem); margin: 0 0 1rem; }
+.pendant__liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.pendant__item { display: grid; grid-template-columns: auto 1fr; gap: .9rem; padding: 1rem 1.1rem; background: var(--surface); border-radius: 6px; }
+.pendant__an { font-family: var(--serif); font-size: 1.6rem; line-height: 1; color: var(--violet); }
+.pendant__corps { display: grid; gap: .35rem; justify-items: start; }
+.pendant__lien { font-size: 1.02rem; text-underline-offset: .2em; }
+.pendant__resume { font-size: .92rem; line-height: 1.45; color: var(--texte-doux); }
+
+/* Pont vers la suite */
+.pont { margin: 0; }
+.pont__texte {
+  font-family: var(--serif); font-style: italic; font-size: clamp(1.7rem, 3.8vw, 3.2rem); line-height: 1.15;
+  max-width: 46rem; margin: clamp(2rem, 6vh, 4rem) auto; text-align: center;
+}
+.recit-anime .pont { height: 170vh; }
+.recit-anime .pont__collant { position: sticky; top: 0; min-height: 100svh; display: flex; align-items: center; justify-content: center; padding-bottom: var(--hauteur-frise); }
+
+/* ───────── Finale 2046 ───────── */
+.finale { padding-bottom: clamp(4rem, 12vh, 8rem); }
+.finale__alliance { margin: clamp(2rem, 6vh, 4rem) 0; }
+.finale__alliance img { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--surface); }
+.finale__alliance figcaption { margin-top: .75rem; font-size: .95rem; color: var(--texte-doux); }
+.finale__alliance figcaption em { font-family: var(--serif); font-size: 1.2em; color: var(--violet); }
+.finale__musee { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: 0 0 2.5rem; max-width: 40rem; }
+.finale__musee .pendant__resume { grid-column: 2; }
+
+.chrono { list-style: none; margin: 0 0 3rem; padding: 0; display: grid; gap: .5rem; }
+.chrono li {
+  display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto minmax(0, 1.3fr); gap: 1rem; align-items: baseline;
+  padding: 1rem 1.1rem; background: var(--surface); border-radius: 6px;
+}
+.chrono__an { font-family: var(--serif); font-size: 1.8rem; line-height: 1; color: var(--violet); text-decoration: none; }
+.chrono__an:hover { text-decoration: underline; }
+.chrono__crise { color: var(--texte-doux); }
+.chrono__fleche { color: var(--violet); }
+.chrono__sauve { font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+
+/* ───────── Apparitions (une seule fois, IntersectionObserver) ───────── */
+.recit-anime .apparait { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.recit-anime .apparait.est-visible { opacity: 1; transform: none; }
+
+/* ───────── Frise collante (bas d'écran) ───────── */
+.frise-recit {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+  min-height: var(--hauteur-frise);
+  display: flex; align-items: center; gap: 1rem 2rem;
+  padding: .5rem 170px .5rem var(--gouttiere); /* à droite : bulle DocAgent (#docagent-fab) */
+  background: rgba(255, 255, 255, .94);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.frise-recit__mention {
+  margin: 0; font-size: .8rem; letter-spacing: .04em; white-space: nowrap;
+  padding: .35rem .8rem; border-radius: 999px; background: var(--violet); color: #fff;
+}
+.frise-recit__annees { list-style: none; margin: 0; padding: 0; display: flex; gap: .25rem; }
+.frise-recit__an {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; padding: 0 .65rem;
+  border-radius: 999px; text-decoration: none; font-family: var(--serif); font-size: 1.15rem; color: var(--texte-doux);
+  transition: background .25s var(--ease), color .25s var(--ease);
+}
+.frise-recit__an:hover { color: var(--texte); background: var(--surface); }
+.frise-recit__an[aria-current] { background: var(--violet-clair); color: var(--texte); }
+.frise-recit__rail { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--surface); }
+.frise-recit__barre { display: block; height: 100%; background: var(--violet); transform-origin: left; transform: scaleX(0); }
+
+.recit__chargement { text-align: center; color: var(--texte-doux); padding: 4rem 1rem; }
+
+/* ───────── Mobile ───────── */
+@media (max-width: 743px) {
+  body.recit { --hauteur-frise: 92px; }
+  .sauvetage { grid-template-columns: 1fr; }
+  .sauvetage__visuel { aspect-ratio: 16 / 10; }
+  .frise-recit { flex-direction: column; align-items: stretch; justify-content: center; gap: .35rem; padding-inline: 1rem; }
+  .frise-recit__mention { align-self: flex-start; font-size: .72rem; }
+  .frise-recit__annees { margin: 0 130px 0 0; justify-content: space-between; } /* bulle DocAgent à droite */
+  .frise-recit__an { min-width: 40px; padding: 0 .2rem; font-size: 1.05rem; }
+  .chrono li { grid-template-columns: 4rem 1fr; gap: .25rem 1rem; }
+  .chrono__fleche { display: none; }
+  .chrono__sauve { grid-column: 2; }
+  .recit-anime .scene__crise { height: 180vh; }
+  .recit-anime .pont { height: 150vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revele__mot { --p: 1 !important; transition: none; }
+  .apparait { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .frise-recit__an, .bouton-recit { transition: none; }
+}
