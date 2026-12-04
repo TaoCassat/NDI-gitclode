@@ -398,13 +398,5 @@
   .recit__lien { transition: none; }
 }
 
-/* ───────────── Logo Nuit de l'Info 2026, en haut au centre (full noir) ───────────── */
-.logo-ndi {
-  position: absolute; top: calc(var(--hauteur-header, 64px) + clamp(8px, 1vw, 18px)); left: 50%; translate: -50% 0; z-index: 100;
-  width: clamp(46px, 4.4vw, 76px); color: #000000;
-  pointer-events: none;
-}
-.logo-ndi svg { display: block; width: 100%; height: auto; }
-
 /* Rien ne doit élargir la page en mobile (le bouton de menu reste collé au bord droit de l'écran). */
 html:has(body.accueil), body.accueil { overflow-x: clip; }

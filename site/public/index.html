@@ -25,7 +25,7 @@
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
   <header class="entete">
     <div class="conteneur">
-      <a class="logo" href="/">Musée des réussites de l'Humanité</a>
+      <a class="logo" href="/" aria-label="Accueil · Musée des réussites de l'Humanité"><img class="logo__ndi" src="/img/logo-ndi.svg" alt="Nuit de l'Info 2026" width="29" height="48" data-no-parallax></a>
       <nav class="nav" aria-label="Navigation principale">
         <ul>
           <li><a href="/" aria-current="page">Frise 2006-2026</a></li>
@@ -37,73 +37,6 @@
       </nav>
     </div>
   </header>
-  <!-- Logo officiel Nuit de l'Info 2026 (même dessin que /img/logo-ndi.svg), en haut au centre ; il apparaît à la fin du chargement. -->
-  <div class="logo-ndi">
-    <svg class="ndi-logo" xmlns="http://www.w3.org/2000/svg" viewBox="120 20 330 545" role="img" aria-label="Nuit de l'Info 2026">
-      <title>Nuit de l'Info 2026</title>
-      <style>
-        .ndi-logo { overflow: visible; }
-        .ndi-lune, .ndi-bulle, .ndi-bandeau { transform-box: view-box; }
-        .ndi-lune { transform-origin: 240px 195px; animation: ndi-lune-entree 1.2s cubic-bezier(.23, 1, .32, 1) both, ndi-lune-oscille 6s ease-in-out 1.2s infinite alternate; }
-        .ndi-bulle { transform-origin: 282px 190px; animation: ndi-bulle 0.7s cubic-bezier(.34, 1.56, .64, 1) .5s both; }
-        .ndi-texte { animation: ndi-fondu .6s ease-out .8s both; }
-        .ndi-bandeau { transform-origin: 282px 490px; animation: ndi-tampon .45s cubic-bezier(.55, 0, .7, .2) 1.2s both; }
-        @keyframes ndi-lune-entree { from { transform: rotate(-25deg); opacity: 0; } to { transform: rotate(0); opacity: 1; } }
-        @keyframes ndi-lune-oscille { from { transform: rotate(0); } to { transform: rotate(4deg); } }
-        @keyframes ndi-bulle { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        @keyframes ndi-fondu { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-        @keyframes ndi-tampon { from { transform: scale(1.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) {
-          .ndi-lune, .ndi-bulle, .ndi-texte, .ndi-bandeau { animation: none; }
-        }
-      </style>
-      <defs>
-        <mask id="ndi-croissant">
-          <rect x="0" y="0" width="560" height="580" fill="#fff"/>
-          <circle cx="302" cy="166" r="100" fill="#000"/>
-          <ellipse cx="178" cy="150" rx="10" ry="15" fill="#000"/>
-          <circle cx="190" cy="112" r="6" fill="#000"/>
-          <ellipse cx="196" cy="247" rx="13" ry="9" transform="rotate(20 196 247)" fill="#000"/>
-          <circle cx="248" cy="271" r="8" fill="#000"/>
-          <circle cx="228" cy="280" r="4" fill="#000"/>
-        </mask>
-        <mask id="ndi-bandeau-masque">
-          <rect x="0" y="0" width="560" height="580" fill="#fff"/>
-          <text x="282" y="522" fill="#000" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" font-size="96" text-anchor="middle">2026</text>
-        </mask>
-      </defs>
-
-      <!-- Lune-chronomètre -->
-      <g class="ndi-lune" fill="#000000">
-        <g transform="rotate(12 235 70)">
-          <rect x="223" y="52" width="22" height="34" rx="4"/>
-          <rect x="203" y="30" width="62" height="26" rx="8"/>
-        </g>
-        <g transform="rotate(-38 165 95)">
-          <rect x="157" y="72" width="18" height="30" rx="4"/>
-          <rect x="143" y="62" width="46" height="16" rx="6"/>
-        </g>
-        <circle cx="240" cy="195" r="118" mask="url(#ndi-croissant)"/>
-      </g>
-
-      <!-- Bulle de dialogue -->
-      <path class="ndi-bulle" d="M300 80H416Q434 80 434 98V196Q434 214 416 214H300Q282 214 282 196V192L240 183L282 166V98Q282 80 300 80Z"
-            fill="none" stroke="#000000" stroke-width="9" stroke-linejoin="round"/>
-
-      <!-- Texte -->
-      <g class="ndi-texte" fill="#000000" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" text-anchor="middle">
-        <text x="282" y="356" font-size="40" letter-spacing="1">LA NUIT DE L'</text>
-        <text x="282" y="424" font-size="74" letter-spacing="2">INFO</text>
-      </g>
-
-      <!-- Bandeau 2026, effet tampon -->
-      <g class="ndi-bandeau">
-        <g transform="rotate(-3 282 490)">
-          <path d="M150 442L414 447L411 540L153 535Z" fill="#000000" mask="url(#ndi-bandeau-masque)"/>
-        </g>
-      </g>
-    </svg>
-  </div>
   <div class="page" id="page">
 
     <main id="principal" tabindex="-1">
