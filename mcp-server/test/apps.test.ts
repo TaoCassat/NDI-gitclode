@@ -81,9 +81,13 @@ describe("MCP Apps", () => {
     assert.match(html, /^<!doctype html>/i);
     assert.match(html, /Anticipation : contenu de fiction/);
     assert.match(html, /obtenir_fin_du_futur/);
-    // Rien de chargé d'ailleurs : ni script, ni feuille de style, ni police externes.
-    assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=|@import|url\(\s*["']?https?:/i);
-    // Seule origine externe citée dans le code : celle des images (déclarée dans la CSP).
+    // Rien de chargé d'ailleurs : ni script ni feuille de style externes.
+    assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=|@import/i);
+    // Seules URL de CSS externes : les polices du site du musée (même origine, déclarée dans la CSP).
+    const urlsCss = [...html.matchAll(/url\(\s*["']?(https?:[^"')\s]+)/gi)].map((m) => m[1]);
+    assert.ok(urlsCss.length > 0);
+    for (const u of urlsCss) assert.match(u, new RegExp(`^${ORIGINE_IMAGES.replace(/\./g, "\\.")}/fonts/[A-Za-z-]+\\.woff2$`));
+    // Seule origine externe citée dans le code : celle du site (images et polices, déclarée dans la CSP).
     const origines = new Set(html.match(/https:\/\/[a-z0-9.-]+\.vercel\.app/g));
     assert.deepEqual([...origines], [ORIGINE_IMAGES]);
     // Jamais d'innerHTML écrit par notre code (ui/app.ts).
