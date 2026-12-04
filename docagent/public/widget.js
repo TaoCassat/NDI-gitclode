@@ -22,32 +22,91 @@
       right: calc(var(--reserve-menu, 0px) + 20px);
       bottom: 20px;
       z-index: 9998;
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
       min-height: 44px;
-      padding: 10px 18px;
-      border-radius: 2px;
-      border: 1px solid #1b1b1b;
-      background: #1b1b1b;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
       color: #faf8f4;
-      font: 500 13px/1 "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
-      letter-spacing: 0.02em;
       cursor: pointer;
-      box-shadow: 0 10px 28px rgba(27, 27, 27, 0.16);
-      transition: background-color 0.25s cubic-bezier(0.23, 1, 0.32, 1), color 0.25s cubic-bezier(0.23, 1, 0.32, 1), transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    #docagent-fab .docagent-fab-mark {
-      font: italic 400 17px/1 "Instrument Serif", Georgia, "Times New Roman", serif;
-      letter-spacing: 0;
+      filter: drop-shadow(0 8px 20px rgba(27, 27, 27, 0.22));
+      transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1), filter 0.28s ease;
     }
     #docagent-fab:hover {
-      background: #faf8f4;
-      color: #1b1b1b;
+      transform: translateY(-2px) scale(1.04);
+      filter: drop-shadow(0 12px 26px rgba(27, 27, 27, 0.28));
     }
     #docagent-fab:focus-visible {
       outline: 3px solid #0b57d0;
-      outline-offset: 3px;
+      outline-offset: 4px;
+    }
+    #docagent-fab svg {
+      display: block;
+      width: 54px;
+      height: 54px;
+    }
+    #docagent-fab .docagent-eyes {
+      transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s ease;
+    }
+    #docagent-fab .docagent-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    #docagent-fab:hover .docagent-eyes {
+      transform: translate(1.2px, -1px);
+    }
+    #docagent-fab:hover .docagent-eye {
+      animation: docagent-blink 1.6s ease-in-out 1;
+    }
+    @keyframes docagent-blink {
+      0%, 100% { transform: scaleY(1); }
+      45% { transform: scaleY(1); }
+      52% { transform: scaleY(0.12); }
+      60% { transform: scaleY(1); }
+    }
+    #docagent-fab .docagent-close-icon {
+      opacity: 0;
+      transform: scale(0.75);
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    #docagent-fab[aria-expanded="true"] .docagent-eyes {
+      opacity: 0;
+    }
+    #docagent-fab[aria-expanded="true"] .docagent-close-icon {
+      opacity: 1;
+      transform: scale(1);
+    }
+    #docagent-fab::after {
+      content: "DocAgent";
+      position: absolute;
+      right: calc(100% + 10px);
+      top: 50%;
+      transform: translateY(-50%) translateX(4px);
+      padding: 5px 10px;
+      border-radius: 2px;
+      border: 1px solid #1b1b1b;
+      background: #faf8f4;
+      color: #1b1b1b;
+      font: italic 400 15px/1.1 "Instrument Serif", Georgia, "Times New Roman", serif;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 6px 16px rgba(27, 27, 27, 0.12);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    #docagent-fab:hover::after,
+    #docagent-fab:focus-visible::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+    #docagent-fab[aria-expanded="true"]::after {
+      opacity: 0;
     }
 
     #docagent-drawer {
@@ -135,9 +194,22 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #docagent-fab,
+      #docagent-fab::after,
+      #docagent-fab .docagent-eyes,
+      #docagent-fab .docagent-close-icon,
       #docagent-drawer-actions a,
       #docagent-drawer-actions button {
         transition: none;
+        animation: none;
+      }
+      #docagent-fab:hover {
+        transform: none;
+      }
+      #docagent-fab:hover .docagent-eyes {
+        transform: none;
+      }
+      #docagent-fab:hover .docagent-eye {
+        animation: none;
       }
     }
   `;
@@ -162,11 +234,16 @@
   bar.id = "docagent-drawer-bar";
   const title = document.createElement("div");
   title.id = "docagent-drawer-title";
+  title.style.alignItems = "center";
+  const titleIcon = document.createElement("span");
+  titleIcon.setAttribute("aria-hidden", "true");
+  titleIcon.style.display = "inline-flex";
+  titleIcon.innerHTML = `<svg width="20" height="20" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M24 3C36.8 3 45 10.8 45 24.4C45 37.8 36.2 45 23.6 45C11 45 3 37.4 3 24C3 10.6 11.2 3 24 3Z" fill="#1b1b1b"/><rect x="17.5" y="21.5" width="4.6" height="10" rx="2.3" fill="#faf8f4"/><rect x="27.2" y="21.5" width="4.6" height="10" rx="2.3" fill="#faf8f4"/></svg>`;
   const titleBrand = document.createElement("strong");
   titleBrand.textContent = "DocAgent";
   const titleSub = document.createElement("span");
   titleSub.textContent = "· Guide éditorial";
-  title.append(titleBrand, titleSub);
+  title.append(titleIcon, titleBrand, titleSub);
   const actions = document.createElement("div");
   actions.id = "docagent-drawer-actions";
 
@@ -195,18 +272,27 @@
   fab.type = "button";
   fab.setAttribute("aria-expanded", "false");
   fab.setAttribute("aria-controls", "docagent-drawer");
-  const fabMark = document.createElement("span");
-  fabMark.className = "docagent-fab-mark";
-  fabMark.setAttribute("aria-hidden", "true");
-  fabMark.textContent = "DocAgent";
-  const fabLabel = document.createElement("span");
-  fabLabel.textContent = "· Guide";
-  fab.append(fabMark, fabLabel);
+  fab.setAttribute("aria-label", "Ouvrir DocAgent, l'assistant du musée");
+  fab.innerHTML = `<svg width="54" height="54" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M24 3C36.8 3 45 10.8 45 24.4C45 37.8 36.2 45 23.6 45C11 45 3 37.4 3 24C3 10.6 11.2 3 24 3Z" fill="#1b1b1b" stroke="#faf8f4" stroke-width="1.5"/>
+    <g class="docagent-eyes">
+      <rect class="docagent-eye" x="17.5" y="21.5" width="4.6" height="10" rx="2.3" fill="#faf8f4"/>
+      <rect class="docagent-eye" x="27.2" y="21.5" width="4.6" height="10" rx="2.3" fill="#faf8f4"/>
+    </g>
+    <g class="docagent-close-icon" stroke="#faf8f4" stroke-width="2.6" stroke-linecap="round">
+      <line x1="17.5" y1="17.5" x2="30.5" y2="30.5"/>
+      <line x1="30.5" y1="17.5" x2="17.5" y2="30.5"/>
+    </g>
+  </svg>`;
 
   let loaded = false;
   function setOpen(next) {
     drawer.dataset.open = next ? "true" : "false";
     fab.setAttribute("aria-expanded", next ? "true" : "false");
+    fab.setAttribute(
+      "aria-label",
+      next ? "Fermer DocAgent" : "Ouvrir DocAgent, l'assistant du musée",
+    );
     if (next && !loaded) {
       iframe.src = embedUrl;
       loaded = true;

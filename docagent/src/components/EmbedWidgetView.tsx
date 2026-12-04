@@ -25,6 +25,7 @@ import type {
 } from "@/lib/types";
 import { AgentPipelineBar } from "./AgentPipelineBar";
 import { DiffViewer } from "./DiffViewer";
+import { DocAgentMascot } from "./DocAgentMascot";
 
 type RunMode = "complet" | "correction" | "verification" | "synthese" | "simplification";
 type EmbedTab = "diff" | "anomalies" | "synthese" | "exporter";
@@ -128,7 +129,7 @@ export function EmbedWidgetView({
       {/* 1. Compact top strip */}
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#d8d4cc] bg-[#fffcf8] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-3.5 w-3.5 shrink-0 text-[#555555]" aria-hidden="true" />
+          <DocAgentMascot size={18} className="shrink-0" />
           <span className="truncate font-serif text-base text-[#1b1b1b]">{docTitle}</span>
           {natureInfo && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2 py-0.5 text-[10px] font-medium text-[#1b1b1b]">
@@ -247,8 +248,8 @@ export function EmbedWidgetView({
             {/* Direct answer bubble */}
             <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3 text-xs leading-relaxed text-[#1b1b1b]">
               <div className="mb-1 flex items-center justify-between text-[11px] text-[#555555]">
-                <span className="inline-flex items-center gap-1 font-serif text-sm italic text-[#1b1b1b]">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-serif text-sm italic text-[#1b1b1b]">
+                  <DocAgentMascot size={16} className="shrink-0" />
                   DocAgent
                 </span>
                 <span className="font-mono text-[10px]">

@@ -19,7 +19,6 @@ import {
   Loader2,
   Map as MapIcon,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -30,6 +29,7 @@ import type {
   DocumentIssue,
   Nature,
 } from "@/lib/types";
+import { DocAgentMascot } from "./DocAgentMascot";
 
 interface CatalogueItem {
   id: string;
@@ -330,9 +330,12 @@ export function DocAgentWidget() {
           <div className="flex flex-1 flex-col justify-between gap-4 px-5 py-5">
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <p className="font-serif text-[12px] uppercase tracking-[0.14em] text-[#555555]">
-                  Compagnon du musée
-                </p>
+                <div className="flex items-center gap-2">
+                  <DocAgentMascot size={22} className="shrink-0" />
+                  <p className="font-serif text-[12px] uppercase tracking-[0.14em] text-[#555555]">
+                    Compagnon du musée
+                  </p>
+                </div>
                 <h1 className="font-serif text-[26px] font-normal leading-[1.08] tracking-[-0.01em] text-[#1b1b1b]">
                   {currentInvention ? (
                     <>
@@ -510,8 +513,8 @@ export function DocAgentWidget() {
             )}
 
             <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3.5">
-              <div className="mb-1 flex items-center gap-1.5 font-serif text-sm italic text-[#555555]">
-                <Sparkles className="h-3 w-3 text-[#1b1b1b]" aria-hidden="true" />
+              <div className="mb-1.5 flex items-center gap-1.5 font-serif text-sm italic text-[#555555]">
+                <DocAgentMascot size={17} className="shrink-0" />
                 DocAgent
               </div>
               <p className="text-[13px] leading-relaxed text-[#1b1b1b]">

@@ -32,6 +32,7 @@ import type {
 } from "@/lib/types";
 import { AgentPipelineBar } from "./AgentPipelineBar";
 import { DiffViewer } from "./DiffViewer";
+import { DocAgentMascot } from "./DocAgentMascot";
 import { EmbedWidgetView } from "./EmbedWidgetView";
 
 interface CatalogueItem {
@@ -427,10 +428,8 @@ export function DocAgentStudio() {
         >
           {/* En-tête marque */}
           <div className="flex h-12 items-center justify-between border-b border-[#d8d4cc] bg-[#fffcf8] px-3.5">
-            <div className="flex items-baseline gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-[2px] bg-[#1b1b1b] font-serif text-sm italic text-[#faf8f4]">
-                D
-              </span>
+            <div className="flex items-center gap-2">
+              <DocAgentMascot size={24} className="shrink-0" />
               <span className="font-serif text-xl italic tracking-tight text-[#1b1b1b]">
                 DocAgent
               </span>
@@ -965,8 +964,8 @@ export function DocAgentStudio() {
                     isEmbed ? "py-10" : "py-20"
                   }`}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-[2px] border border-[#d8d4cc] bg-white text-[#1b1b1b]">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <div className="flex h-11 w-11 items-center justify-center">
+                    <DocAgentMascot size={40} />
                   </div>
                   <p className="font-serif text-xl text-[#1b1b1b]">
                     Prêt à analyser <em className="italic">votre document</em>
@@ -981,7 +980,10 @@ export function DocAgentStudio() {
                   {/* Réponse directe de l'assistant */}
                   <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3.5 text-xs leading-relaxed text-[#1b1b1b]">
                     <div className="mb-1 flex items-center justify-between text-[11px] text-[#555555]">
-                      <span className="font-serif text-sm italic text-[#1b1b1b]">DocAgent</span>
+                      <span className="inline-flex items-center gap-1.5 font-serif text-sm italic text-[#1b1b1b]">
+                        <DocAgentMascot size={16} className="shrink-0" />
+                        DocAgent
+                      </span>
                       <span className="font-mono text-[10px]">
                         {(result.dureeTotaleMs / 1000).toFixed(1)}s · {result.modele}
                       </span>
