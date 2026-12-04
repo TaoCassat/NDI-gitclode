@@ -720,14 +720,30 @@ body.futur {
 .hud__jetons-val { font: italic 400 20px/1 var(--serif); font-variant-numeric: tabular-nums; }
 .hud__score-val.est-rouleau { letter-spacing: .02em; }
 
-/* Bouton croupier : contour pointillé (il peut bluffer) */
-.futur .pilule-btn--croupier { border-style: dashed; }
-.futur .pilule-btn--croupier:disabled { cursor: default; opacity: 1; background: transparent; color: #1b1b1b; }
-.croupier { width: 100%; max-width: 40rem; display: grid; gap: .2rem; text-align: left; }
-.croupier__regle { margin: 0; font-size: 12.5px; color: var(--texte-doux); text-align: center; }
+/* Croupier IA : un bloc à part, juste au-dessus des cartes (cadre pointillé = il peut bluffer) */
+.croupier {
+  width: 100%; display: grid; gap: .55rem; padding: .7rem .9rem;
+  border: 1px dashed #1b1b1b; text-align: left;
+}
+.croupier__tete { display: flex; align-items: center; gap: .75rem 1rem; }
+.croupier__tete .pixel-scene { flex: none; margin: 0; }
+.croupier__qui { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.croupier__nom { margin: 0; font: 400 clamp(17px, 16px + .3vw, 20px)/1.15 var(--sans); letter-spacing: -.03em; }
+.croupier__nom kbd {
+  display: inline-block; margin-left: .3rem; padding: 0 .35rem; border: 1px solid #1b1b1b;
+  font: 400 11px/1.5 var(--sans); vertical-align: middle;
+}
+.croupier__regle { margin: 0; font-size: 13px; line-height: 1.35; color: var(--texte-doux); }
+.futur .croupier__btn { flex: none; min-height: 44px; padding: .5rem 1.1rem; font-size: 14px; }
+.futur .croupier__btn:disabled { cursor: default; opacity: 1; background: transparent; color: #1b1b1b; border: 1px solid #1b1b1b; }
+.croupier__corps:empty { display: none; }
+@media (max-width: 600px) {
+  .croupier__tete { flex-wrap: wrap; }
+  .futur .croupier__btn { width: 100%; }
+}
 .croupier__meta { margin: 0; font: 400 11px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--texte-doux); }
 .croupier__texte {
-  margin: 0; padding: .55rem .85rem; border-left: 2px solid #1b1b1b;
+  margin: 0; padding: .1rem 0 .1rem .85rem; border-left: 2px solid #1b1b1b;
   font: italic 400 clamp(16px, 15px + .3vw, 19px)/1.35 var(--serif); color: #1b1b1b;
 }
 .choix__cote { font: 400 11.5px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--texte-doux); }
@@ -788,3 +804,19 @@ body.futur {
 /* Jackpot (code secret) : le HUD se souligne un instant, sans clignoter */
 .est-jackpot .jeu__hud { border-top-width: 3px; transition: border-top-width .3s; }
 @media (prefers-reduced-motion: reduce) { .hud__score-val.est-rouleau { letter-spacing: 0; } }
+
+/* ───────────── Tuto « Comment jouer » (4 étapes, avant la première partie) ───────────── */
+.tuto { max-width: 34rem; }
+.tuto__surtitre { margin: 0; font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--texte-doux); }
+.tuto__visuel { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.tuto__visuel .coeur { width: 34px; height: 34px; }
+.tuto__pilule {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 1.1rem; border: 1px solid var(--alerte);
+  background: var(--alerte); color: #fff; font: 400 15px/1 var(--sans);
+}
+.tuto__titre { margin: 0; font: 400 clamp(30px, 22px + 2.2vw, 52px)/1.05 var(--sans); letter-spacing: -.045em; text-wrap: balance; }
+.tuto__texte { margin: 0; font-size: clamp(16px, 15px + .35vw, 20px); line-height: 1.45; color: #2b2b30; text-wrap: pretty; }
+.tuto__points { list-style: none; margin: .25rem 0 0; padding: 0; display: flex; gap: .45rem; }
+.tuto__points li { width: 22px; height: 3px; background: rgb(27 27 27 / .18); }
+.tuto__points li.est-actif { background: #1b1b1b; }
+.tuto__revoir { padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: .22em; min-height: 44px; }

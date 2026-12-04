@@ -161,7 +161,10 @@ function afficherOuverture() {
 
   const annee0 = jeu.epoques[0]?.crise.annee ?? 2029;
   const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${annee0} →`);
-  btnEntrer.addEventListener("click", () => demarrer(true));
+  btnEntrer.addEventListener("click", () => lancer());
+
+  const btnTuto = el("button", { type: "button", class: "fin__lien-salles tuto__revoir" }, "Comment jouer ?");
+  btnTuto.addEventListener("click", () => transitionBlocs(() => afficherTuto(null)));
 
   // Mode aléatoire : la roulette tire une règle, les cartes sont mélangées.
   const rouleau = el("span", { class: "roulette__rouleau" }, "Mode aléatoire");
@@ -171,7 +174,7 @@ function afficherOuverture() {
     el("span", { class: "roulette__libelle" }, "Roulette"), rouleau);
   let tiree = null;
   btnRoulette.addEventListener("click", async () => {
-    if (tiree) { demarrer(true, tiree); return; }
+    if (tiree) { lancer(tiree); return; }
     btnRoulette.disabled = true;
     tiree = await tournerRoulette((nom) => { rouleau.textContent = nom; }, immobile());
     btnRoulette.disabled = false;
@@ -200,9 +203,79 @@ function afficherOuverture() {
       ),
       el("div", { class: "ouverture__actions" }, btnEntrer, btnRoulette),
       detail, annonce,
-      el("p", { class: "ouverture__actions" }, el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →")),
+      el("p", { class: "ouverture__actions" }, btnTuto,
+        el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →")),
     ),
   );
+}
+
+/* ───────────── Tuto : 4 cartes avant la première partie (comme dans tout jeu) ───────────── */
+const CLE_TUTO = "pari2046-tuto-vu";
+const tutoVu = () => { try { return localStorage.getItem(CLE_TUTO) === "1"; } catch { return false; } };
+
+/** Lance une partie ; la toute première fois, le tuto passe avant. */
+function lancer(regle = null) {
+  if (tutoVu()) demarrer(true, regle);
+  else transitionBlocs(() => afficherTuto(regle));
+}
+
+function afficherTuto(regle = null, etape = 0) {
+  arreterScrollRecit();
+  arreterTimer();
+  majHud(false);
+  jeu.vue = "tuto";
+  const r = regle ?? REGLE_NORMALE;
+  const ETAPES = [
+    {
+      visuel: () => [creerCoeur(true), creerCoeur(true), creerCoeur(true)],
+      titre: "3 vies, 4 crises",
+      texte: `À chaque crise, choisissez la carte qui a vraiment sauvé l'Humanité. Bonne réponse : +${100 + r.bonus} points. Erreur : -1 vie. Vous avez ${r.duree} secondes.`,
+    },
+    {
+      visuel: () => [el("span", { class: "tuto__pilule" }, "All-in")],
+      titre: "All-in : quitte ou double",
+      texte: "Le bouton All-in, au-dessus des cartes, double les points… mais une erreur coûte alors 2 vies. Touche A.",
+    },
+    {
+      visuel: () => [sprite("robot", { taille: 3, etat: "repos" }).el, sprite("jeton", { taille: 3, entree: false }).el],
+      titre: "Le croupier IA",
+      texte: `Juste au-dessus des cartes, payez 1 jeton pour un indice de l'IA (touche C). Elle ne donne jamais la réponse et dit vrai ${r.bluff === 0 ? "à chaque fois" : r.bluff >= 0.5 ? "1 fois sur 2" : "2 fois sur 3"} : elle peut bluffer.`,
+    },
+    {
+      visuel: () => [sprite("jeton", { taille: 3, etat: "gagne", entree: false }).el],
+      titre: "Apprendre rapporte des jetons",
+      texte: `Vous commencez avec ${r.jetons} jetons. Après chaque crise, lisez une fiche d'invention : +1 jeton. Aucun argent réel.`,
+    },
+  ];
+  const e = ETAPES[etape];
+  const derniere = etape === ETAPES.length - 1;
+  const finir = () => {
+    try { localStorage.setItem(CLE_TUTO, "1"); } catch { /* rien */ }
+    demarrer(true, regle);
+  };
+  const suivant = () => (derniere ? finir() : afficherTuto(regle, etape + 1));
+  jeu.actionSuite = suivant;
+  jeu.passerTuto = finir;
+
+  const titre = el("h2", { class: "tuto__titre", tabindex: "-1" }, e.titre);
+  const btnSuivant = el("button", { type: "button", class: "bouton-pari" }, derniere ? "C'est parti →" : "Suivant →");
+  btnSuivant.addEventListener("click", suivant);
+  const btnPasser = el("button", { type: "button", class: "lien-texte" }, "Passer le tuto");
+  btnPasser.addEventListener("click", finir);
+  const points = el("ol", { class: "tuto__points", "aria-label": `Étape ${etape + 1} sur ${ETAPES.length}` },
+    ETAPES.map((_, k) => el("li", { class: k === etape ? "est-actif" : "", "aria-current": k === etape ? "step" : null })));
+
+  $("scene").replaceChildren(
+    el("div", { class: "vue tuto" },
+      el("p", { class: "tuto__surtitre" }, `Comment jouer · ${etape + 1} / ${ETAPES.length}`),
+      el("div", { class: "tuto__visuel", "aria-hidden": "true" }, ...e.visuel()),
+      titre,
+      el("p", { class: "tuto__texte" }, e.texte),
+      points,
+      el("div", { class: "ouverture__actions" }, btnSuivant, derniere ? null : btnPasser),
+    ),
+  );
+  titre.focus({ preventScroll: true });
 }
 
 /* ───────────── Boucle de jeu : 4 crises en 1 colonne centrée ───────────── */
@@ -316,10 +389,19 @@ function afficherCrise(i, focus = true) {
   majNote();
 
   // Croupier IA : payé 1 jeton (ou la moitié du gain sans jeton), une fois par crise.
-  const libelleCroupier = () => (jeu.jetons > 0 ? "Croupier IA · 1 jeton" : "Croupier IA · gain ÷2");
-  const btnCroupier = el("button", { type: "button", class: "pilule-btn pilule-btn--croupier", "aria-describedby": `croupier-${ep.id}` }, libelleCroupier());
-  const zoneCroupier = el("div", { class: "croupier", id: `croupier-${ep.id}`, "aria-live": "polite" },
-    el("p", { class: "croupier__regle" }, `Le croupier IA dit vrai ${jeu.regle.bluff === 0 ? "à chaque fois" : jeu.regle.bluff >= 0.5 ? "1 fois sur 2" : "2 fois sur 3"}. Il ne donne jamais la réponse.`));
+  // Un bloc bien visible juste au-dessus des cartes : qui il est, ce qu'il coûte, le bouton.
+  const libelleCroupier = () => (jeu.jetons > 0 ? "Demander un indice · 1 jeton" : "Demander un indice · gain ÷2");
+  const btnCroupier = el("button", { type: "button", class: "bouton-pari croupier__btn", "aria-describedby": `croupier-regle-${ep.id}` }, libelleCroupier());
+  const corpsCroupier = el("div", { class: "croupier__corps", "aria-live": "polite" });
+  const zoneCroupier = el("section", { class: "croupier", "aria-label": "Croupier IA" },
+    el("div", { class: "croupier__tete" },
+      scenePixel(sprite("robot", { taille: 2, etat: "repos", entree: false })),
+      el("div", { class: "croupier__qui" },
+        el("p", { class: "croupier__nom" }, "Le croupier IA ", el("kbd", {}, "C")),
+        el("p", { class: "croupier__regle", id: `croupier-regle-${ep.id}` },
+          `Il donne un indice, jamais la réponse. Il dit vrai ${jeu.regle.bluff === 0 ? "à chaque fois" : jeu.regle.bluff >= 0.5 ? "1 fois sur 2" : "2 fois sur 3"}.`)),
+      btnCroupier),
+    corpsCroupier);
   const consulter = async () => {
     if (jeu.croupier || jeu.resultats[i]) return;
     const paye = jeu.jetons > 0 ? "jeton" : "moitie";
@@ -330,14 +412,14 @@ function afficherCrise(i, focus = true) {
     btnCroupier.textContent = "Le croupier réfléchit…";
     const pauseAvant = enPause;
     enPause = true;
-    zoneCroupier.replaceChildren(el("p", { class: "croupier__texte" }, "Le croupier observe la table…"));
+    corpsCroupier.replaceChildren(el("p", { class: "croupier__texte" }, "Le croupier observe la table…"));
     const conseil = await consulterCroupier(ep, canon, { chanceBluff: jeu.regle.bluff });
     if (jeu.resultats[i] || jeu.index !== i || jeu.vue !== "crise") return;
     enPause = pauseAvant;
     jeu.croupier = { ...conseil, paye };
-    btnCroupier.textContent = paye === "jeton" ? "Croupier consulté · -1 jeton" : "Croupier consulté · gain ÷2";
+    btnCroupier.textContent = paye === "jeton" ? "Indice payé · 1 jeton" : "Indice payé · gain ÷2";
     majNote();
-    zoneCroupier.replaceChildren(
+    corpsCroupier.replaceChildren(
       el("p", { class: "croupier__meta" }, conseil.source === "ia" ? "Croupier IA · DocAgent · peut bluffer" : "Croupier · indice de secours · peut bluffer"),
       el("p", { class: "croupier__texte" }, conseil.texte),
     );
@@ -389,7 +471,7 @@ function afficherCrise(i, focus = true) {
   const barreJeu = el("div", { class: "barre-jeu", role: "timer", "aria-label": "Temps restant pour décider" },
     el("div", { class: "barre-jeu__ligne" },
       el("p", { class: "memoire__label" }, el("span", {}, "Les souvenirs s'effacent ·"), tempsEl),
-      el("div", { class: "barre-jeu__controles" }, btnPause, btnPlus, btnAllIn, btnCroupier),
+      el("div", { class: "barre-jeu__controles" }, btnPause, btnPlus, btnAllIn),
     ),
     el("span", { class: "memoire__rail", "aria-hidden": "true" }, barreEl),
   );
@@ -787,7 +869,13 @@ addEventListener("keydown", (e) => {
 
   if (jeu.vue === "ouverture" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
     e.preventDefault();
-    demarrer(true);
+    lancer();
+  } else if (jeu.vue === "tuto" && (e.key === "Enter" || e.key === "ArrowRight") && tag !== "A" && tag !== "BUTTON") {
+    e.preventDefault();
+    jeu.actionSuite?.();
+  } else if (jeu.vue === "tuto" && e.key === "Escape") {
+    e.preventDefault();
+    jeu.passerTuto?.();
   } else if (jeu.vue === "crise" && (e.key === "1" || e.key === "2" || e.key === "3")) {
     const idx = Number(e.key) - 1;
     const cartes = jeu.cartesAffichees ?? jeu.epoques[jeu.index]?.cartes ?? [];
