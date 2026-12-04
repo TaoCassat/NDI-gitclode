@@ -304,6 +304,9 @@ function afficherOuverture() {
           " ",
           ...motsAnimes(p2, n1 + 1, true),
         ),
+        el("p", { class: "ouverture__contexte" },
+          "Quatre crises majeures menacent le monde entre 2029 et 2043. Avant que les souvenirs ne s'effacent, c'est à vous de deviner ce qui a sauvé l'Humanité — chaque décision fait basculer le monde de 2046.",
+        ),
         el("div", { class: "ouverture__actions" }, btnEntrer),
       ),
     ),
@@ -321,6 +324,29 @@ function demarrer(focus = true) {
   afficherCrise(0, focus);
 }
 
+function pontNarratif(i) {
+  if (i === 0) return "";
+  const prec = jeu.choix[i - 1];
+  const anneePrec = jeu.epoques[i - 1]?.crise.annee;
+  if (!prec) return "";
+  const lien = {
+    tech: `Depuis que « ${prec.titre} » a sécurisé nos systèmes en ${anneePrec}, le monde mise sur l'ingénierie — mais une nouvelle faille s'ouvre.`,
+    planete: `Après « ${prec.titre} » en ${anneePrec}, l'équilibre écologique est devenu la priorité — pourtant une nouvelle menace surgit.`,
+    humain: `Portée par « ${prec.titre} » en ${anneePrec}, la solidarité a changé la société — mais elle va être mise à l'épreuve.`,
+  }[prec.axe];
+  if (i === jeu.epoques.length - 1) {
+    const compte = { tech: 0, planete: 0, humain: 0 };
+    jeu.choix.forEach((c) => compte[c.axe]++);
+    const max = Math.max(compte.tech, compte.planete, compte.humain);
+    const egalite = AXE_CLES.filter((a) => compte[a] === max).length > 1;
+    const cap = egalite
+      ? "Alors que tout reste encore indécis entre vos choix,"
+      : `Alors que l'Histoire penche déjà vers ${AXES[tendanceCourante()].libelle},`;
+    return `${lien} ${cap}`;
+  }
+  return lien;
+}
+
 function afficherCrise(i, focus = true) {
   arreterScrollRecit();
   arreterTimer();
@@ -333,8 +359,10 @@ function afficherCrise(i, focus = true) {
   majPied(true);
   scrollTo({ top: 0, behavior: "instant" });
 
-  // 1. Contexte de la crise en très grand au scroll (mot par mot comme .recit--intro sur l'accueil)
-  const mots = ep.crise.texte.split(" ");
+  // 1. Contexte de la crise en très grand au scroll (avec continuité narrative des choix précédents)
+  const pont = pontNarratif(i);
+  const texteRecit = pont ? `${pont} ${ep.crise.texte}` : ep.crise.texte;
+  const mots = texteRecit.split(" ");
   const spansMots = [];
   const contenuRecit = [];
   mots.forEach((m, idx) => {
@@ -345,12 +373,12 @@ function afficherCrise(i, focus = true) {
   });
 
   const blocDecision = el("div", { class: "crise-decision", id: `decision-${ep.id}` });
-  const btnScrollez = el("button", { type: "button", class: "crise-recit__suite" }, "↓ Scrollez pour décider");
+  const btnScrollez = el("button", { type: "button", class: "crise-recit__suite" }, "À votre avis, qu'est-ce qui a sauvé l'Humanité ? ↓");
   btnScrollez.addEventListener("click", () => {
     blocDecision.scrollIntoView({ behavior: mouvementReduit.matches ? "instant" : "smooth", block: "start" });
   });
 
-  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `${ep.crise.annee} · ${ep.crise.titre}`);
+  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `Crise ${i + 1} sur ${jeu.epoques.length} · ${ep.crise.annee} — ${ep.crise.titre}`);
   const blocRecit = el("div", { class: "crise-recit" },
     el("div", { class: "crise-recit__collant" },
       repere,
@@ -422,11 +450,8 @@ function afficherCrise(i, focus = true) {
     el("span", { class: "memoire__rail", "aria-hidden": "true" }, barreEl),
   );
 
-  // 3. Section 100svh du choix simple (photo WebP + timer + question + 3 choix 01/02/03)
-  const titre = el("h2", { class: "crise__titre", tabindex: "-1" },
-    el("span", { class: "crise__annee" }, String(ep.crise.annee)),
-    ` — ${ep.crise.titre}`,
-  );
+  // 3. Section 100svh du choix simple (photo WebP + timer + grande question + 3 choix 01/02/03)
+  const grandeQuestion = el("h2", { class: "crise__grande-question", tabindex: "-1" }, "À votre avis, qu'est-ce qui a sauvé l'Humanité ?");
   const liste = el("ol", { class: "choix", "aria-label": ep.question },
     ep.cartes.map((carte, k) => {
       const btn = el("button", { type: "button", class: "choix__btn", "data-index": String(k) },
@@ -446,13 +471,23 @@ function afficherCrise(i, focus = true) {
     }),
   );
 
+  const heritage = i > 0
+    ? el("p", { class: "crise__heritage" },
+        el("span", { class: "crise__heritage-label" }, "Votre trajectoire · "),
+        el("span", {}, jeu.choix.slice(0, i).map((c, idx) => `${jeu.epoques[idx].crise.annee} · ${c.titre}`).join(" → ")),
+      )
+    : null;
+
   blocDecision.append(
     el("div", { class: "split" },
       blocVisuel(visuel, `Anticipation · Fiction · ${ep.crise.annee}`),
       el("div", { class: "col-droite" },
         blocMemoire,
-        titre,
+        el("p", { class: "crise__progression" }, `Crise ${i + 1} sur ${jeu.epoques.length} · ${ep.crise.annee} — ${ep.crise.titre}`),
+        heritage,
+        grandeQuestion,
         el("p", { class: "crise__question" }, ep.question),
+        el("p", { class: "crise__guidance" }, "Choisissez une issue avant que la mémoire ne s'efface — sans argent, seul votre pari compte."),
         liste,
       ),
     ),
@@ -463,6 +498,7 @@ function afficherCrise(i, focus = true) {
   // Animation progressive des mots au fil du scroll via requestAnimationFrame
   if (mouvementReduit.matches) {
     spansMots.forEach((s) => s.style.setProperty("--p", "1"));
+    btnScrollez.style.setProperty("--suite-p", "1");
   } else {
     let raf = 0;
     const majMots = () => {
@@ -477,6 +513,8 @@ function afficherCrise(i, focus = true) {
         const v = Math.min(1, Math.max(0, (p - debut) / (fin - debut)));
         s.style.setProperty("--p", (0.14 + v * 0.86).toFixed(3));
       });
+      const vSuite = Math.min(1, Math.max(0, (p - 0.65) / 0.35));
+      btnScrollez.style.setProperty("--suite-p", (0.35 + vSuite * 0.65).toFixed(3));
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(majMots); };
     addEventListener("scroll", onScroll, { passive: true });
@@ -536,9 +574,18 @@ function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise"
     : dynamique === "bascule" ? "Point de bascule · Tension sur les cotes" : CAP_STABILISE[carte.axe];
   const classeDyn = (impose || dynamique === "bascule") ? "est-bascule" : "est-stabilise";
 
+  const prec = i > 0 ? jeu.choix[i - 1] : null;
+  const accroche = impose
+    ? `Le temps a tranché pour ${ep.crise.annee} · Voici ce qui s'est produit :`
+    : prec
+      ? prec.axe === carte.axe
+        ? `Votre choix pour ${ep.crise.annee} confirme la trajectoire ${AXES[carte.axe].libelle} ouverte avec « ${prec.titre} » :`
+        : `Votre choix pour ${ep.crise.annee} fait bifurquer la trajectoire engagée après « ${prec.titre} » vers ${AXES[carte.axe].libelle} :`
+      : `Votre choix pour ${ep.crise.annee} · Voici comment le monde a basculé :`;
+
   const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`);
   const btnSuite = el("button", { type: "button", class: "bouton-pari" },
-    derniere ? "Découvrir 2046 →" : `Crise suivante (${jeu.epoques[i + 1].crise.annee}) →`,
+    derniere ? "Découvrir votre monde de 2046 →" : `Passer à la crise suivante (${jeu.epoques[i + 1].crise.annee}) →`,
   );
   btnSuite.addEventListener("click", suivant);
 
@@ -546,6 +593,7 @@ function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise"
     el("div", { class: `split${dynamique === "bascule" ? " est-bascule" : ""}` },
       blocVisuel(visuel, `Conséquences · ${debut}–${fin} · Axe ${AXES[carte.axe].libelle}`, null, classeDyn),
       el("div", { class: "col-droite" },
+        el("p", { class: "conseq__accroche" }, accroche),
         el("p", { class: `statut-choix ${classeDyn}` },
           el("span", { class: "statut-choix__point", "aria-hidden": "true" }),
           el("span", {}, libelleStatut),
