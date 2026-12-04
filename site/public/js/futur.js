@@ -160,31 +160,44 @@ function afficherOuverture() {
   const n1 = p1.split(" ").length;
 
   const annee0 = jeu.epoques[0]?.crise.annee ?? 2029;
-  const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${annee0} →`);
+  // Deux façons de jouer, côte à côte et bien séparées : classique ou roulette.
+  const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Jouer en classique →`);
   btnEntrer.addEventListener("click", () => lancer());
+  const modeClassique = el("section", { class: "mode", "aria-labelledby": "mode-classique" },
+    el("p", { class: "mode__num", "aria-hidden": "true" }, "01"),
+    el("h3", { class: "mode__titre", id: "mode-classique" }, "Partie ", el("em", {}, "classique")),
+    el("p", { class: "mode__texte" }, `Les règles de base : 3 vies, 25 secondes par crise, 2 jetons pour le croupier IA. On commence en ${annee0}.`),
+    btnEntrer);
 
   const btnTuto = el("button", { type: "button", class: "fin__lien-salles tuto__revoir" }, "Comment jouer ?");
   btnTuto.addEventListener("click", () => transitionBlocs(() => afficherTuto(null)));
 
   // Mode aléatoire : la roulette tire une règle, les cartes sont mélangées.
-  const rouleau = el("span", { class: "roulette__rouleau" }, "Mode aléatoire");
+  const rouleau = el("p", { class: "mode__rouleau", "aria-hidden": "true" }, "? ? ?");
   const annonce = el("span", { class: "visuellement-cache", role: "status" });
-  const detail = el("p", { class: "roulette__detail" });
-  const btnRoulette = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire roulette" },
-    el("span", { class: "roulette__libelle" }, "Roulette"), rouleau);
+  const texteRoulette = el("p", { class: "mode__texte" },
+    "La roulette tire une règle surprise : croupier honnête ou filou, chrono éclair, banque généreuse. Cartes mélangées.");
+  const btnRoulette = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Lancer la roulette");
   let tiree = null;
   btnRoulette.addEventListener("click", async () => {
     if (tiree) { lancer(tiree); return; }
     btnRoulette.disabled = true;
+    btnRoulette.textContent = "La roulette tourne…";
     tiree = await tournerRoulette((nom) => { rouleau.textContent = nom; }, immobile());
     btnRoulette.disabled = false;
     rouleau.textContent = tiree.nom;
-    btnRoulette.querySelector(".roulette__libelle").textContent = "Jouer";
-    detail.textContent = `${tiree.detail} Cliquez à nouveau pour jouer.`;
+    rouleau.classList.add("est-tire");
+    texteRoulette.textContent = tiree.detail;
+    btnRoulette.textContent = "Jouer avec cette règle →";
+    btnRoulette.classList.remove("bouton-pari--secondaire");
     annonce.textContent = `La roulette a tiré : ${tiree.nom}. ${tiree.detail}`;
     jouer("mise");
     btnRoulette.focus();
   });
+  const modeRoulette = el("section", { class: "mode mode--roulette", "aria-labelledby": "mode-roulette" },
+    el("p", { class: "mode__num", "aria-hidden": "true" }, "02"),
+    el("h3", { class: "mode__titre", id: "mode-roulette" }, "Partie ", el("em", {}, "roulette")),
+    rouleau, texteRoulette, btnRoulette, annonce);
 
   $("scene").replaceChildren(
     el("div", { class: "vue" },
@@ -199,10 +212,9 @@ function afficherOuverture() {
         ...motsAnimes(p2, n1 + 1, true),
       ),
       el("p", { class: "ouverture__contexte" },
-        "Quatre crises ont failli briser le monde entre 2029 et 2043. Vous avez 3 vies pour retrouver les inventions qui ont sauvé l'Humanité. Vos jetons (sans argent réel) paient le croupier IA, qui donne un indice… ou bluffe. Lire une fiche en rapporte un.",
+        "Quatre crises ont failli briser le monde entre 2029 et 2043. Retrouvez les inventions qui ont sauvé l'Humanité, avec l'aide (ou les bluffs) d'un croupier IA. Choisissez votre partie :",
       ),
-      el("div", { class: "ouverture__actions" }, btnEntrer, btnRoulette),
-      detail, annonce,
+      el("div", { class: "modes" }, modeClassique, el("p", { class: "modes__ou", "aria-hidden": "true" }, "ou"), modeRoulette),
       el("p", { class: "ouverture__actions" }, btnTuto,
         el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →")),
     ),

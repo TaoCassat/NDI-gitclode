@@ -820,3 +820,37 @@ body.futur {
 .tuto__points li { width: 22px; height: 3px; background: rgb(27 27 27 / .18); }
 .tuto__points li.est-actif { background: #1b1b1b; }
 .tuto__revoir { padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: .22em; min-height: 44px; }
+
+/* ───────────── Accueil du jeu : deux façons de jouer, bien séparées ───────────── */
+.modes {
+  width: min(46rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch; gap: 1rem; text-align: left;
+}
+.mode { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: .45rem; padding: 1rem 1.1rem 1.1rem; border-top: 1px solid #1b1b1b; }
+.mode--roulette { border-top-style: dashed; }
+.mode__num { margin: 0; font: italic 400 22px/1 var(--serif); color: var(--texte-doux); }
+.mode__titre { margin: 0; font: 400 clamp(22px, 18px + 1vw, 30px)/1.05 var(--sans); letter-spacing: -.045em; }
+.mode__titre em { font-family: var(--serif); font-style: italic; letter-spacing: -.02em; }
+.mode__texte { margin: 0; font-size: 14px; line-height: 1.45; color: var(--texte-doux); }
+.mode__rouleau { margin: 0; font: italic 400 20px/1.1 var(--serif); color: var(--texte-doux); min-height: 1.1em; }
+.mode__rouleau.est-tire { color: #1b1b1b; text-decoration: underline; text-underline-offset: .2em; }
+.mode .bouton-pari { justify-self: start; align-self: end; }
+.modes__ou { margin: 0; align-self: center; font: italic 400 22px/1 var(--serif); color: var(--texte-doux); }
+.mode:not(.mode--roulette) { grid-template-rows: auto auto 1fr auto; }
+@media (max-width: 680px) {
+  .modes { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .modes__ou { justify-self: center; }
+  .mode { padding: .75rem 0 .5rem; }
+  .mode .bouton-pari { justify-self: stretch; }
+}
+/* Avec les deux modes, le récit d'ouverture se fait plus large et plus bas pour que l'écran tienne sans réduction. */
+.futur .vue:has(> .modes) .ouverture__recit { font-size: clamp(28px, min(20px + 2vw, 4.4vh), 56px); max-width: 30ch; }
+.futur .vue:has(> .modes) { gap: clamp(12px, 2vh, 22px); }
+.modes { opacity: 0; animation: mot-entree .5s var(--ease-amp) .9s forwards; }
+@media (prefers-reduced-motion: reduce) { .modes { animation: none; opacity: 1; } }
+.vue > p.ouverture__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem 2rem; }
+@media (max-width: 680px) {
+  .futur .vue:has(> .modes) > .pixel-scene, .mode__num { display: none; }
+  .futur .vue:has(> .modes) .ouverture__recit { font-size: clamp(22px, 6.2vw, 28px); }
+  .mode { gap: .3rem; }
+}
