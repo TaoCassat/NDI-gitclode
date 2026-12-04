@@ -1,7 +1,7 @@
 // Le Pari 2046 (anticipation / fiction, 2027-2046) — défi CGI (« All in sur l'expérience utilisateur »).
-// Expérience plein écran 100svh : 4 crises, 3 lignes éditoriales (01/02/03), 100 % clavier (1/2/3, Entrée, R),
-// cotes en direct calculées mathématiquement selon la règle §4.5, conséquences in-place, fin 2046 + analyse IA DocAgent.
-// Données : /api/futur/epoques, /api/inventions?nature=anticipation, POST /api/futur/fin, POST DocAgent.
+// Reprend les codes visuels du site : ouverture storytelling mot par mot (.recit--intro),
+// cadres photo éditoriaux WebP avec zoom doux, 2 colonnes 100svh, 3 lignes éditoriales 01/02/03,
+// cotes en direct §4.5 sans argent réel, clavier 100 % (1/2/3, Entrée, R) et analyse IA DocAgent.
 // Texte des données inséré via textContent uniquement (el()).
 import { api, el } from "./musee.js";
 
@@ -13,6 +13,27 @@ const AXES = {
 };
 const AXE_CLES = Object.keys(AXES);
 const NUMEROS = ["01", "02", "03"];
+
+// Images WebP vérifiées du musée, associées thématiquement à l'ouverture, aux 4 crises et aux 3 fins.
+const VISUELS = {
+  ouverture: {
+    src: "/images/inventions/inv-2021-01/01.webp",
+    alt: "Télescope spatial James Webb tourné vers l'horizon cosmique",
+    legende: "Horizon 2027–2046 · Anticipation (fiction)",
+  },
+  epoques: {
+    "epoque-1": { src: "/images/inventions/inv-2019-02/01.webp", alt: "Infrastructure informatique et processeur de pointe" },
+    "epoque-2": { src: "/images/inventions/inv-2009-03/01.webp", alt: "Solar Impulse, l'avion solaire face au climat" },
+    "epoque-3": { src: "/images/inventions/inv-2020-01/01.webp", alt: "Recherche médicale sur les vaccins à ARN messager" },
+    "epoque-4": { src: "/images/inventions/inv-2018-02/01.webp", alt: "Sonde solaire Parker face aux éruptions du Soleil" },
+  },
+  fins: {
+    tech: { src: "/images/inventions/inv-2026-01/01.webp", alt: "Mission spatiale Artemis II, symbole de l'alliance Homme-Machine" },
+    planete: { src: "/images/inventions/inv-2022-02/01.webp", alt: "Énergie propre et sobriété pour une planète réparée" },
+    humain: { src: "/images/inventions/inv-2026-03/01.webp", alt: "Intelligence collective et partage, symbole du Siècle des Communs" },
+  },
+};
+
 const $ = (id) => document.getElementById(id);
 const JSON_POST = (corps) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
 const finPeriode = (ep) => Number(String(ep.periode).split(/[-–]/).at(-1));
@@ -133,7 +154,7 @@ const jeu = {
   fins: {},
   choix: [],
   index: 0,
-  vue: "chargement", // "crise" | "consequences" | "fin"
+  vue: "chargement", // "ouverture" | "crise" | "consequences" | "fin"
   fin: null,
   actionSuite: null,
 };
@@ -146,7 +167,7 @@ function axeGagnant(quatreAxes) {
   return tete.length === 1 ? tete[0] : quatreAxes[quatreAxes.length - 1];
 }
 
-/** Cotes exactes en temps réel : énumère les 3^(4-k) suites possibles selon la règle exacte du §4.5. */
+/** Cotes exactes en temps réel : énumère les 3^(4-k) suites possibles selon la règle du §4.5. */
 function calculerCotes() {
   const total = jeu.epoques.length || 4;
   const faits = jeu.choix.map((c) => c.axe);
@@ -173,15 +194,42 @@ function puceAxe(axe, texte = AXES[axe].libelle) {
   return el("span", { class: `axe axe--${axe}` }, el("span", { class: "axe__pastille", "aria-hidden": "true" }), texte ? el("span", {}, texte) : null);
 }
 
-function majPied() {
+/** Découpe une phrase en mots animés en cascade (style .recit--intro de l'accueil). */
+function motsAnimes(phrase, depart = 0, italique = false) {
+  const noeuds = [];
+  const mots = phrase.split(" ");
+  mots.forEach((m, idx) => {
+    const span = el("span", { class: "mot", style: `--i: ${depart + idx}` }, italique ? el("em", {}, m) : m);
+    noeuds.push(span);
+    if (idx < mots.length - 1) noeuds.push(" ");
+  });
+  return noeuds;
+}
+
+function blocVisuel(visuel, meta, texte = null) {
+  return el("figure", { class: "visuel" },
+    el("div", { class: "visuel__cadre" },
+      el("img", { class: "visuel__img", src: visuel.src, alt: visuel.alt, decoding: "async" }),
+    ),
+    el("figcaption", { class: "visuel__legende" },
+      el("span", { class: "visuel__meta" }, meta),
+      texte ? el("p", { class: "visuel__texte" }, texte) : null,
+    ),
+  );
+}
+
+function majPied(visible = true) {
+  const pied = $("pari-pied");
+  pied.hidden = !visible;
+  $("pari").classList.toggle("est-ouverture", !visible);
+  if (!visible) return;
+
   const cotes = calculerCotes();
-  const max = Math.max(...Object.values(cotes));
   AXE_CLES.forEach((a) => {
     const li = $("cotes-liste").querySelector(`[data-axe="${a}"]`);
     if (!li) return;
     li.querySelector(".cote__val").textContent = `${cotes[a]} %`;
     li.querySelector(".cote__barre").style.width = `${cotes[a]}%`;
-    li.classList.toggle("est-en-tete", cotes[a] === max && jeu.choix.length > 0);
   });
   $("jalons").replaceChildren(...jeu.epoques.map((ep, i) => {
     const c = jeu.choix[i];
@@ -199,7 +247,57 @@ function majEtape(texte) {
   $("pari-etape").textContent = texte;
 }
 
-/* ───────────── Vues dans la scène 100svh ───────────── */
+/* ───────────── Acte 0 : Ouverture Storytelling animée + Guidance ───────────── */
+function afficherOuverture() {
+  jeu.vue = "ouverture";
+  jeu.actionSuite = () => demarrer(true);
+  majEtape("Prologue · 2027–2046");
+  majPied(false);
+
+  const p1 = "De 2006 à 2026, l'Humanité a prouvé de quoi elle était capable.";
+  const p2 = "De 2027 à 2046, rien n'est encore écrit.";
+  const n1 = p1.split(" ").length;
+
+  const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${jeu.epoques[0]?.crise.annee ?? 2029} →`);
+  btnEntrer.addEventListener("click", () => {
+    son.clic();
+    demarrer(true);
+  });
+
+  $("scene").replaceChildren(
+    el("div", { class: "split ouverture" },
+      blocVisuel(VISUELS.ouverture, VISUELS.ouverture.legende),
+      el("div", { class: "ouverture__droite" },
+        el("p", { class: "ouverture__surtitre" }, "Le Pari 2046 · Expérience interactive"),
+        el("h2", { class: "ouverture__recit" },
+          ...motsAnimes(p1, 0, false),
+          " ",
+          ...motsAnimes(p2, n1 + 1, true),
+        ),
+        el("ol", { class: "guides", "aria-label": "Comment se déroule Le Pari 2046" },
+          el("li", { class: "guide", style: "--g: 0" },
+            el("h3", { class: "guide__titre" }, "01 · Quatre crises"),
+            el("p", {}, "Entre 2029 et 2043, l'Humanité fait face à quatre bascules décisives."),
+          ),
+          el("li", { class: "guide", style: "--g: 1" },
+            el("h3", { class: "guide__titre" }, "02 · Vos paris"),
+            el("p", {}, "Choisissez la réponse qui nous sauve. Les cotes vers 2046 évoluent en direct, sans argent."),
+          ),
+          el("li", { class: "guide", style: "--g: 2" },
+            el("h3", { class: "guide__titre" }, "03 · Votre futur"),
+            el("p", {}, "Vos choix écrivent l'un des trois mondes de 2046, analysé par notre IA."),
+          ),
+        ),
+        el("div", { class: "ouverture__actions" },
+          btnEntrer,
+          el("p", { class: "ouverture__indice" }, "Clavier : Entrée pour commencer"),
+        ),
+      ),
+    ),
+  );
+}
+
+/* ───────────── Actes 1 à 4 : Crises & Conséquences (2 colonnes 100svh) ───────────── */
 function demarrer(focus = true) {
   son.arreterAmbiance();
   jeu.choix = [];
@@ -211,11 +309,12 @@ function demarrer(focus = true) {
 
 function afficherCrise(i, focus = true) {
   const ep = jeu.epoques[i];
+  const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.index = i;
   jeu.vue = "crise";
   jeu.actionSuite = null;
   majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · ${ep.crise.annee}`);
-  majPied();
+  majPied(true);
 
   const titre = el("h2", { class: "crise__titre", tabindex: "-1" },
     el("span", { class: "crise__annee" }, String(ep.crise.annee)),
@@ -225,8 +324,10 @@ function afficherCrise(i, focus = true) {
     ep.cartes.map((carte, k) => {
       const btn = el("button", { type: "button", class: "choix__btn", "data-index": String(k) },
         el("span", { class: "choix__num", "aria-hidden": "true" }, NUMEROS[k]),
-        el("span", { class: "choix__titre" }, carte.titre),
-        el("span", { class: "choix__resume" }, carte.resume),
+        el("span", { class: "choix__corps" },
+          el("span", { class: "choix__titre" }, carte.titre),
+          el("span", { class: "choix__resume" }, carte.resume),
+        ),
         el("span", { class: `choix__axe axe axe--${carte.axe}` },
           el("span", { class: "axe__pastille", "aria-hidden": "true" }),
           el("span", {}, AXES[carte.axe].libelle),
@@ -234,18 +335,18 @@ function afficherCrise(i, focus = true) {
         el("span", { class: "choix__fleche", "aria-hidden": "true" }, "→"),
       );
       btn.addEventListener("click", () => choisir(i, carte));
-      return el("li", { class: "choix__item" }, btn);
+      return el("li", { class: "choix__item", style: `--k: ${k}` }, btn);
     }),
   );
 
   $("scene").replaceChildren(
-    el("div", { class: "vue" },
-      el("div", { class: "crise__entete" },
+    el("div", { class: "split" },
+      blocVisuel(visuel, `Anticipation · Fiction · ${ep.crise.annee}`, ep.crise.texte),
+      el("div", { class: "col-droite" },
         titre,
-        el("p", { class: "crise__contexte" }, ep.crise.texte),
         el("p", { class: "crise__question" }, ep.question),
+        liste,
       ),
-      liste,
     ),
   );
   if (focus) titre.focus({ preventScroll: true });
@@ -260,6 +361,7 @@ function choisir(i, carte) {
 
 function afficherConsequences(i, carte) {
   const ep = jeu.epoques[i];
+  const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.vue = "consequences";
   const debut = ep.crise.annee + 1, fin = finPeriode(ep);
   const suites = jeu.tronc.filter((inv) => inv.annee >= debut && inv.annee <= fin).slice(0, 2);
@@ -270,7 +372,7 @@ function afficherConsequences(i, carte) {
   jeu.actionSuite = suivant;
 
   majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · Conséquences ${debut}–${fin}`);
-  majPied();
+  majPied(true);
 
   const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`);
   const btnSuite = el("button", { type: "button", class: "bouton-pari" },
@@ -279,37 +381,41 @@ function afficherConsequences(i, carte) {
   btnSuite.addEventListener("click", suivant);
 
   $("scene").replaceChildren(
-    el("div", { class: "vue" },
-      el("p", { class: "conseq__surtitre" }, puceAxe(carte.axe), el("span", {}, `· Crise de ${ep.crise.annee}`)),
-      titre,
-      el("p", { class: "conseq__desc" }, carte.description),
-      suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },
-        suites.map((inv) => el("li", {},
-          el("span", { class: "conseq__an" }, String(inv.annee)),
-          el("div", {},
-            el("a", { class: "conseq__lien", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
-            el("p", {}, inv.resume),
+    el("div", { class: "split" },
+      blocVisuel(visuel, `Conséquences · ${debut}–${fin} · Axe ${AXES[carte.axe].libelle}`, ep.crise.texte),
+      el("div", { class: "col-droite" },
+        el("p", { class: "conseq__surtitre" }, puceAxe(carte.axe), el("span", {}, `· Crise de ${ep.crise.annee}`)),
+        titre,
+        el("p", { class: "conseq__desc" }, carte.description),
+        suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },
+          suites.map((inv) => el("li", {},
+            el("span", { class: "conseq__an" }, String(inv.annee)),
+            el("div", {},
+              el("a", { class: "conseq__lien", href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre),
+              el("p", {}, inv.resume),
+            ),
+          )),
+        ) : null,
+        el("div", { class: "conseq__actions" },
+          el("p", { class: "conseq__tendance" },
+            el("span", {}, derniere ? "Cap final :" : "Tendance :"),
+            puceAxe(axe, ""),
+            el("strong", {}, finVisee ? finVisee.titre : AXES[axe].libelle),
           ),
-        )),
-      ) : null,
-      el("div", { class: "conseq__actions" },
-        el("p", { class: "conseq__tendance" },
-          el("span", {}, derniere ? "Cap final :" : "Tendance actuelle :"),
-          puceAxe(axe, ""),
-          el("strong", {}, finVisee ? finVisee.titre : AXES[axe].libelle),
+          btnSuite,
         ),
-        btnSuite,
       ),
     ),
   );
   titre.focus({ preventScroll: true });
 }
 
+/* ───────────── Fin 2046 + Analyse IA DocAgent ───────────── */
 async function chargerFin() {
   jeu.vue = "fin";
   jeu.actionSuite = null;
   majEtape("2046 · Résultat");
-  majPied();
+  majPied(true);
   $("scene").replaceChildren(el("p", { class: "pari__chargement", role: "status" }, "Calcul de votre monde de 2046…"));
   try {
     const resultat = await api("/futur/fin", JSON_POST({ choix: jeu.choix.map((c) => c.id) }));
@@ -320,7 +426,7 @@ async function chargerFin() {
     const replay = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Rejouer");
     replay.addEventListener("click", () => demarrer(true));
     $("scene").replaceChildren(
-      el("div", { class: "vue" },
+      el("div", { class: "col-droite" },
         el("p", { class: "message", role: "alert" }, `Impossible de calculer la fin : ${e.message}`),
         el("div", { class: "fin__actions" }, retry, replay),
       ),
@@ -328,7 +434,6 @@ async function chargerFin() {
   }
 }
 
-/* ───────────── Analyse IA (DocAgent) + fallback local propre ───────────── */
 function syntheseLocale(fin, decompte) {
   const resumeChoix = jeu.choix.map((c, i) => `${jeu.epoques[i].crise.annee} (${c.titre})`).join(", ");
   const max = Math.max(...Object.values(decompte));
@@ -390,8 +495,9 @@ async function analyserAvecIA(fin, decompte, bouton, zone) {
 
 function afficherFin({ fin, decompte }) {
   jeu.fin = fin;
+  const visuel = VISUELS.fins[fin.axe] ?? VISUELS.ouverture;
   majEtape(`2046 · ${AXES[fin.axe].libelle}`);
-  majPied();
+  majPied(true);
   son.jouerAmbiance(fin.axe);
 
   const [annee, ...reste] = fin.titre.split(" – ");
@@ -425,34 +531,36 @@ function afficherFin({ fin, decompte }) {
   btnRejouer.addEventListener("click", () => demarrer(true));
 
   $("scene").replaceChildren(
-    el("article", { class: `vue fin axe--${fin.axe}` },
-      el("div", { class: "fin__haut" },
-        el("p", { class: "fin__surtitre" }, puceAxe(fin.axe), el("span", {}, "· Votre futur (anticipation, fiction)")),
-        titre,
-        el("p", { class: "fin__texte" }, fin.texte),
-        el("p", { class: "fin__ambiance" }, `Ambiance : ${fin.ambiance}.`),
-      ),
-      el("div", { class: "fin__grille" },
-        el("div", {},
+    el("article", { class: `split axe--${fin.axe}` },
+      el("div", { class: "col-droite" },
+        blocVisuel(visuel, `2046 · Anticipation (fiction) · Axe ${AXES[fin.axe].libelle}`, `Ambiance : ${fin.ambiance}.`),
+        el("div", { class: "fin__decompte-bloc" },
           el("h3", { class: "fin__bloc-titre" }, "Décompte de vos choix"),
           el("ol", { class: "fin__decompte" }, AXE_CLES.map((a) =>
-            el("li", {}, puceAxe(a), el("strong", {}, `${decompte[a]} / ${jeu.epoques.length}`)),
+            el("li", {}, puceAxe(a), el("strong", {}, `${decompte[a]}/${jeu.epoques.length}`)),
           )),
           el("p", { class: "fin__regle" }, egalite
             ? `Égalité tranchée par votre choix de ${jeu.epoques.at(-1).crise.annee} (${AXES[jeu.choix.at(-1).axe].libelle}).`
             : "L'axe majoritaire décide du monde de 2046."),
         ),
-        autres.length ? el("div", {},
+      ),
+      el("div", { class: "col-droite" },
+        el("div", { class: "fin__haut" },
+          el("p", { class: "fin__surtitre" }, puceAxe(fin.axe), el("span", {}, "· Votre futur (anticipation, fiction)")),
+          titre,
+          el("p", { class: "fin__texte" }, fin.texte),
+        ),
+        autres.length ? el("div", { class: "autres" },
           el("h3", { class: "fin__bloc-titre" }, "Les 2 autres futurs possibles"),
           el("div", { class: "autres__onglets" }, onglets),
           texteAutre,
         ) : null,
-      ),
-      zoneIA,
-      el("div", { class: "fin__actions" },
-        btnRejouer,
-        btnIA,
-        el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
+        zoneIA,
+        el("div", { class: "fin__actions" },
+          btnRejouer,
+          btnIA,
+          el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
+        ),
       ),
     ),
   );
@@ -466,7 +574,11 @@ addEventListener("keydown", (e) => {
   const tag = e.target?.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
 
-  if (jeu.vue === "crise" && (e.key === "1" || e.key === "2" || e.key === "3")) {
+  if (jeu.vue === "ouverture" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
+    e.preventDefault();
+    son.clic();
+    demarrer(true);
+  } else if (jeu.vue === "crise" && (e.key === "1" || e.key === "2" || e.key === "3")) {
     const idx = Number(e.key) - 1;
     const ep = jeu.epoques[jeu.index];
     if (ep?.cartes[idx]) {
@@ -509,7 +621,7 @@ async function init() {
     const fins = await Promise.all(AXE_CLES.map((axe) =>
       api("/futur/fin", JSON_POST({ choix: jeu.epoques.map((ep) => ep.cartes.find((c) => c.axe === axe).id) })).then((r) => r.fin).catch(() => null)));
     fins.filter(Boolean).forEach((f) => (jeu.fins[f.axe] = f));
-    demarrer(false);
+    afficherOuverture();
   } catch (e) {
     $("scene").replaceChildren(el("p", { class: "message", role: "alert" }, `Impossible de charger le jeu : ${e.message}`));
   }
