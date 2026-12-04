@@ -188,7 +188,7 @@ html:has(body.pages), body.pages { overflow-x: clip; background: #ffffff; }
 .progression__compte { font: 600 13px/1 var(--mono); letter-spacing: .06em; font-variant-numeric: tabular-nums; flex: none; }
 .progression__titre { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--texte-doux); }
 .progression__rail { display: block; height: 3px; border-radius: 999px; background: var(--surface-hover); overflow: hidden; }
-.progression__barre { display: block; height: 100%; width: calc(var(--avance, 0) * 100%); border-radius: 999px; background: var(--texte); transition: width .25s linear; }
+.progression__barre { display: block; height: 100%; width: 100%; border-radius: 999px; background: var(--texte); transform-origin: left; transform: scaleX(var(--avance, 0)); transition: transform .25s linear; }
 @media (max-width: 743px) { .progression { left: 1rem; translate: none; width: calc(100vw - 2rem - 84px); } } /* la mascotte DocAgent reste libre en bas à droite */
 
 /* ───────── Fiche invention ───────── */
