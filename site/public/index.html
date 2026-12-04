@@ -113,11 +113,57 @@
       </section>
     </main>
 
-    <footer class="pied">
-      <div class="conteneur">
-        <p><img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36"></p>
-        <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
-        <p>Polices : Bricolage Grotesque (SIL Open Font License 1.1).</p>
+    <footer class="pied pied--musee" aria-labelledby="titre-pied">
+      <div class="pied__dissolution" aria-hidden="true"></div>
+      <div class="pied__corps">
+        <div class="pied__appel">
+          <h2 class="pied__titre" id="titre-pied">Vingt ans de <em>faits réels</em>,<br>vingt ans d'<em>anticipation</em>.</h2>
+          <p class="pied__actions">
+            <a class="pied__bouton" href="/salles.html">Visiter les salles <span aria-hidden="true">→</span></a>
+            <a class="pied__bouton pied__bouton--creux" href="/futur.html">Jouer au Pari 2046 <span aria-hidden="true">→</span></a>
+          </p>
+        </div>
+
+        <div class="pied__colonnes">
+          <nav class="pied__col" aria-label="Plan du musée">
+            <h3 class="pied__intertitre">Visiter</h3>
+            <ul>
+              <li><a href="#frise-annees">La frise 2006-2026</a></li>
+              <li><a href="/salles.html">Les salles</a></li>
+              <li><a href="/parcours.html">Les visites guidées</a></li>
+              <li><a href="/expositions.html">Les expositions</a></li>
+            </ul>
+          </nav>
+          <nav class="pied__col" aria-label="Le futur">
+            <h3 class="pied__intertitre">Le futur</h3>
+            <ul>
+              <li><a href="/futur.html">Le Pari 2046 (jeu)</a></li>
+              <li><a href="/futur-recit.html">Le récit 2027-2046</a></li>
+            </ul>
+          </nav>
+          <div class="pied__col">
+            <h3 class="pied__intertitre">Réel ou fiction</h3>
+            <ul class="pied__legende">
+              <li><span class="pied__pastille pied__pastille--reel" aria-hidden="true"></span> 2006-2026 : faits historiques</li>
+              <li><span class="pied__pastille pied__pastille--fiction" aria-hidden="true"></span> 2027-2046 : anticipation (fiction)</li>
+            </ul>
+          </div>
+          <div class="pied__col">
+            <h3 class="pied__intertitre">Le projet</h3>
+            <ul>
+              <li><a href="#credits">Crédits des images</a></li>
+              <li><a href="/api/inventions">API ouverte du musée</a></li>
+              <li><a href="https://musee-mcp-one.vercel.app/mcp">Serveur MCP</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pied__bas">
+          <img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36">
+          <p>Nuit de l'Info 2026 · Équipe Git Clode</p>
+          <p>Polices libres : Bricolage Grotesque et Instrument Serif (SIL OFL 1.1)</p>
+          <a class="pied__haut" href="#principal">Retour en haut <span aria-hidden="true">↑</span></a>
+        </div>
       </div>
     </footer>
   </div>

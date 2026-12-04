@@ -412,7 +412,7 @@ export function sprite(nom, { taille = 3, etat, entree = true, classe = "" } = {
 
 /* ───────────── Transition : un rideau de blocs pixel qui se forme puis se dissout ───────────── */
 let enTransition = false;
-const BLOCS = ["#fffcf8", "#f6f4f2", "#e7aaff"]; // papier, papier ombré, violet de l'anticipation
+const BLOCS = ["#fffcf8", "#f6f4f2", "#1b1b1b"]; // papier, papier ombré, encre
 
 /** Change d'écran derrière un rideau de blocs (≈ 0,55 s). Sans animation si mouvement réduit. */
 export function transitionBlocs(changer) {

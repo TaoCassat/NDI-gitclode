@@ -30,7 +30,7 @@ body.pages {
   --surface-hover: #eceae4;
   --ombre: #cfc9be;
   --historique: #1f5f3f;
-  --anticipation: #5b2a86;
+  --anticipation: #1b1b1b; /* encre : plus de violet, la fiction se distingue par un badge creux */
   --sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -84,7 +84,7 @@ html:has(body.pages), body.pages { overflow-x: clip; background: #ffffff; }
 }
 .pages .nature::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--historique); flex: none; }
 .pages .nature--anticipation { color: var(--anticipation); }
-.pages .nature--anticipation::before { background: var(--anticipation); }
+.pages .nature--anticipation::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--anticipation); }
 
 /* ───────── Boutons pilules (bouton-pari du futur) ───────── */
 .bouton {

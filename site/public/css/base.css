@@ -11,7 +11,7 @@
   --trait: #d8d4cc;
   --accent: #b3261e; /* 6:1 sur --fond */
   --historique: #1f5f3f;
-  --anticipation: #5b2a86;
+  --anticipation: #1b1b1b; /* encre : plus de violet, la fiction se distingue par un badge creux */
   --focus: #0b57d0;
   --police-titre: Georgia, "Times New Roman", serif;
   --police-texte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -92,7 +92,7 @@ main { padding-top: calc(var(--hauteur-header) + 2rem); padding-bottom: 2.5rem; 
   font-size: 0.8rem; font-weight: 600; color: #fff;
 }
 .nature--historique { background: var(--historique); }
-.nature--anticipation { background: var(--anticipation); }
+.nature--anticipation { background: #fff; color: var(--anticipation); box-shadow: inset 0 0 0 1px currentColor; }
 
 /* Cartes d'invention */
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.5rem; list-style: none; padding: 0; margin: 0; }

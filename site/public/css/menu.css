@@ -106,7 +106,7 @@
 .menu__fiction {
   position: absolute; bottom: 1rem; left: 50%; translate: -50% 0; z-index: 2;
   margin-top: 0; padding: .2rem .6rem; border-radius: 999px;
-  background: #5b2a86; color: #fff; font-size: .7rem; letter-spacing: .04em; white-space: nowrap;
+  background: #fffcf8; color: #1b1b1b; border: 1px dashed #1b1b1b; font-size: .7rem; letter-spacing: .04em; white-space: nowrap;
 }
 
 /* Survol / focus : zoom fluide sur l'image uniquement */
