@@ -97,12 +97,25 @@
 .menu__detail { font-size: .8rem; color: var(--menu-doux); }
 .menu__cadre {
   order: 0; flex: 1; min-height: 0; display: block; width: 100%; aspect-ratio: auto; margin-top: .9rem; overflow: hidden;
-  background: #d8d4cc;
+  background: #fffcf8; border: 1px solid #e3ddd2; /* papier */
 }
-.menu__image {
-  display: block; width: 100%; height: 100%; object-fit: cover;
+/* Illustrations au trait encre (menu.js, DESSINS) : elles se tracent à l'ouverture du menu */
+.menu__filtres { position: absolute; width: 0; height: 0; overflow: hidden; }
+.menu__dessin {
+  display: block; width: 100%; height: 100%; padding: 8%; box-sizing: border-box; overflow: visible;
+  fill: none; stroke: #1b1b1b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
   transition: transform .55s cubic-bezier(.165, .84, .44, 1);
 }
+.menu__dessin .hachure { stroke-width: 1.1; opacity: .5; }
+.menu__dessin .pointille { stroke-dasharray: 1 9; stroke-width: 3; }
+.menu__dessin .plein { fill: #1b1b1b; stroke: none; }
+.menu__dessin .trait-texte { fill: #1b1b1b; stroke: none; font: italic 400 120px "Instrument Serif", Georgia, serif; }
+.menu__dessin .trait-petit { fill: #1b1b1b; stroke: none; font: 600 14px "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .04em; }
+.menu__dessin .trait { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s cubic-bezier(.45, 0, .2, 1); transition-delay: calc(var(--i, 0) * 90ms + 200ms); }
+.menu__dessin :is(.hachure, .pointille, .plein, .trait-texte, .trait-petit) { opacity: 0; transition: opacity .6s ease; transition-delay: calc(var(--i, 0) * 90ms + 700ms); }
+.menu.est-visible .menu__dessin .trait { stroke-dashoffset: 0; }
+.menu.est-visible .menu__dessin :is(.pointille, .plein, .trait-texte, .trait-petit) { opacity: 1; }
+.menu.est-visible .menu__dessin .hachure { opacity: .5; }
 .menu__fiction {
   position: absolute; bottom: 1rem; left: 50%; translate: -50% 0; z-index: 2;
   margin-top: 0; padding: .2rem .6rem; border-radius: 999px;
@@ -110,8 +123,8 @@
 }
 
 /* Survol / focus : zoom fluide sur l'image uniquement */
-.menu__lien:hover .menu__image,
-.menu__lien:focus-visible .menu__image { transform: scale(1.06); }
+.menu__lien:hover .menu__dessin,
+.menu__lien:focus-visible .menu__dessin { transform: scale(1.05) rotate(-1.5deg); }
 .menu__lien:hover .menu__titre { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .menu__lien:focus-visible { outline: 3px solid #0b57d0; outline-offset: -3px; }
 
@@ -147,6 +160,9 @@
   .menu__cadre { flex: none; grid-column: 3; grid-row: 1 / 3; margin: 0; aspect-ratio: 1; width: 64px; height: 64px; }
   .menu__fiction { position: static; translate: none; grid-column: 2; justify-self: start; margin-top: .3rem; }
   .menu__lien[aria-current="page"] .menu__cadre { outline-offset: 3px; }
+  .menu__dessin { padding: 4%; stroke-width: 4.5; }
+  .menu__dessin .hachure { stroke-width: 2; }
+  .menu__dessin .trait-petit { display: none; }
 }
 
 /* ---------- Parallaxe fluide sur les images éditoriales (js/parallaxe.js) ---------- */
@@ -157,9 +173,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-bouton, .menu-bouton__traits span, .menu, .menu__item, .menu__image { transition: none; }
+  .menu-bouton, .menu-bouton__traits span, .menu, .menu__item, .menu__dessin, .menu__dessin * { transition: none; }
   .menu-bouton:hover { transform: none; }
   .menu__item { opacity: 1; transform: none; }
-  .menu__lien:hover .menu__image, .menu__lien:focus-visible .menu__image { transform: none; }
+  .menu__lien:hover .menu__dessin, .menu__lien:focus-visible .menu__dessin { transform: none; }
+  .menu__dessin .trait { stroke-dashoffset: 0; }
+  .menu__dessin :is(.pointille, .plein, .trait-texte, .trait-petit) { opacity: 1; }
+  .menu__dessin .hachure { opacity: .5; }
   .parallax-img { translate: none !important; scale: none !important; will-change: auto; }
 }
