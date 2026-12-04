@@ -82,30 +82,30 @@ const NATURE_META: Record<
 > = {
   historique: {
     label: "Historique · 2006–2026",
-    dot: "bg-emerald-500",
-    badge: "border-emerald-200 bg-emerald-50/70 text-emerald-800",
+    dot: "bg-[#1f5f3f]",
+    badge: "border-[#1f5f3f]/30 bg-[#eef7f1] text-[#1f5f3f]",
   },
   anticipation: {
     label: "Anticipation · Fiction",
-    dot: "bg-violet-500",
-    badge: "border-violet-200 bg-violet-50/70 text-violet-800",
+    dot: "bg-[#5b2a86]",
+    badge: "border-[#5b2a86]/35 bg-[#e7aaff]/35 text-[#1b1b1b]",
   },
   mixte: {
     label: "Mixte · Réel + Fiction",
-    dot: "bg-amber-500",
-    badge: "border-amber-200 bg-amber-50/70 text-amber-900",
+    dot: "bg-amber-700",
+    badge: "border-amber-700/30 bg-[#fff8e6] text-amber-900",
   },
   indeterminee: {
     label: "Nature à qualifier",
-    dot: "bg-neutral-400",
-    badge: "border-neutral-200 bg-neutral-100 text-neutral-700",
+    dot: "bg-[#8c877e]",
+    badge: "border-[#d8d4cc] bg-[#f3f1ed] text-[#555555]",
   },
 };
 
 function SeverityPill({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   if (gravite === "critique") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-800">
+      <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#b3261e]/30 bg-[#fdf2f1] px-1.5 py-0.5 text-[11px] font-medium text-[#b3261e]">
         <AlertCircle className="h-3 w-3" aria-hidden="true" />
         Critique
       </span>
@@ -113,14 +113,14 @@ function SeverityPill({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   }
   if (gravite === "moyenne") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+      <span className="inline-flex items-center gap-1 rounded-[2px] border border-amber-700/25 bg-[#fff8e6] px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         Attention
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-700">
+    <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-[#f3f1ed] px-1.5 py-0.5 text-[11px] font-medium text-[#555555]">
       <Info className="h-3 w-3" aria-hidden="true" />
       Info
     </span>
@@ -404,7 +404,7 @@ export function DocAgentStudio() {
 
   return (
     <div
-      className={`flex w-full bg-white text-[#191919] ${
+      className={`flex w-full bg-[#faf8f4] text-[#1b1b1b] ${
         isEmbed ? "min-h-screen flex-col" : "min-h-screen lg:h-screen lg:overflow-hidden"
       }`}
     >
@@ -418,24 +418,24 @@ export function DocAgentStudio() {
       />
 
       {/* =================================================================== */}
-      {/* 1. SIDEBAR NOTION-LIKE (Bibliothèque du Musée & Documents)          */}
+      {/* 1. SIDEBAR ÉDITORIALE (Bibliothèque du Musée & Documents)           */}
       {/* =================================================================== */}
       {sidebarOpen && !isEmbed && (
         <aside
           aria-label="Navigation et bibliothèque du musée"
-          className="hidden w-64 shrink-0 flex-col border-r border-neutral-200/80 bg-[#fbfbfa] md:flex"
+          className="hidden w-64 shrink-0 flex-col border-r border-[#d8d4cc] bg-[#faf8f4] md:flex"
         >
-          {/* Workspace switcher header */}
-          <div className="flex h-12 items-center justify-between border-b border-neutral-200/70 px-3.5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-[11px] font-bold text-white">
+          {/* En-tête marque */}
+          <div className="flex h-12 items-center justify-between border-b border-[#d8d4cc] bg-[#fffcf8] px-3.5">
+            <div className="flex items-baseline gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-[2px] bg-[#1b1b1b] font-serif text-sm italic text-[#faf8f4]">
                 D
               </span>
-              <span className="text-sm font-semibold tracking-tight text-neutral-900">
+              <span className="font-serif text-xl italic tracking-tight text-[#1b1b1b]">
                 DocAgent
               </span>
-              <span className="rounded bg-neutral-200/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-neutral-600">
-                v1
+              <span className="rounded-[2px] border border-[#d8d4cc] bg-[#faf8f4] px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase text-[#555555]">
+                Atelier
               </span>
             </div>
             <span
@@ -445,13 +445,13 @@ export function DocAgentStudio() {
                   : "API Musée hors ligne"
               }
               className={`h-2 w-2 rounded-full ${
-                catalogue?.connecte ? "bg-emerald-500" : "bg-amber-400"
+                catalogue?.connecte ? "bg-[#1f5f3f]" : "bg-amber-600"
               }`}
             />
           </div>
 
           {/* Actions rapides */}
-          <div className="space-y-0.5 p-2">
+          <div className="space-y-0.5 border-b border-[#d8d4cc]/70 p-2">
             <button
               type="button"
               onClick={() => {
@@ -460,9 +460,9 @@ export function DocAgentStudio() {
                 setCoverImage(null);
                 setResult(null);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-200/60 hover:text-neutral-900"
+              className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs font-medium text-[#1b1b1b] transition hover:bg-[#f3f1ed]"
             >
-              <FilePlus2 className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+              <FilePlus2 className="h-3.5 w-3.5 text-[#555555]" aria-hidden="true" />
               Nouveau document
             </button>
             <button
@@ -473,26 +473,26 @@ export function DocAgentStudio() {
                 setCoverImage(null);
                 setResult(null);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-200/60 hover:text-neutral-900"
+              className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs font-medium text-[#1b1b1b] transition hover:bg-[#f3f1ed]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[#555555]" aria-hidden="true" />
               Brouillon de démo
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-200/60 hover:text-neutral-900"
+              className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs font-medium text-[#1b1b1b] transition hover:bg-[#f3f1ed]"
             >
-              <Upload className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+              <Upload className="h-3.5 w-3.5 text-[#555555]" aria-hidden="true" />
               Importer (.md, .txt, .json)
             </button>
           </div>
 
           {/* Recherche bibliothèque */}
-          <div className="px-2.5 pb-2 pt-1">
+          <div className="px-2.5 pb-2 pt-2.5">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-neutral-400"
+                className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#8c877e]"
                 aria-hidden="true"
               />
               <input
@@ -501,7 +501,7 @@ export function DocAgentStudio() {
                 onChange={(e) => setSidebarQuery(e.target.value)}
                 placeholder="Filtrer le musée…"
                 aria-label="Filtrer les fiches du musée"
-                className="w-full rounded-lg border border-neutral-200/90 bg-white py-1.5 pl-8 pr-2.5 text-xs text-neutral-800 placeholder:text-neutral-400 focus:border-neutral-400"
+                className="w-full rounded-[2px] border border-[#d8d4cc] bg-white py-1.5 pl-8 pr-2.5 text-xs text-[#1b1b1b] placeholder:text-[#8c877e] focus:border-[#1b1b1b] focus:outline-none"
               />
             </div>
           </div>
@@ -509,7 +509,7 @@ export function DocAgentStudio() {
           {/* Arborescence Musée */}
           <div className="flex-1 overflow-y-auto px-2 pb-4">
             {!catalogue?.connecte ? (
-              <p className="px-2.5 py-2 text-[11px] leading-relaxed text-neutral-500">
+              <p className="px-2.5 py-2 text-[11px] leading-relaxed text-[#555555]">
                 API du musée hors ligne. Lancez <code className="font-mono">site/</code> sur le port
                 3000 pour charger les fiches.
               </p>
@@ -517,7 +517,7 @@ export function DocAgentStudio() {
               <div className="space-y-4">
                 {catalogue.parcours.length > 0 && !sidebarQuery && (
                   <div>
-                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                    <div className="px-2.5 py-1 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                       Parcours guidés
                     </div>
                     <ul className="space-y-0.5">
@@ -527,10 +527,10 @@ export function DocAgentStudio() {
                             type="button"
                             disabled={loadingMuseeDoc}
                             onClick={() => void loadFromMusee("parcours", p.id)}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-neutral-700 transition hover:bg-neutral-200/60 hover:text-neutral-950"
+                            className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-left text-xs text-[#1b1b1b] transition hover:bg-[#f3f1ed]"
                           >
                             <Compass
-                              className="h-3.5 w-3.5 shrink-0 text-neutral-400"
+                              className="h-3.5 w-3.5 shrink-0 text-[#555555]"
                               aria-hidden="true"
                             />
                             <span className="truncate">{p.titre}</span>
@@ -542,9 +542,9 @@ export function DocAgentStudio() {
                 )}
 
                 <div>
-                  <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  <div className="flex items-center justify-between px-2.5 py-1 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                     <span>Fiches du musée</span>
-                    <span className="font-mono">{catalogue.inventions.length}</span>
+                    <span className="font-mono text-[10px]">{catalogue.inventions.length}</span>
                   </div>
                   <ul className="space-y-0.5">
                     {filteredInventions.map((inv) => {
@@ -555,25 +555,33 @@ export function DocAgentStudio() {
                             type="button"
                             disabled={loadingMuseeDoc}
                             onClick={() => void loadFromMusee("invention", inv.id)}
-                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                            className={`flex w-full items-center justify-between gap-2 rounded-[2px] px-2.5 py-1.5 text-left text-xs transition ${
                               isActive
-                                ? "bg-neutral-200/80 font-medium text-neutral-950"
-                                : "text-neutral-700 hover:bg-neutral-200/50 hover:text-neutral-950"
+                                ? "bg-[#1b1b1b] font-medium text-[#faf8f4]"
+                                : "text-[#1b1b1b] hover:bg-[#f3f1ed]"
                             }`}
                           >
                             <span className="flex min-w-0 items-center gap-1.5">
                               <span
                                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                                   inv.nature === "anticipation"
-                                    ? "bg-violet-500"
-                                    : "bg-emerald-500"
+                                    ? isActive
+                                      ? "bg-[#e7aaff]"
+                                      : "bg-[#5b2a86]"
+                                    : isActive
+                                      ? "bg-[#d1ffaa]"
+                                      : "bg-[#1f5f3f]"
                                 }`}
                                 title={inv.nature}
                                 aria-hidden="true"
                               />
                               <span className="truncate">{inv.titre}</span>
                             </span>
-                            <span className="shrink-0 font-mono text-[10px] text-neutral-400">
+                            <span
+                              className={`shrink-0 font-serif text-xs italic ${
+                                isActive ? "text-[#d8d4cc]" : "text-[#555555]"
+                              }`}
+                            >
                               {inv.annee}
                             </span>
                           </button>
@@ -586,39 +594,41 @@ export function DocAgentStudio() {
             )}
           </div>
 
-          <div className="border-t border-neutral-200/70 px-3.5 py-2.5 text-[11px] text-neutral-400">
-            Musée des réussites · NDI 2026
+          <div className="border-t border-[#d8d4cc] px-3.5 py-2.5 font-serif text-xs italic text-[#555555]">
+            Musée des réussites · 2006–2046
           </div>
         </aside>
       )}
 
       {/* =================================================================== */}
-      {/* 2. ZONE PRINCIPALE (Topbar + Canvas Notion + Panneau IA à droite)   */}
+      {/* 2. ZONE PRINCIPALE (Topbar + Canvas Éditorial + Panneau IA droite)  */}
       {/* =================================================================== */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar minimaliste façon Notion / Vercel */}
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-neutral-200/80 bg-white/90 px-3 backdrop-blur-sm sm:px-4">
+        {/* Topbar éditoriale */}
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[#d8d4cc] bg-[#fffcf8]/95 px-3 backdrop-blur-sm sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             {!isEmbed && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen((v) => !v)}
                 aria-label="Afficher ou masquer la barre latérale"
-                className="hidden rounded-md p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 md:inline-flex"
+                className="hidden rounded-[2px] p-1.5 text-[#555555] transition hover:bg-[#f3f1ed] hover:text-[#1b1b1b] md:inline-flex"
               >
                 <PanelLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
 
-            <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-1 text-xs">
-              <span className="hidden text-neutral-400 sm:inline">Musée</span>
-              <ChevronRight className="hidden h-3.5 w-3.5 text-neutral-300 sm:inline" aria-hidden="true" />
-              <span className="truncate font-medium text-neutral-900">{docTitle}</span>
+            <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-1.5 text-xs">
+              <span className="hidden font-serif text-sm italic text-[#555555] sm:inline">
+                Musée
+              </span>
+              <ChevronRight className="hidden h-3.5 w-3.5 text-[#d8d4cc] sm:inline" aria-hidden="true" />
+              <span className="truncate font-medium text-[#1b1b1b]">{docTitle}</span>
             </nav>
 
             {natureMeta && (
               <span
-                className={`hidden items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium xl:inline-flex ${natureMeta.badge}`}
+                className={`hidden items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-[11px] font-medium xl:inline-flex ${natureMeta.badge}`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${natureMeta.dot}`} aria-hidden="true" />
                 {natureMeta.label}
@@ -626,13 +636,13 @@ export function DocAgentStudio() {
             )}
           </div>
 
-          {/* Actions d'export discrètes */}
+          {/* Actions d'export éditoriales */}
           <div className="flex shrink-0 items-center gap-1">
             {isEmbed && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+                className="inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium text-[#555555] transition hover:bg-[#f3f1ed] hover:text-[#1b1b1b]"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 Importer
@@ -641,11 +651,11 @@ export function DocAgentStudio() {
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+              className="inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium text-[#555555] transition hover:bg-[#f3f1ed] hover:text-[#1b1b1b]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-[#1f5f3f]" aria-hidden="true" />
                   Copié
                 </>
               ) : (
@@ -656,13 +666,13 @@ export function DocAgentStudio() {
               )}
             </button>
 
-            <div className="mx-1 h-4 w-px bg-neutral-200" aria-hidden="true" />
+            <div className="mx-1 h-4 w-px bg-[#d8d4cc]" aria-hidden="true" />
 
             <button
               type="button"
               onClick={() => exportMarkdown(documentText, result)}
               title="Exporter en Markdown (.md)"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+              className="inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium text-[#555555] transition hover:bg-[#f3f1ed] hover:text-[#1b1b1b]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               .md
@@ -671,7 +681,7 @@ export function DocAgentStudio() {
               type="button"
               onClick={() => exportJson(documentText, result)}
               title="Exporter en JSON structuré (.json)"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+              className="inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium text-[#555555] transition hover:bg-[#f3f1ed] hover:text-[#1b1b1b]"
             >
               <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
               .json
@@ -680,7 +690,7 @@ export function DocAgentStudio() {
               type="button"
               onClick={() => exportHtmlReport(documentText, result)}
               title="Exporter en rapport HTML imprimable"
-              className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50"
+              className="inline-flex items-center gap-1 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-2.5 py-1 text-xs font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b]"
             >
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Rapport</span>
@@ -713,7 +723,7 @@ export function DocAgentStudio() {
               <div className="mx-auto max-w-2xl space-y-5">
                 {/* Couverture Notion (image libre WebP du musée + crédit CC obligatoire) */}
                 {coverImage && (
-                  <figure className="overflow-hidden rounded-xl border border-neutral-200/80 bg-neutral-50">
+                  <figure className="overflow-hidden rounded-[2px] border border-[#d8d4cc] bg-[#faf8f4]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={coverImage.url}
@@ -721,14 +731,14 @@ export function DocAgentStudio() {
                       className="h-44 w-full object-cover"
                       loading="lazy"
                     />
-                    <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 bg-white px-3 py-1.5 text-[11px] text-neutral-500">
+                    <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-[#d8d4cc] bg-[#faf8f4] px-3.5 py-2 text-[11px] text-[#555555]">
                       <span>Crédit : {coverImage.auteur}</span>
                       {coverImage.licenceUrl ? (
                         <a
                           href={coverImage.licenceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900"
+                          className="underline decoration-[#d8d4cc] underline-offset-2 transition hover:text-[#b3261e] hover:decoration-[#b3261e]"
                         >
                           {coverImage.licence}
                         </a>
@@ -739,34 +749,34 @@ export function DocAgentStudio() {
                   </figure>
                 )}
 
-                {/* Métadonnées de page style Notion */}
-                <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400">
-                  <span className="inline-flex items-center gap-1.5 text-neutral-500">
-                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                {/* Métadonnées de page */}
+                <div className="flex flex-wrap items-center gap-3 border-b border-[#d8d4cc]/70 pb-3 text-xs text-[#555555]">
+                  <span className="inline-flex items-center gap-1.5 font-serif text-sm italic text-[#1b1b1b]">
+                    <BookOpen className="h-3.5 w-3.5 text-[#555555]" aria-hidden="true" />
                     Atelier éditorial
                   </span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>{wordCount} mots</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>{documentText.length} caractères</span>
                   {result && (
                     <>
-                      <span>·</span>
-                      <span className="font-mono font-medium text-neutral-700">
+                      <span aria-hidden="true">·</span>
+                      <span className="font-serif text-sm italic text-[#1b1b1b]">
                         Qualité {result.synthese.scoreQualite}/100
                       </span>
                     </>
                   )}
                 </div>
 
-                {/* Callout Anticipation (Règle #2) style Notion */}
+                {/* Callout Anticipation (Règle #2) */}
                 {result?.avertissementAnticipation && (
                   <div
                     role="note"
-                    className="flex items-start gap-2.5 rounded-xl border border-violet-200/80 bg-violet-50/50 px-3.5 py-2.5 text-xs leading-relaxed text-violet-950"
+                    className="flex items-start gap-2.5 rounded-[2px] border-l-2 border-[#5b2a86] bg-[#e7aaff]/35 px-3.5 py-2.5 text-xs leading-relaxed text-[#1b1b1b]"
                   >
                     <AlertTriangle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-violet-600"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#5b2a86]"
                       aria-hidden="true"
                     />
                     <div>
@@ -779,9 +789,9 @@ export function DocAgentStudio() {
                 {errorMsg && (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-900"
+                    className="flex items-center gap-2 rounded-[2px] border-l-2 border-[#b3261e] bg-[#fdf2f1] px-3.5 py-2.5 text-xs text-[#8c1d18]"
                   >
-                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <AlertCircle className="h-4 w-4 shrink-0 text-[#b3261e]" aria-hidden="true" />
                     <span>{errorMsg}</span>
                   </div>
                 )}
@@ -796,22 +806,22 @@ export function DocAgentStudio() {
                   onChange={(e) => setDocumentText(e.target.value)}
                   rows={isEmbed ? 7 : 16}
                   placeholder="Commencez à écrire, importez un fichier (.md, .txt, .json) ou choisissez une fiche du musée dans la barre latérale…"
-                  className="w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.75] text-[#191919] placeholder:text-neutral-300 focus:outline-none"
+                  className="w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.78] text-[#1b1b1b] placeholder:text-[#8c877e] focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Barre de commande Notion AI flottante en bas du canvas */}
-            <div className="shrink-0 border-t border-neutral-100 bg-white/95 px-4 py-3 sm:px-8">
-              <div className="mx-auto max-w-2xl space-y-2">
+            {/* Barre de commande éditoriale en bas du canvas */}
+            <div className="shrink-0 border-t border-[#d8d4cc] bg-[#faf8f4] px-4 py-3 sm:px-8">
+              <div className="mx-auto max-w-2xl space-y-2.5">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     void runAgents("complet", instruction);
                   }}
-                  className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 py-2 shadow-[0_2px_16px_rgba(0,0,0,0.05)] transition focus-within:border-neutral-400"
+                  className="flex items-center gap-2 rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-2 transition focus-within:border-[#1b1b1b]"
                 >
-                  <Sparkles className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#555555]" aria-hidden="true" />
                   <label htmlFor="instruction-input" className="sr-only">
                     Instruction en langage naturel pour DocAgent
                   </label>
@@ -822,13 +832,13 @@ export function DocAgentStudio() {
                     onChange={(e) => setInstruction(e.target.value)}
                     disabled={isRunning}
                     placeholder="Demander à DocAgent… (ex. « simplifie pour un enfant », « corrige les dates »)"
-                    className="flex-1 bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none sm:text-[13px]"
+                    className="flex-1 bg-transparent text-xs text-[#1b1b1b] placeholder:text-[#8c877e] focus:outline-none sm:text-[13px]"
                   />
                   <button
                     type="submit"
                     disabled={isRunning || !instruction.trim()}
                     aria-label="Envoyer la demande à DocAgent"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-900 text-white transition hover:bg-neutral-800 disabled:opacity-30"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b] disabled:opacity-30"
                   >
                     {isRunning ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -838,13 +848,13 @@ export function DocAgentStudio() {
                   </button>
                 </form>
 
-                {/* Raccourcis pill */}
+                {/* Raccourcis éditoriaux */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     disabled={isRunning}
                     onClick={() => void runAgents("complet")}
-                    className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3 py-1 text-[11px] font-medium text-white transition hover:bg-neutral-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-3 py-1 text-[11px] font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b] disabled:opacity-40"
                   >
                     <Sparkles className="h-3 w-3" aria-hidden="true" />
                     Analyse complète
@@ -862,7 +872,7 @@ export function DocAgentStudio() {
                       type="button"
                       disabled={isRunning}
                       onClick={() => void runAgents(item.mode)}
-                      className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-40"
+                      className="rounded-[2px] border border-[#d8d4cc] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed] disabled:opacity-40"
                     >
                       {item.label}
                     </button>
@@ -877,20 +887,20 @@ export function DocAgentStudio() {
           {/* =============================================================== */}
           <aside
             aria-label="Inspecteur multi-agents DocAgent"
-            className={`flex flex-col border-t border-neutral-200/80 bg-[#fafafa] ${
+            className={`flex flex-col border-t border-[#d8d4cc] bg-[#faf8f4] ${
               isEmbed
                 ? "shrink-0"
                 : "shrink-0 lg:w-[440px] lg:border-l lg:border-t-0 xl:w-[490px]"
             }`}
           >
-            {/* En-tête inspecteur : 4 agents + onglets segmentés */}
-            <div className="space-y-3 border-b border-neutral-200/80 bg-white/70 p-3.5">
+            {/* En-tête inspecteur : 4 agents + onglets */}
+            <div className="space-y-3 border-b border-[#d8d4cc] bg-[#fffcf8] p-3.5">
               <AgentPipelineBar traces={result?.traces ?? []} isRunning={isRunning} />
 
               <div
                 role="tablist"
                 aria-label="Vues des résultats DocAgent"
-                className="grid grid-cols-4 gap-1 rounded-lg bg-neutral-100 p-1"
+                className="grid grid-cols-4 gap-1 rounded-[2px] border border-[#d8d4cc] bg-[#f3f1ed] p-1"
               >
                 {(
                   [
@@ -908,15 +918,21 @@ export function DocAgentStudio() {
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center justify-center gap-1 rounded-[2px] px-2 py-1.5 text-xs font-medium transition ${
                         selected
-                          ? "bg-white text-neutral-950 shadow-2xs"
-                          : "text-neutral-500 hover:text-neutral-800"
+                          ? "bg-[#1b1b1b] text-[#faf8f4]"
+                          : "text-[#555555] hover:bg-white hover:text-[#1b1b1b]"
                       }`}
                     >
                       <span>{tab.label}</span>
                       {tab.count !== undefined && (
-                        <span className="font-mono text-[10px] text-neutral-400">{tab.count}</span>
+                        <span
+                          className={`font-mono text-[10px] ${
+                            selected ? "text-[#d8d4cc]" : "text-[#8c877e]"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
                       )}
                     </button>
                   );
@@ -935,11 +951,11 @@ export function DocAgentStudio() {
                     isEmbed ? "py-10" : "py-20"
                   }`}
                 >
-                  <Loader2 className="h-6 w-6 animate-spin text-neutral-700" aria-hidden="true" />
-                  <p className="text-xs font-medium text-neutral-900">
+                  <Loader2 className="h-6 w-6 animate-spin text-[#1b1b1b]" aria-hidden="true" />
+                  <p className="font-serif text-lg italic text-[#1b1b1b]">
                     Orchestration des 4 agents en cours…
                   </p>
-                  <p className="max-w-xs text-[11px] leading-relaxed text-neutral-500">
+                  <p className="max-w-xs text-[11px] leading-relaxed text-[#555555]">
                     Analyseur → Vérificateur API Musée → Rédacteur &amp; Synthétiseur en parallèle.
                   </p>
                 </div>
@@ -949,24 +965,24 @@ export function DocAgentStudio() {
                     isEmbed ? "py-10" : "py-20"
                   }`}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-2xs">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[2px] border border-[#d8d4cc] bg-white text-[#1b1b1b]">
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </div>
-                  <p className="text-sm font-semibold tracking-tight text-neutral-900">
-                    Prêt à analyser votre document
+                  <p className="font-serif text-xl text-[#1b1b1b]">
+                    Prêt à analyser <em className="italic">votre document</em>
                   </p>
-                  <p className="max-w-xs text-xs leading-relaxed text-neutral-500">
-                    Cliquez sur <strong>Analyse complète</strong> ou tapez une demande en bas du
+                  <p className="max-w-xs text-xs leading-relaxed text-[#555555]">
+                    Cliquez sur <strong className="font-semibold text-[#1b1b1b]">Analyse complète</strong> ou tapez une demande en bas du
                     document pour lancer les 4 agents.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {/* Réponse directe de l'assistant */}
-                  <div className="rounded-xl border border-neutral-200 bg-white p-3 text-xs leading-relaxed text-neutral-700">
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
-                      <span className="font-semibold text-neutral-900">DocAgent</span>
-                      <span className="font-mono">
+                  <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3.5 text-xs leading-relaxed text-[#1b1b1b]">
+                    <div className="mb-1 flex items-center justify-between text-[11px] text-[#555555]">
+                      <span className="font-serif text-sm italic text-[#1b1b1b]">DocAgent</span>
+                      <span className="font-mono text-[10px]">
                         {(result.dureeTotaleMs / 1000).toFixed(1)}s · {result.modele}
                       </span>
                     </div>
@@ -992,25 +1008,25 @@ export function DocAgentStudio() {
                   {activeTab === "anomalies" && (
                     <div className="space-y-3">
                       {result.inventionsConsultees.length > 0 && (
-                        <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                          <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                        <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3">
+                          <div className="mb-2 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                             Croisement API Musée ({result.inventionsConsultees.length})
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {result.inventionsConsultees.map((inv) => (
                               <span
                                 key={inv.id}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] text-neutral-800"
+                                className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#d8d4cc] bg-[#faf8f4] px-2 py-0.5 text-[11px] text-[#1b1b1b]"
                               >
                                 <span
                                   className={`h-1.5 w-1.5 rounded-full ${
                                     inv.nature === "anticipation"
-                                      ? "bg-violet-500"
-                                      : "bg-emerald-500"
+                                      ? "bg-[#5b2a86]"
+                                      : "bg-[#1f5f3f]"
                                   }`}
                                   aria-hidden="true"
                                 />
-                                <span className="font-mono text-[10px] text-neutral-500">
+                                <span className="font-serif italic text-[#555555]">
                                   {inv.annee}
                                 </span>
                                 {inv.titre}
@@ -1021,7 +1037,7 @@ export function DocAgentStudio() {
                       )}
 
                       {result.anomalies.length === 0 ? (
-                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-emerald-900">
+                        <div className="rounded-[2px] border-l-2 border-[#1f5f3f] bg-white p-4 text-xs text-[#1f5f3f]">
                           Aucune incohérence ou information manquante critique détectée.
                         </div>
                       ) : (
@@ -1029,31 +1045,31 @@ export function DocAgentStudio() {
                           {result.anomalies.map((ano) => (
                             <li
                               key={ano.id}
-                              className="rounded-xl border border-neutral-200 bg-white p-3 text-xs"
+                              className="rounded-[2px] border border-[#d8d4cc] bg-white p-3 text-xs"
                             >
                               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
                                 <div className="flex items-center gap-1.5">
                                   <SeverityPill gravite={ano.gravite} />
-                                  <span className="font-mono text-[10px] text-neutral-400">
+                                  <span className="font-mono text-[10px] text-[#555555]">
                                     {ano.type}
                                   </span>
                                 </div>
                                 {ano.referenceMuseeId && (
-                                  <span className="font-mono text-[10px] text-neutral-500">
+                                  <span className="font-mono text-[10px] text-[#555555]">
                                     {ano.referenceMuseeId}
                                   </span>
                                 )}
                               </div>
-                              <div className="font-semibold text-neutral-900">{ano.titre}</div>
-                              <p className="mt-1 leading-relaxed text-neutral-600">
+                              <div className="font-semibold text-[#1b1b1b]">{ano.titre}</div>
+                              <p className="mt-1 leading-relaxed text-[#555555]">
                                 {ano.explication}
                               </p>
                               {ano.extrait && (
-                                <blockquote className="mt-2 border-l-2 border-neutral-200 pl-2.5 text-[11px] italic text-neutral-500">
+                                <blockquote className="mt-2 border-l-2 border-[#d8d4cc] pl-2.5 text-[11px] italic text-[#555555]">
                                   « {ano.extrait} »
                                 </blockquote>
                               )}
-                              <div className="mt-2 rounded-lg bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-800">
+                              <div className="mt-2 rounded-[2px] border border-[#d8d4cc]/70 bg-[#faf8f4] px-2.5 py-1.5 text-[11px] text-[#1b1b1b]">
                                 <span className="font-semibold">Suggestion : </span>
                                 {ano.suggestion}
                               </div>
@@ -1067,32 +1083,32 @@ export function DocAgentStudio() {
                   {/* TAB 3 : SYNTHÈSE */}
                   {activeTab === "synthese" && (
                     <div className="space-y-3 text-xs">
-                      <div className="flex items-start justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-3.5">
+                      <div className="flex items-start justify-between gap-3 rounded-[2px] border border-[#d8d4cc] bg-white p-3.5">
                         <div>
-                          <h3 className="text-sm font-semibold tracking-tight text-neutral-900">
+                          <h3 className="font-serif text-lg font-normal leading-tight text-[#1b1b1b]">
                             {result.synthese.titre}
                           </h3>
-                          <p className="mt-1 leading-relaxed text-neutral-600">
+                          <p className="mt-1 leading-relaxed text-[#555555]">
                             {result.synthese.resumeExecutif}
                           </p>
                         </div>
-                        <div className="shrink-0 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-center">
-                          <div className="font-mono text-lg font-bold text-neutral-900">
+                        <div className="shrink-0 rounded-[2px] border border-[#1b1b1b] bg-[#faf8f4] px-2.5 py-1.5 text-center">
+                          <div className="font-serif text-xl italic leading-none text-[#1b1b1b]">
                             {result.synthese.scoreQualite}
                           </div>
-                          <div className="text-[10px] text-neutral-500">/100</div>
+                          <div className="text-[10px] text-[#555555]">/100</div>
                         </div>
                       </div>
 
                       {result.synthese.pointsCles.length > 0 && (
-                        <div className="rounded-xl border border-neutral-200 bg-white p-3.5">
-                          <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                        <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3.5">
+                          <h4 className="mb-2 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                             Points clés
                           </h4>
-                          <ul className="space-y-1.5 text-neutral-700">
+                          <ul className="space-y-1.5 text-[#1b1b1b]">
                             {result.synthese.pointsCles.map((pt, i) => (
                               <li key={i} className="flex items-start gap-2">
-                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
+                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#1b1b1b]" />
                                 <span>{pt}</span>
                               </li>
                             ))}
@@ -1109,9 +1125,9 @@ export function DocAgentStudio() {
                         ].map((g) => (
                           <div
                             key={g.label}
-                            className="rounded-xl border border-neutral-200 bg-white p-2.5"
+                            className="rounded-[2px] border border-[#d8d4cc] bg-white p-2.5"
                           >
-                            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                            <div className="mb-1.5 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                               {g.label}
                             </div>
                             <div className="flex flex-wrap gap-1">
@@ -1119,13 +1135,13 @@ export function DocAgentStudio() {
                                 g.values.map((v, i) => (
                                   <span
                                     key={i}
-                                    className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-700"
+                                    className="rounded-[2px] border border-[#d8d4cc]/80 bg-[#faf8f4] px-1.5 py-0.5 text-[11px] text-[#1b1b1b]"
                                   >
                                     {v}
                                   </span>
                                 ))
                               ) : (
-                                <span className="text-neutral-300">—</span>
+                                <span className="text-[#8c877e]">—</span>
                               )}
                             </div>
                           </div>
@@ -1137,21 +1153,21 @@ export function DocAgentStudio() {
                           {result.synthese.sections.map((sec, i) => (
                             <div
                               key={i}
-                              className="rounded-xl border border-neutral-200 bg-white p-3"
+                              className="rounded-[2px] border border-[#d8d4cc] bg-white p-3"
                             >
-                              <div className="font-semibold text-neutral-900">{sec.titre}</div>
-                              <p className="mt-1 leading-relaxed text-neutral-600">{sec.contenu}</p>
+                              <div className="font-serif text-base text-[#1b1b1b]">{sec.titre}</div>
+                              <p className="mt-1 leading-relaxed text-[#555555]">{sec.contenu}</p>
                             </div>
                           ))}
                         </div>
                       )}
 
                       {result.synthese.recommandations.length > 0 && (
-                        <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                        <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3">
+                          <div className="mb-1.5 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                             Recommandations
                           </div>
-                          <ul className="space-y-1 text-neutral-700">
+                          <ul className="space-y-1 text-[#1b1b1b]">
                             {result.synthese.recommandations.map((rec, i) => (
                               <li key={i}>• {rec}</li>
                             ))}
@@ -1168,16 +1184,16 @@ export function DocAgentStudio() {
                         {result.traces.map((tr) => (
                           <li
                             key={tr.agent}
-                            className="rounded-xl border border-neutral-200 bg-white p-3"
+                            className="rounded-[2px] border border-[#d8d4cc] bg-white p-3"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="font-semibold text-neutral-900">{tr.nom}</span>
-                              <span className="font-mono text-[10px] text-neutral-400">
+                              <span className="font-semibold text-[#1b1b1b]">{tr.nom}</span>
+                              <span className="font-mono text-[10px] text-[#555555]">
                                 {tr.dureeMs} ms
                               </span>
                             </div>
-                            <p className="mt-1 text-neutral-600">{tr.resume}</p>
-                            <ul className="mt-1.5 space-y-0.5 text-[11px] text-neutral-500">
+                            <p className="mt-1 text-[#555555]">{tr.resume}</p>
+                            <ul className="mt-1.5 space-y-0.5 text-[11px] text-[#555555]">
                               {tr.details.map((d, i) => (
                                 <li key={i}>— {d}</li>
                               ))}
@@ -1188,19 +1204,19 @@ export function DocAgentStudio() {
 
                       {chatHistory.length > 0 && (
                         <div className="space-y-1.5 pt-2">
-                          <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                          <div className="font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                             Historique
                           </div>
                           {chatHistory.map((turn, idx) => (
                             <div
                               key={idx}
-                              className={`rounded-xl px-3 py-2 text-xs ${
+                              className={`rounded-[2px] px-3 py-2 text-xs ${
                                 turn.role === "user"
-                                  ? "ml-6 bg-neutral-900 text-white"
-                                  : "mr-6 border border-neutral-200 bg-white text-neutral-700"
+                                  ? "ml-6 bg-[#1b1b1b] text-[#faf8f4]"
+                                  : "mr-6 border border-[#d8d4cc] bg-white text-[#1b1b1b]"
                               }`}
                             >
-                              <div className="mb-0.5 text-[10px] opacity-60">
+                              <div className="mb-0.5 text-[10px] opacity-65">
                                 {turn.role === "user" ? "Vous" : "DocAgent"} · {turn.timestamp}
                               </div>
                               <div>{turn.content}</div>

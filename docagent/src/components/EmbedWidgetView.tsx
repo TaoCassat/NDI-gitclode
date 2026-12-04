@@ -53,16 +53,16 @@ interface EmbedWidgetViewProps {
 }
 
 const NATURE_DOT: Record<DocAgentRunResult["natureDetectee"], { label: string; dot: string }> = {
-  historique: { label: "Historique", dot: "bg-emerald-500" },
-  anticipation: { label: "Anticipation · Fiction", dot: "bg-violet-500" },
-  mixte: { label: "Mixte (Réel + Fiction)", dot: "bg-amber-500" },
-  indeterminee: { label: "À qualifier", dot: "bg-neutral-400" },
+  historique: { label: "Historique", dot: "bg-[#1f5f3f]" },
+  anticipation: { label: "Anticipation · Fiction", dot: "bg-[#5b2a86]" },
+  mixte: { label: "Mixte (Réel + Fiction)", dot: "bg-amber-700" },
+  indeterminee: { label: "À qualifier", dot: "bg-[#8c877e]" },
 };
 
 function SeverityBadge({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   if (gravite === "critique") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-800">
+      <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#b3261e]/30 bg-[#fdf2f1] px-1.5 py-0.5 text-[11px] font-medium text-[#b3261e]">
         <AlertCircle className="h-3 w-3" aria-hidden="true" />
         Critique
       </span>
@@ -70,14 +70,14 @@ function SeverityBadge({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   }
   if (gravite === "moyenne") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+      <span className="inline-flex items-center gap-1 rounded-[2px] border border-amber-700/25 bg-[#fff8e6] px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         Attention
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-700">
+    <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-[#f3f1ed] px-1.5 py-0.5 text-[11px] font-medium text-[#555555]">
       <Info className="h-3 w-3" aria-hidden="true" />
       Info
     </span>
@@ -124,14 +124,14 @@ export function EmbedWidgetView({
   const natureInfo = result ? NATURE_DOT[result.natureDetectee] : null;
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-white text-[#191919]">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#faf8f4] text-[#1b1b1b]">
       {/* 1. Compact top strip */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-200/80 bg-[#fbfbfa] px-3 py-2">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#d8d4cc] bg-[#fffcf8] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-3.5 w-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
-          <span className="truncate text-xs font-semibold text-neutral-900">{docTitle}</span>
+          <FileText className="h-3.5 w-3.5 shrink-0 text-[#555555]" aria-hidden="true" />
+          <span className="truncate font-serif text-base text-[#1b1b1b]">{docTitle}</span>
           {natureInfo && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 py-0.5 text-[10px] font-medium text-neutral-700">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2 py-0.5 text-[10px] font-medium text-[#1b1b1b]">
               <span className={`h-1.5 w-1.5 rounded-full ${natureInfo.dot}`} aria-hidden="true" />
               {natureInfo.label}
             </span>
@@ -143,10 +143,10 @@ export function EmbedWidgetView({
             type="button"
             onClick={() => setShowEditor((v) => !v)}
             aria-expanded={showEditor}
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 text-[11px] font-medium transition ${
               showEditor
-                ? "border-neutral-300 bg-neutral-200/70 text-neutral-900"
-                : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100"
+                ? "border-[#1b1b1b] bg-[#1b1b1b] text-[#faf8f4]"
+                : "border-[#d8d4cc] bg-white text-[#1b1b1b] hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
             }`}
           >
             <Pencil className="h-3 w-3" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function EmbedWidgetView({
             onClick={onTriggerUpload}
             title="Importer un fichier (.md, .txt, .json)"
             aria-label="Importer un fichier"
-            className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2 py-1 text-[11px] font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
           >
             <Upload className="h-3 w-3" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">Importer</span>
@@ -174,9 +174,9 @@ export function EmbedWidgetView({
         {errorMsg && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-900"
+            className="flex items-center gap-2 rounded-[2px] border-l-2 border-[#b3261e] bg-white px-3 py-2 text-xs text-[#8c1d18]"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#b3261e]" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -185,10 +185,10 @@ export function EmbedWidgetView({
         {result?.avertissementAnticipation && (
           <div
             role="note"
-            className="flex items-start gap-2 rounded-xl border border-violet-200/80 bg-violet-50/60 px-3 py-2 text-xs leading-relaxed text-violet-950"
+            className="flex items-start gap-2 rounded-[2px] border-l-2 border-[#5b2a86] bg-[#e7aaff]/35 px-3 py-2 text-xs leading-relaxed text-[#1b1b1b]"
           >
             <AlertTriangle
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5b2a86]"
               aria-hidden="true"
             />
             <div>
@@ -202,16 +202,16 @@ export function EmbedWidgetView({
         {(showEditor || !result) && (
           <section
             aria-label="Texte du document"
-            className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-2.5"
+            className="rounded-[2px] border border-[#d8d4cc] bg-[#fffcf8] p-2.5"
           >
-            <div className="mb-1.5 flex items-center justify-between text-[11px] text-neutral-500">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#555555]">
               <span>
-                Texte analysé · <strong className="font-medium text-neutral-700">{wordCount} mots</strong>
+                Texte analysé · <strong className="font-medium text-[#1b1b1b]">{wordCount} mots</strong>
               </span>
               <button
                 type="button"
                 onClick={onLoadDemo}
-                className="font-medium text-neutral-600 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900"
+                className="font-medium text-[#1b1b1b] underline decoration-[#d8d4cc] underline-offset-2 transition hover:text-[#b3261e] hover:decoration-[#b3261e]"
               >
                 Exemple démo
               </button>
@@ -225,17 +225,17 @@ export function EmbedWidgetView({
               onChange={(e) => setDocumentText(e.target.value)}
               rows={5}
               placeholder="Collez ou écrivez votre texte ici, ou importez un fichier…"
-              className="w-full resize-y rounded-lg border border-neutral-200/80 bg-white p-2.5 text-xs leading-relaxed text-[#191919] placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
+              className="w-full resize-y rounded-[2px] border border-[#d8d4cc] bg-white p-2.5 text-xs leading-relaxed text-[#1b1b1b] placeholder:text-[#8c877e] focus:border-[#1b1b1b] focus:outline-none"
             />
           </section>
         )}
 
         {/* Loading state */}
         {isRunning && (
-          <div className="space-y-2.5 rounded-xl border border-neutral-200 bg-[#fafafa] p-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-neutral-900">
-              <Loader2 className="h-4 w-4 animate-spin text-neutral-700" aria-hidden="true" />
-              <span>Les 4 agents analysent votre demande…</span>
+          <div className="space-y-2.5 rounded-[2px] border border-[#d8d4cc] bg-white p-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#1b1b1b]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#1b1b1b]" aria-hidden="true" />
+              <span className="font-serif text-base italic">Les 4 agents analysent votre demande…</span>
             </div>
             <AgentPipelineBar traces={result?.traces ?? []} isRunning={true} />
           </div>
@@ -245,13 +245,13 @@ export function EmbedWidgetView({
         {result && !isRunning && (
           <div className="space-y-3">
             {/* Direct answer bubble */}
-            <div className="rounded-xl border border-neutral-200 bg-[#fbfbfa] p-3 text-xs leading-relaxed text-neutral-800">
-              <div className="mb-1 flex items-center justify-between text-[11px] text-neutral-400">
-                <span className="inline-flex items-center gap-1 font-semibold text-neutral-900">
+            <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3 text-xs leading-relaxed text-[#1b1b1b]">
+              <div className="mb-1 flex items-center justify-between text-[11px] text-[#555555]">
+                <span className="inline-flex items-center gap-1 font-serif text-sm italic text-[#1b1b1b]">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
                   DocAgent
                 </span>
-                <span className="font-mono">
+                <span className="font-mono text-[10px]">
                   {(result.dureeTotaleMs / 1000).toFixed(1)}s
                 </span>
               </div>
@@ -259,18 +259,18 @@ export function EmbedWidgetView({
             </div>
 
             {chatHistory.length > 2 && (
-              <details className="rounded-xl border border-neutral-200/80 bg-white px-3 py-2 text-xs">
-                <summary className="cursor-pointer text-[11px] font-medium text-neutral-500 hover:text-neutral-900">
+              <details className="rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-2 text-xs">
+                <summary className="cursor-pointer text-[11px] font-medium text-[#555555] hover:text-[#1b1b1b]">
                   Historique de la conversation ({Math.floor(chatHistory.length / 2)} échanges)
                 </summary>
                 <div className="mt-2 space-y-1.5">
                   {chatHistory.slice(-4).map((turn, idx) => (
                     <div
                       key={idx}
-                      className={`rounded-lg px-2.5 py-1.5 text-[11px] ${
+                      className={`rounded-[2px] px-2.5 py-1.5 text-[11px] ${
                         turn.role === "user"
-                          ? "bg-neutral-900 text-white"
-                          : "border border-neutral-200 bg-neutral-50 text-neutral-700"
+                          ? "bg-[#1b1b1b] text-[#faf8f4]"
+                          : "border border-[#d8d4cc] bg-[#faf8f4] text-[#1b1b1b]"
                       }`}
                     >
                       <span className="font-semibold">
@@ -287,7 +287,7 @@ export function EmbedWidgetView({
             <div
               role="tablist"
               aria-label="Résultats DocAgent"
-              className="grid grid-cols-4 gap-1 rounded-lg bg-neutral-100 p-1"
+              className="grid grid-cols-4 gap-1 rounded-[2px] border border-[#d8d4cc] bg-[#f3f1ed] p-1"
             >
               {(
                 [
@@ -305,15 +305,21 @@ export function EmbedWidgetView({
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium transition ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-[2px] px-1.5 py-1.5 text-[11px] font-medium transition ${
                       selected
-                        ? "bg-white text-neutral-950 shadow-2xs"
-                        : "text-neutral-500 hover:text-neutral-900"
+                        ? "bg-[#1b1b1b] text-[#faf8f4]"
+                        : "text-[#555555] hover:bg-white hover:text-[#1b1b1b]"
                     }`}
                   >
                     <span>{tab.label}</span>
                     {tab.count !== undefined && (
-                      <span className="font-mono text-[10px] text-neutral-400">{tab.count}</span>
+                      <span
+                        className={`font-mono text-[10px] ${
+                          selected ? "text-[#d8d4cc]" : "text-[#8c877e]"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
                     )}
                   </button>
                 );
@@ -338,7 +344,7 @@ export function EmbedWidgetView({
             {activeTab === "anomalies" && (
               <div className="space-y-2">
                 {result.anomalies.length === 0 ? (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs text-emerald-900">
+                  <div className="rounded-[2px] border-l-2 border-[#1f5f3f] bg-white p-3.5 text-xs text-[#1f5f3f]">
                     Aucune anomalie critique détectée.
                   </div>
                 ) : (
@@ -346,15 +352,15 @@ export function EmbedWidgetView({
                     {result.anomalies.map((ano) => (
                       <li
                         key={ano.id}
-                        className="rounded-xl border border-neutral-200 bg-white p-3 text-xs"
+                        className="rounded-[2px] border border-[#d8d4cc] bg-white p-3 text-xs"
                       >
                         <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
                           <SeverityBadge gravite={ano.gravite} />
-                          <span className="font-mono text-[10px] text-neutral-400">{ano.type}</span>
+                          <span className="font-mono text-[10px] text-[#555555]">{ano.type}</span>
                         </div>
-                        <div className="font-semibold text-neutral-900">{ano.titre}</div>
-                        <p className="mt-1 leading-relaxed text-neutral-600">{ano.explication}</p>
-                        <div className="mt-2 rounded-lg bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-800">
+                        <div className="font-semibold text-[#1b1b1b]">{ano.titre}</div>
+                        <p className="mt-1 leading-relaxed text-[#555555]">{ano.explication}</p>
+                        <div className="mt-2 rounded-[2px] border border-[#d8d4cc]/70 bg-[#faf8f4] px-2.5 py-1.5 text-[11px] text-[#1b1b1b]">
                           <span className="font-semibold">Suggestion : </span>
                           {ano.suggestion}
                         </div>
@@ -367,29 +373,29 @@ export function EmbedWidgetView({
 
             {activeTab === "synthese" && (
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-start justify-between gap-2.5 rounded-xl border border-neutral-200 bg-white p-3">
+                <div className="flex items-start justify-between gap-2.5 rounded-[2px] border border-[#d8d4cc] bg-white p-3">
                   <div>
-                    <h3 className="text-xs font-semibold text-neutral-900">
+                    <h3 className="font-serif text-base font-normal text-[#1b1b1b]">
                       {result.synthese.titre}
                     </h3>
-                    <p className="mt-1 leading-relaxed text-neutral-600">
+                    <p className="mt-1 leading-relaxed text-[#555555]">
                       {result.synthese.resumeExecutif}
                     </p>
                   </div>
-                  <div className="shrink-0 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1 text-center">
-                    <div className="font-mono text-base font-bold text-neutral-900">
+                  <div className="shrink-0 rounded-[2px] border border-[#1b1b1b] bg-[#faf8f4] px-2 py-1 text-center">
+                    <div className="font-serif text-lg italic leading-none text-[#1b1b1b]">
                       {result.synthese.scoreQualite}
                     </div>
-                    <div className="text-[9px] text-neutral-500">/100</div>
+                    <div className="text-[9px] text-[#555555]">/100</div>
                   </div>
                 </div>
 
                 {result.synthese.pointsCles.length > 0 && (
-                  <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                    <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3">
+                    <div className="mb-1.5 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                       Points clés
                     </div>
-                    <ul className="space-y-1 text-neutral-700">
+                    <ul className="space-y-1 text-[#1b1b1b]">
                       {result.synthese.pointsCles.map((pt, i) => (
                         <li key={i}>• {pt}</li>
                       ))}
@@ -398,11 +404,11 @@ export function EmbedWidgetView({
                 )}
 
                 {result.synthese.recommandations.length > 0 && (
-                  <div className="rounded-xl border border-neutral-200 bg-white p-3">
-                    <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3">
+                    <div className="mb-1.5 font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                       Recommandations
                     </div>
-                    <ul className="space-y-1 text-neutral-700">
+                    <ul className="space-y-1 text-[#1b1b1b]">
                       {result.synthese.recommandations.map((rec, i) => (
                         <li key={i}>— {rec}</li>
                       ))}
@@ -417,11 +423,11 @@ export function EmbedWidgetView({
                 <button
                   type="button"
                   onClick={onCopy}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-2.5 text-xs font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 text-[#1f5f3f]" aria-hidden="true" />
                       Texte copié !
                     </>
                   ) : (
@@ -434,7 +440,7 @@ export function EmbedWidgetView({
                 <button
                   type="button"
                   onClick={() => exportMarkdown(documentText, result)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-2.5 text-xs font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   Markdown (.md)
@@ -442,7 +448,7 @@ export function EmbedWidgetView({
                 <button
                   type="button"
                   onClick={() => exportJson(documentText, result)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-2.5 text-xs font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
                 >
                   <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
                   JSON (.json)
@@ -450,7 +456,7 @@ export function EmbedWidgetView({
                 <button
                   type="button"
                   onClick={() => exportHtmlReport(documentText, result)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-medium text-neutral-800 transition hover:bg-neutral-50"
+                  className="flex items-center justify-center gap-1.5 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-3 py-2.5 text-xs font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b]"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                   Rapport (.html)
@@ -462,13 +468,13 @@ export function EmbedWidgetView({
       </main>
 
       {/* 3. Fixed bottom composer — ALWAYS visible, 1 click to run */}
-      <footer className="shrink-0 space-y-2 border-t border-neutral-200 bg-white px-3 py-2.5">
+      <footer className="shrink-0 space-y-2 border-t border-[#d8d4cc] bg-[#fffcf8] px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             disabled={isRunning}
             onClick={() => onRun("complet")}
-            className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2.5 py-1 text-[11px] font-medium text-white transition hover:bg-neutral-800 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-2.5 py-1 text-[11px] font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b] disabled:opacity-40"
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
             Analyser
@@ -486,7 +492,7 @@ export function EmbedWidgetView({
               type="button"
               disabled={isRunning}
               onClick={() => onRun(item.mode)}
-              className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950 disabled:opacity-40"
+              className="rounded-[2px] border border-[#d8d4cc] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed] disabled:opacity-40"
             >
               {item.label}
             </button>
@@ -498,7 +504,7 @@ export function EmbedWidgetView({
             e.preventDefault();
             onRun("complet", instruction);
           }}
-          className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 py-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition focus-within:border-neutral-400"
+          className="flex items-center gap-2 rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-1.5 transition focus-within:border-[#1b1b1b]"
         >
           <label htmlFor="embed-instruction-input" className="sr-only">
             Posez une question ou demandez une modification
@@ -511,13 +517,13 @@ export function EmbedWidgetView({
             onChange={(e) => setInstruction(e.target.value)}
             disabled={isRunning}
             placeholder="Posez une question ou demandez une modif…"
-            className="flex-1 bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+            className="flex-1 bg-transparent text-xs text-[#1b1b1b] placeholder:text-[#8c877e] focus:outline-none"
           />
           <button
             type="submit"
             disabled={isRunning || !instruction.trim()}
             aria-label="Envoyer à DocAgent"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white transition hover:bg-neutral-800 disabled:opacity-30"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b] disabled:opacity-30"
           >
             {isRunning ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

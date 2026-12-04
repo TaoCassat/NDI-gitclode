@@ -41,14 +41,14 @@ export function DiffViewer({
 
   return (
     <div className="space-y-4">
-      {/* Barre d'action minimaliste */}
+      {/* Barre d'action éditoriale */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-neutral-500">
-          <span className="font-medium text-neutral-900">Aperçu avant validation</span>
-          <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700">
+        <div className="flex items-center gap-2 text-xs text-[#555555]">
+          <span className="font-serif text-sm italic text-[#1b1b1b]">Aperçu avant validation</span>
+          <span className="rounded-[2px] border border-[#1f5f3f]/25 bg-[#eef7f1] px-1.5 py-0.5 font-mono text-[11px] text-[#1f5f3f]">
             +ajout
           </span>
-          <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-[11px] text-rose-700 line-through">
+          <span className="rounded-[2px] border border-[#b3261e]/25 bg-[#fdf2f1] px-1.5 py-0.5 font-mono text-[11px] text-[#b3261e] line-through">
             -retrait
           </span>
         </div>
@@ -58,7 +58,7 @@ export function DiffViewer({
             type="button"
             onClick={onRejectAll}
             disabled={!hasChanges}
-            className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2.5 py-1 text-xs font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed] disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Ignorer
@@ -67,7 +67,7 @@ export function DiffViewer({
             type="button"
             onClick={onAcceptAll}
             disabled={!hasChanges}
-            className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-neutral-800 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-2.5 py-1 text-xs font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b] disabled:opacity-40"
           >
             <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Tout appliquer
@@ -78,17 +78,17 @@ export function DiffViewer({
       {/* Bloc Diff */}
       <div
         aria-label="Comparaison des modifications proposées"
-        className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200/90 bg-[#fbfbfa] p-4 text-[13px] leading-relaxed text-neutral-800 whitespace-pre-wrap"
+        className="max-h-64 overflow-y-auto rounded-[2px] border border-[#d8d4cc] bg-[#fffcf8] p-4 text-[13px] leading-relaxed text-[#1b1b1b] whitespace-pre-wrap"
       >
         {!hasChanges ? (
-          <p className="text-neutral-500">Le document est déjà à jour avec la version proposée.</p>
+          <p className="text-[#555555]">Le document est déjà à jour avec la version proposée.</p>
         ) : (
           parts.map((part, idx) => {
             if (part.added) {
               return (
                 <ins
                   key={idx}
-                  className="rounded-xs bg-emerald-100/90 px-0.5 text-emerald-950 no-underline"
+                  className="rounded-[2px] bg-[#e1f3e8] px-0.5 text-[#13422a] no-underline"
                 >
                   {part.value}
                 </ins>
@@ -98,7 +98,7 @@ export function DiffViewer({
               return (
                 <del
                   key={idx}
-                  className="rounded-xs bg-rose-100/80 px-0.5 text-rose-900 line-through"
+                  className="rounded-[2px] bg-[#fbe5e3] px-0.5 text-[#8c1d18] line-through"
                 >
                   {part.value}
                 </del>
@@ -113,7 +113,7 @@ export function DiffViewer({
       {proposals.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+            <h3 className="font-serif text-xs uppercase tracking-[0.14em] text-[#555555]">
               Propositions ciblées ({proposals.length})
             </h3>
           </div>
@@ -125,40 +125,40 @@ export function DiffViewer({
               return (
                 <li
                   key={prop.id}
-                  className={`rounded-xl border p-3 text-xs transition-colors ${
+                  className={`rounded-[2px] border p-3 text-xs transition-colors ${
                     isApplied
-                      ? "border-emerald-200 bg-emerald-50/40"
+                      ? "border-[#1f5f3f]/40 bg-[#eef7f1]/70"
                       : isRejected
-                        ? "border-neutral-200/60 bg-neutral-50/60 opacity-55"
-                        : "border-neutral-200 bg-white hover:border-neutral-300"
+                        ? "border-[#d8d4cc]/70 bg-[#f3f1ed]/70 opacity-60"
+                        : "border-[#d8d4cc] bg-white hover:border-[#1b1b1b]/50"
                   }`}
                 >
                   <div className="mb-1.5 flex items-start justify-between gap-2">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
+                        <span className="rounded-[2px] border border-[#d8d4cc] bg-[#faf8f4] px-1.5 py-0.5 font-serif text-[10px] uppercase tracking-[0.1em] text-[#555555]">
                           {CATEGORIE_LABEL[prop.categorie] || prop.categorie}
                         </span>
-                        <span className="font-semibold text-neutral-900">{prop.titre}</span>
+                        <span className="font-semibold text-[#1b1b1b]">{prop.titre}</span>
                       </div>
-                      <p className="text-[11px] text-neutral-500">{prop.justification}</p>
+                      <p className="text-[11px] text-[#555555]">{prop.justification}</p>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
                       {isApplied ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100/70 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                        <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#1f5f3f]/30 bg-[#eef7f1] px-2 py-0.5 text-[11px] font-medium text-[#1f5f3f]">
                           <Check className="h-3 w-3" aria-hidden="true" />
                           Appliquée
                         </span>
                       ) : isRejected ? (
-                        <span className="text-[11px] text-neutral-400">Ignorée</span>
+                        <span className="text-[11px] text-[#555555]">Ignorée</span>
                       ) : (
                         <>
                           <button
                             type="button"
                             onClick={() => onApplyProposal(prop)}
                             title="Valider cette modification"
-                            className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
+                            className="inline-flex items-center gap-1 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-2 py-1 text-[11px] font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b]"
                           >
                             <Check className="h-3 w-3" aria-hidden="true" />
                             Valider
@@ -167,7 +167,7 @@ export function DiffViewer({
                             type="button"
                             onClick={() => onRejectProposal(prop.id)}
                             title="Ignorer cette modification"
-                            className="inline-flex items-center justify-center rounded-md border border-neutral-200 p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                            className="inline-flex items-center justify-center rounded-[2px] border border-[#d8d4cc] bg-white p-1 text-[#555555] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed] hover:text-[#1b1b1b]"
                             aria-label="Ignorer cette proposition"
                           >
                             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -178,12 +178,16 @@ export function DiffViewer({
                   </div>
 
                   <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                    <div className="rounded-lg border border-rose-100 bg-rose-50/40 px-2.5 py-1.5 text-[11px] text-rose-950">
-                      <span className="mb-0.5 block font-mono text-[10px] text-rose-600">Avant</span>
+                    <div className="rounded-[2px] border border-[#b3261e]/20 bg-[#fdf2f1]/70 px-2.5 py-1.5 text-[11px] text-[#5f1512]">
+                      <span className="mb-0.5 block font-mono text-[10px] uppercase text-[#b3261e]">
+                        Avant
+                      </span>
                       <span className="whitespace-pre-wrap">{prop.original}</span>
                     </div>
-                    <div className="rounded-lg border border-emerald-100 bg-emerald-50/40 px-2.5 py-1.5 text-[11px] text-emerald-950">
-                      <span className="mb-0.5 block font-mono text-[10px] text-emerald-700">Après</span>
+                    <div className="rounded-[2px] border border-[#1f5f3f]/20 bg-[#eef7f1]/70 px-2.5 py-1.5 text-[11px] text-[#13422a]">
+                      <span className="mb-0.5 block font-mono text-[10px] uppercase text-[#1f5f3f]">
+                        Après
+                      </span>
                       <span className="whitespace-pre-wrap">{prop.propose}</span>
                     </div>
                   </div>

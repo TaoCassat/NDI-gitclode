@@ -66,7 +66,7 @@ type WidgetTab = "synthese" | "coherence" | "plus";
 function SeverityBadge({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   if (gravite === "critique") {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+      <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#b3261e]/30 bg-[#fdf2f1] px-1.5 py-0.5 text-[10px] font-medium text-[#b3261e]">
         <AlertCircle className="h-3 w-3" aria-hidden="true" />
         Critique
       </span>
@@ -74,14 +74,14 @@ function SeverityBadge({ gravite }: { gravite: DocumentIssue["gravite"] }) {
   }
   if (gravite === "moyenne") {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+      <span className="inline-flex items-center gap-1 rounded-[2px] border border-amber-700/25 bg-[#fff8e6] px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         Attention
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
+    <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-[#f3f1ed] px-1.5 py-0.5 text-[10px] font-medium text-[#555555]">
       <Info className="h-3 w-3" aria-hidden="true" />
       Info
     </span>
@@ -252,23 +252,23 @@ export function DocAgentWidget() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-white text-[#191919]">
-      {/* Bandeau contexte minimaliste (1 seule ligne, sélecteur unifié) */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+    <div className="flex h-screen flex-col bg-[#faf8f4] text-[#1b1b1b]">
+      {/* Bandeau contexte éditorial (1 seule ligne, sélecteur unifié) */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-[#d8d4cc] bg-[#fffcf8] px-4 py-2.5">
         {coverImage && (
           // eslint-disable-next-line @next/next/img-element
           <img
             src={coverImage.url}
             alt={coverImage.description || currentInvention?.titre || "Illustration"}
-            className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-neutral-200/80"
+            className="h-7 w-7 shrink-0 rounded-[2px] border border-[#d8d4cc] object-cover"
           />
         )}
         {currentInvention && (
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${
               currentInvention.nature === "anticipation"
-                ? "bg-violet-500"
-                : "bg-emerald-500"
+                ? "bg-[#5b2a86]"
+                : "bg-[#1f5f3f]"
             }`}
             title={
               currentInvention.nature === "anticipation"
@@ -287,7 +287,7 @@ export function DocAgentWidget() {
             value={selectedId}
             disabled={loadingDoc || !catalogue?.connecte}
             onChange={(e) => void loadInvention(e.target.value)}
-            className="w-full cursor-pointer appearance-none truncate rounded-md bg-transparent py-1 pl-1 pr-6 text-xs font-medium text-neutral-900 transition hover:bg-neutral-100/70 focus:bg-neutral-100/70"
+            className="w-full cursor-pointer appearance-none truncate rounded-[2px] border border-transparent bg-transparent py-1 pl-1.5 pr-6 text-xs font-medium text-[#1b1b1b] transition hover:border-[#d8d4cc] hover:bg-white focus:border-[#1b1b1b] focus:bg-white"
           >
             <option value="">Musée des réussites (2006–2046)</option>
             {(catalogue?.inventions ?? []).map((inv) => (
@@ -297,7 +297,7 @@ export function DocAgentWidget() {
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400"
+            className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#555555]"
             aria-hidden="true"
           />
         </div>
@@ -308,46 +308,56 @@ export function DocAgentWidget() {
         {errorMsg && (
           <div
             role="alert"
-            className="mx-4 mt-3 flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-800"
+            className="mx-4 mt-3 flex items-center gap-2 rounded-[2px] border-l-2 border-[#b3261e] bg-white px-3 py-2 text-xs text-[#8c1d18]"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#b3261e]" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {isRunning ? (
           <div className="my-auto flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-            <Loader2 className="h-5 w-5 animate-spin text-neutral-400" aria-hidden="true" />
-            <p className="text-xs font-medium text-neutral-600">
+            <Loader2 className="h-5 w-5 animate-spin text-[#1b1b1b]" aria-hidden="true" />
+            <p className="font-serif text-lg italic text-[#1b1b1b]">
               Analyse multi-agents en cours…
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.12em] text-[#555555]">
+              Vérification · Rédaction · Synthèse
             </p>
           </div>
         ) : !result ? (
-          /* État d'accueil aéré sans trous vides */
+          /* État d'accueil éditorial galerie sans trous vides */
           <div className="flex flex-1 flex-col justify-between gap-4 px-5 py-5">
             <div className="space-y-4">
               <div className="space-y-1.5">
-              <div className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              </div>
-              <h1 className="text-base font-semibold tracking-tight text-neutral-900">
-                {currentInvention
-                  ? `Explorer « ${currentInvention.titre} »`
-                  : "Comment vous guider dans le musée ?"}
+                <p className="font-serif text-[12px] uppercase tracking-[0.14em] text-[#555555]">
+                  Compagnon du musée
+                </p>
+                <h1 className="font-serif text-[26px] font-normal leading-[1.08] tracking-[-0.01em] text-[#1b1b1b]">
+                  {currentInvention ? (
+                    <>
+                      Explorer <em className="italic">« {currentInvention.titre} »</em>
+                    </>
+                  ) : (
+                    <>
+                      Comment vous guider <em className="italic">dans le musée</em> ?
+                    </>
+                  )}
               </h1>
-              <p className="text-xs leading-relaxed text-neutral-500">
+              <p className="text-xs leading-relaxed text-[#555555]">
                 {currentInvention
                   ? "Obtenez du contexte supplémentaire, vérifiez la cohérence ou exportez une synthèse."
                   : "Choisissez une action rapide ou posez votre question ci-dessous."}
               </p>
             </div>
 
-            {/* 3 lignes d'action adaptées : fiche précise vs navigation générale du musée */}
-            <div className="space-y-1">
+            {/* 3 actions numérotées style galerie : fiche précise vs navigation générale du musée */}
+            <div className="space-y-2">
               {(currentInvention
                 ? [
                     {
-                      icon: <FileSearch className="h-4 w-4" aria-hidden="true" />,
+                      num: "01",
+                      icon: <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />,
                       title: "Analyser & expliquer",
                       desc: "Contexte, impact et liens avec le musée",
                       action: () =>
@@ -358,7 +368,8 @@ export function DocAgentWidget() {
                         ),
                     },
                     {
-                      icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+                      num: "02",
+                      icon: <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
                       title: "Vérifier la cohérence",
                       desc: "Faits, dates et distinction réel / fiction",
                       action: () =>
@@ -369,7 +380,8 @@ export function DocAgentWidget() {
                         ),
                     },
                     {
-                      icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+                      num: "03",
+                      icon: <FileText className="h-3.5 w-3.5" aria-hidden="true" />,
                       title: "Synthèse & export",
                       desc: "Points clés structurés (.md, .json, .html)",
                       action: () =>
@@ -382,7 +394,8 @@ export function DocAgentWidget() {
                   ]
                 : [
                     {
-                      icon: <Compass className="h-4 w-4" aria-hidden="true" />,
+                      num: "01",
+                      icon: <Compass className="h-3.5 w-3.5" aria-hidden="true" />,
                       title: "Découvrir des inventions marquantes",
                       desc: "Explorer les 6 salles (IA, espace, santé, planète, Lépine)",
                       action: () =>
@@ -393,7 +406,8 @@ export function DocAgentWidget() {
                         ),
                     },
                     {
-                      icon: <MapIcon className="h-4 w-4" aria-hidden="true" />,
+                      num: "02",
+                      icon: <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />,
                       title: "Choisir une visite guidée",
                       desc: "Comparer les parcours selon votre temps et vos envies",
                       action: () =>
@@ -404,7 +418,8 @@ export function DocAgentWidget() {
                         ),
                     },
                     {
-                      icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+                      num: "03",
+                      icon: <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
                       title: "Réel (2006–2026) vs Futur (2027–2046)",
                       desc: "Comprendre la séparation historique / anticipation",
                       action: () =>
@@ -420,21 +435,24 @@ export function DocAgentWidget() {
                   key={item.title}
                   type="button"
                   onClick={item.action}
-                  className="group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-neutral-50"
+                  className="group flex w-full items-center justify-between gap-3 rounded-[2px] border border-[#d8d4cc] bg-white px-3.5 py-3 text-left transition hover:border-[#1b1b1b] hover:bg-[#fffcf8]"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition group-hover:bg-white group-hover:shadow-2xs">
+                    <span className="font-serif text-base italic text-[#555555] transition group-hover:text-[#1b1b1b]">
+                      {item.num}
+                    </span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-[#d8d4cc] bg-[#faf8f4] text-[#1b1b1b] transition group-hover:border-[#1b1b1b] group-hover:bg-[#1b1b1b] group-hover:text-[#faf8f4]">
                       {item.icon}
                     </span>
                     <div>
-                      <div className="text-[13px] font-medium text-neutral-900">
+                      <div className="text-[13px] font-medium text-[#1b1b1b]">
                         {item.title}
                       </div>
-                      <div className="text-[11px] text-neutral-500">{item.desc}</div>
+                      <div className="text-[11px] text-[#555555]">{item.desc}</div>
                     </div>
                   </div>
                   <ChevronRight
-                    className="h-4 w-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-neutral-500"
+                    className="h-4 w-4 shrink-0 text-[#8c877e] transition group-hover:translate-x-0.5 group-hover:text-[#1b1b1b]"
                     aria-hidden="true"
                   />
                 </button>
@@ -443,8 +461,8 @@ export function DocAgentWidget() {
             </div>
 
             {/* Liens de navigation discrets sur une ligne */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-neutral-100 pt-4 text-[11px] text-neutral-400">
-              <span>Aller vers :</span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-[#d8d4cc] pt-4 text-[11px] text-[#555555]">
+              <span className="font-serif uppercase tracking-[0.12em]">Aller vers :</span>
               {[
                 { label: "Salles", href: `${siteOrigin}/salles.html` },
                 { label: "Visites guidées", href: `${siteOrigin}/parcours.html` },
@@ -456,7 +474,7 @@ export function DocAgentWidget() {
                   <a
                     href={nav.href}
                     target="_top"
-                    className="text-neutral-600 transition hover:text-neutral-950 hover:underline underline-offset-2"
+                    className="text-[#1b1b1b] underline decoration-[#d8d4cc] underline-offset-3 transition hover:text-[#b3261e] hover:decoration-[#b3261e]"
                   >
                     {nav.label}
                   </a>
@@ -465,18 +483,18 @@ export function DocAgentWidget() {
             </div>
           </div>
         ) : (
-          /* Vue résultat épurée */
+          /* Vue résultat éditoriale */
           <div className="space-y-4 px-4 py-4">
-            <div className="flex items-center justify-between text-[11px] text-neutral-400">
+            <div className="flex items-center justify-between text-[11px] text-[#555555]">
               <button
                 type="button"
                 onClick={() => setResult(null)}
-                className="inline-flex items-center gap-1 font-medium text-neutral-600 hover:text-neutral-950"
+                className="inline-flex items-center gap-1 font-medium text-[#1b1b1b] transition hover:text-[#b3261e]"
               >
                 <ArrowLeft className="h-3 w-3" aria-hidden="true" />
                 Accueil
               </button>
-              <span className="font-mono">
+              <span className="font-mono text-[10px]">
                 4 agents · {(result.dureeTotaleMs / 1000).toFixed(1)}s
               </span>
             </div>
@@ -484,22 +502,28 @@ export function DocAgentWidget() {
             {result.avertissementAnticipation && (
               <div
                 role="note"
-                className="flex items-start gap-2 rounded-xl bg-violet-50/80 px-3 py-2.5 text-[11px] leading-relaxed text-violet-950"
+                className="flex items-start gap-2 rounded-[2px] border-l-2 border-[#5b2a86] bg-[#e7aaff]/35 px-3 py-2.5 text-[11px] leading-relaxed text-[#1b1b1b]"
               >
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5b2a86]" aria-hidden="true" />
                 <span>{result.avertissementAnticipation}</span>
               </div>
             )}
 
-            <p className="text-[13.5px] leading-relaxed text-neutral-800">
-              {result.reponseAssistant}
-            </p>
+            <div className="rounded-[2px] border border-[#d8d4cc] bg-white p-3.5">
+              <div className="mb-1 flex items-center gap-1.5 font-serif text-sm italic text-[#555555]">
+                <Sparkles className="h-3 w-3 text-[#1b1b1b]" aria-hidden="true" />
+                DocAgent
+              </div>
+              <p className="text-[13px] leading-relaxed text-[#1b1b1b]">
+                {result.reponseAssistant}
+              </p>
+            </div>
 
-            {/* Onglets minimalistes soulignés */}
+            {/* Onglets éditoriaux soulignés */}
             <div
               role="tablist"
               aria-label="Détails de l'analyse"
-              className="flex gap-4 border-b border-neutral-100"
+              className="flex gap-5 border-b border-[#d8d4cc]"
             >
               {(
                 [
@@ -518,8 +542,8 @@ export function DocAgentWidget() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`border-b-2 pb-2 text-xs font-medium transition ${
                       selected
-                        ? "border-neutral-900 text-neutral-950"
-                        : "border-transparent text-neutral-400 hover:text-neutral-700"
+                        ? "border-[#1b1b1b] text-[#1b1b1b]"
+                        : "border-transparent text-[#555555] hover:text-[#1b1b1b]"
                     }`}
                   >
                     {tab.label}
@@ -530,24 +554,24 @@ export function DocAgentWidget() {
 
             {activeTab === "synthese" && (
               <div className="space-y-3 text-xs">
-                <div className="space-y-2">
+                <div className="space-y-2 rounded-[2px] border border-[#d8d4cc] bg-white p-3.5">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-neutral-900">
+                    <h2 className="font-serif text-lg font-normal leading-tight text-[#1b1b1b]">
                       {result.synthese.titre}
                     </h2>
-                    <span className="shrink-0 rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-neutral-700">
+                    <span className="shrink-0 rounded-[2px] border border-[#1b1b1b] bg-[#faf8f4] px-2 py-0.5 font-serif text-sm italic text-[#1b1b1b]">
                       {result.synthese.scoreQualite}/100
                     </span>
                   </div>
-                  <p className="leading-relaxed text-neutral-600">
+                  <p className="leading-relaxed text-[#555555]">
                     {result.synthese.resumeExecutif}
                   </p>
 
                   {result.synthese.pointsCles.length > 0 && (
-                    <ul className="space-y-1.5 pt-1 text-neutral-700">
+                    <ul className="space-y-1.5 border-t border-[#d8d4cc]/70 pt-2.5 text-[#1b1b1b]">
                       {result.synthese.pointsCles.map((pt, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#1b1b1b]" />
                           <span>{pt}</span>
                         </li>
                       ))}
@@ -556,14 +580,14 @@ export function DocAgentWidget() {
                 </div>
 
                 {/* Export discret en ligne */}
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-neutral-100 pt-3">
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <button
                     type="button"
                     onClick={handleCopySynthesis}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
                   >
                     {copied ? (
-                      <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                      <Check className="h-3 w-3 text-[#1f5f3f]" aria-hidden="true" />
                     ) : (
                       <Copy className="h-3 w-3" aria-hidden="true" />
                     )}
@@ -572,7 +596,7 @@ export function DocAgentWidget() {
                   <button
                     type="button"
                     onClick={() => exportMarkdown(buildContextDocument(), result)}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
                   >
                     <Download className="h-3 w-3" aria-hidden="true" />
                     .md
@@ -580,7 +604,7 @@ export function DocAgentWidget() {
                   <button
                     type="button"
                     onClick={() => exportJson(buildContextDocument(), result)}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#d8d4cc] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1b1b1b] transition hover:border-[#1b1b1b] hover:bg-[#f3f1ed]"
                   >
                     <FileCode2 className="h-3 w-3" aria-hidden="true" />
                     .json
@@ -588,7 +612,7 @@ export function DocAgentWidget() {
                   <button
                     type="button"
                     onClick={() => exportHtmlReport(buildContextDocument(), result)}
-                    className="inline-flex items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-neutral-800"
+                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] px-2.5 py-1 text-[11px] font-medium text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b]"
                   >
                     <FileText className="h-3 w-3" aria-hidden="true" />
                     Rapport
@@ -600,20 +624,23 @@ export function DocAgentWidget() {
             {activeTab === "coherence" && (
               <div className="space-y-2.5 text-xs">
                 {result.anomalies.length === 0 ? (
-                  <p className="rounded-xl bg-emerald-50/70 px-3 py-2.5 text-emerald-900">
+                  <p className="rounded-[2px] border-l-2 border-[#1f5f3f] bg-white px-3.5 py-2.5 text-[#1f5f3f]">
                     Aucune incohérence détectée sur ce contenu.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-neutral-100">
+                  <ul className="space-y-2">
                     {result.anomalies.map((ano) => (
-                      <li key={ano.id} className="space-y-1 py-2.5 first:pt-0">
+                      <li
+                        key={ano.id}
+                        className="space-y-1.5 rounded-[2px] border border-[#d8d4cc] bg-white p-3"
+                      >
                         <div className="flex items-center gap-1.5">
                           <SeverityBadge gravite={ano.gravite} />
-                          <span className="font-medium text-neutral-900">{ano.titre}</span>
+                          <span className="font-semibold text-[#1b1b1b]">{ano.titre}</span>
                         </div>
-                        <p className="text-neutral-600">{ano.explication}</p>
-                        <p className="text-[11px] text-neutral-500">
-                          <span className="font-medium text-neutral-700">Conseil :</span>{" "}
+                        <p className="leading-relaxed text-[#555555]">{ano.explication}</p>
+                        <p className="border-t border-[#d8d4cc]/60 pt-1.5 text-[11px] text-[#555555]">
+                          <span className="font-semibold text-[#1b1b1b]">Conseil :</span>{" "}
                           {ano.suggestion}
                         </p>
                       </li>
@@ -626,27 +653,27 @@ export function DocAgentWidget() {
             {activeTab === "plus" && (
               <div className="space-y-3 text-xs">
                 {result.inventionsConsultees.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-medium text-neutral-400">
+                  <div className="space-y-1.5 rounded-[2px] border border-[#d8d4cc] bg-white p-3">
+                    <div className="font-serif text-[11px] uppercase tracking-[0.14em] text-[#555555]">
                       Fiches liées dans le musée
                     </div>
-                    <ul className="divide-y divide-neutral-100">
+                    <ul className="divide-y divide-[#d8d4cc]/70">
                       {result.inventionsConsultees.map((inv) => (
                         <li
                           key={inv.id}
-                          className="flex items-center justify-between gap-2 py-1.5"
+                          className="flex items-center justify-between gap-2 py-2 first:pt-1 last:pb-0"
                         >
                           <button
                             type="button"
                             onClick={() => void loadInvention(inv.id)}
-                            className="truncate text-left font-medium text-neutral-800 hover:underline"
+                            className="truncate text-left font-medium text-[#1b1b1b] hover:text-[#b3261e] hover:underline"
                           >
-                            {inv.annee} · {inv.titre}
+                            <span className="font-serif italic">{inv.annee}</span> · {inv.titre}
                           </button>
                           <a
                             href={`${siteOrigin}/invention.html?id=${encodeURIComponent(inv.id)}`}
                             target="_top"
-                            className="inline-flex shrink-0 items-center gap-1 text-[11px] text-neutral-500 hover:text-neutral-900"
+                            className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#555555] transition hover:text-[#1b1b1b]"
                           >
                             Ouvrir
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -658,14 +685,14 @@ export function DocAgentWidget() {
                 )}
 
                 {coverImage && (
-                  <p className="border-t border-neutral-100 pt-2 text-[11px] text-neutral-400">
+                  <p className="border-t border-[#d8d4cc] pt-2 text-[11px] text-[#555555]">
                     Illustration : {coverImage.auteur} (
                     {coverImage.licenceUrl ? (
                       <a
                         href={coverImage.licenceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline hover:text-neutral-700"
+                        className="underline hover:text-[#1b1b1b]"
                       >
                         {coverImage.licence}
                       </a>
@@ -677,14 +704,14 @@ export function DocAgentWidget() {
                 )}
 
                 {chatHistory.length > 0 && (
-                  <div className="space-y-1.5 border-t border-neutral-100 pt-2">
+                  <div className="space-y-1.5 border-t border-[#d8d4cc] pt-2.5">
                     {chatHistory.slice(-4).map((turn, idx) => (
                       <div
                         key={idx}
-                        className={`rounded-xl px-3 py-2 text-xs ${
+                        className={`rounded-[2px] px-3 py-2 text-xs ${
                           turn.role === "user"
-                            ? "ml-8 bg-neutral-900 text-white"
-                            : "mr-6 bg-neutral-50 text-neutral-700"
+                            ? "ml-8 bg-[#1b1b1b] text-[#faf8f4]"
+                            : "mr-6 border border-[#d8d4cc] bg-white text-[#1b1b1b]"
                         }`}
                       >
                         {turn.content}
@@ -698,15 +725,15 @@ export function DocAgentWidget() {
         )}
       </main>
 
-      {/* Barre de question flottante */}
-      <footer className="shrink-0 px-4 pb-3.5 pt-2">
+      {/* Barre de question éditoriale */}
+      <footer className="shrink-0 border-t border-[#d8d4cc] bg-[#fffcf8] px-4 py-3">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             if (!question.trim()) return;
             void runAction("complet", question.trim(), "synthese");
           }}
-          className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)] focus-within:border-neutral-400"
+          className="flex items-center gap-2 rounded-[2px] border border-[#d8d4cc] bg-white px-3 py-2 transition focus-within:border-[#1b1b1b]"
         >
           <label htmlFor="widget-question" className="sr-only">
             Poser une question sur le musée ou cet événement
@@ -717,19 +744,19 @@ export function DocAgentWidget() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             disabled={isRunning}
-            placeholder="Poser une question…"
-            className="flex-1 bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+            placeholder="Poser une question sur le musée…"
+            className="flex-1 bg-transparent text-xs text-[#1b1b1b] placeholder:text-[#8c877e] focus:outline-none"
           />
           <button
             type="submit"
             disabled={isRunning || !question.trim()}
             aria-label="Envoyer la question"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-neutral-900 text-white transition hover:bg-neutral-800 disabled:opacity-25"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-[#1b1b1b] bg-[#1b1b1b] text-[#faf8f4] transition hover:bg-white hover:text-[#1b1b1b] disabled:opacity-30"
           >
             {isRunning ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <ArrowUp className="h-3 w-3" aria-hidden="true" />
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
         </form>
