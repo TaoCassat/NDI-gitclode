@@ -282,6 +282,20 @@ async function obtenirFin(v: Visite, declencheur: HTMLButtonElement): Promise<vo
   }
   afficher(bandeauAnticipation(), enteteVisite(v), vueFin(v, d));
   annoncer("Fin du futur affichée.");
+  informerModele(v, d);
+}
+
+/** Si l'hôte le permet, dit à l'IA quelle fin le visiteur a obtenue (ids et titre seulement). */
+function informerModele(v: Visite, d: Objet): void {
+  if (!app.getHostCapabilities()?.updateModelContext) return;
+  const fin = objet(d.fin);
+  const resume = {
+    evenement: "visite_du_futur_jouee_dans_l_interface",
+    nature: "anticipation",
+    choix: v.choix,
+    fin: { id: texte(fin.id), titre: texte(fin.titre) },
+  };
+  app.updateModelContext({ structuredContent: resume, content: [{ type: "text", text: JSON.stringify(resume) }] }).catch(() => {});
 }
 
 function vueFin(v: Visite, d: Objet): HTMLElement {
