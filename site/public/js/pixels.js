@@ -502,6 +502,12 @@ export function transitionBlocs(changer) {
     enTransition = false;
   };
   requestAnimationFrame(etape);
+  // Filet de sécurité : si le navigateur ne peint plus (onglet en arrière-plan, fenêtre réduite),
+  // requestAnimationFrame ne tourne pas ; on change quand même d'écran et on libère la transition.
+  setTimeout(() => {
+    if (!change) { change = true; try { changer(); } catch (e) { console.error(e); } }
+    if (enTransition) { canvas.remove(); enTransition = false; }
+  }, ENTREE + SORTIE + 400);
 }
 
 /* ───────────── Confettis pixel ───────────── */
