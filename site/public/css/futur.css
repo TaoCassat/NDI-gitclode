@@ -857,3 +857,16 @@ body.futur {
 
 /* Boutons côte à côte (tuto, ouverture, fin) : toujours un vrai espace entre le bouton et le lien */
 .futur .ouverture__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem 2rem; }
+
+/* ───────── Croupier IA lisible : textes plus grands, bloc plus compact (moins de zoom de futur-ajuste.js) ───────── */
+.futur .croupier { gap: .4rem; padding: .6rem 1rem; }
+.futur .croupier__nom { font-size: clamp(19px, 17px + .4vw, 23px); }
+.futur .croupier__nom kbd { font-size: 13px; }
+.futur .croupier__regle { font-size: clamp(14px, 13px + .25vw, 16px); }
+.futur .croupier__btn { font-size: 15px; }
+.futur .croupier__meta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.futur .croupier__texte { font: 400 clamp(17px, 15.5px + .45vw, 21px)/1.35 var(--sans); letter-spacing: -.02em; }
+.futur .croupier__revelation { font-size: 15px; }
+.futur .choix__cote, .futur .conseq__gain { font-size: 13px; }
+.futur .choix__btn { padding-block: clamp(10px, 1.5vh, 16px); }
+.futur .pilule-btn { min-height: 36px; font-size: 14px; padding-inline: .9rem; }
