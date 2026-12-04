@@ -8,7 +8,7 @@ Equipe : Git Clode
 |---|---|
 | **Site du musée** (sujet national + défi CGI) | https://musee-git-clode.vercel.app |
 | **Le Pari 2046** (défi CGI « All in sur l'UX ») | https://musee-git-clode.vercel.app/futur.html |
-| **Serveur MCP** (défi Cyberg) | `https://musee-mcp-one.vercel.app/mcp` |
+| **Serveur MCP** (défi Cyberg) | `https://musee-mcp-one.vercel.app/mcp` (aucun identifiant pour les 7 outils de lecture) · mode d'emploi : [`mcp-server/README.md`](mcp-server/README.md) |
 | **DocAgent** (édition multi-agents + guide du musée) | https://musee-docagent.vercel.app (et la bulle en bas à droite de chaque page du site) |
 | **Présentation du site** (PDF, 3 pages) | [`docs/Presentation_Musee_Git_Clode.pdf`](docs/Presentation_Musee_Git_Clode.pdf) |
 

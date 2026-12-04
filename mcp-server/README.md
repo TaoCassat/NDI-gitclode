@@ -1,5 +1,15 @@
 # Serveur MCP du Musée des réussites de l'Humanité
 
+Défi Cyberg « IA qu'à demander », équipe Git Clode, Nuit de l'Info 2026.
+
+| Quoi | Lien |
+|---|---|
+| Dépôt Git (public) | https://github.com/TaoCassat/NDI-gitclode (code du serveur : `mcp-server/`) |
+| Endpoint MCP (Streamable HTTP) | **https://musee-mcp-one.vercel.app/mcp** (secours, même serveur : `https://musee-mcp-one.vercel.app/api/mcp`) |
+| Installation (Claude Code) | `claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp` |
+| Identifiants | **Aucun identifiant pour les 7 outils de lecture.** `relire_fiche` est protégé par jeton (démo de sécurité) : sans jeton, il répond proprement « Jeton requis » (401). |
+| Vidéo de démo | [`docs/demo-musee-mcp.mp4`](docs/demo-musee-mcp.mp4) |
+
 > **Essayer en 30 secondes** (rien à installer) : le serveur est en ligne sur **https://musee-mcp-one.vercel.app/mcp** (Streamable HTTP). Les 7 outils de lecture marchent sans jeton ; seul `relire_fiche` demande l'en-tête `Authorization: Bearer <MCP_TOKEN>` (jeton à demander à l'équipe).
 >
 > ```bash
@@ -19,7 +29,23 @@
 - **Réel ou fiction, toujours dit** : chaque réponse porte `nature` (historique 2006-2026, anticipation 2027-2046), et les instructions serveur demandent à l'IA de le préciser, y compris pour la fin du futur.
 - **Sécurité** (§5) : schémas stricts, lecture seule, jeton pour `relire_fiche`, textes du musée renvoyés comme données (contre l'injection de prompt).
 
-Trois questions à essayer :
+**Scénario de démo** (§6.7 du cahier des charges), trois questions à poser dans l'ordre :
+
+1. « Quelles inventions du concours Lépine sont dans le musée ? » → `rechercher_inventions`
+2. « Raconte-moi l'histoire de CRISPR. » → `consulter_invention` (`inv-2012-01`)
+3. « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? » → `consulter_futur` puis `obtenir_fin_du_futur` (fin attendue : « 2046 – Le Siècle des Communs », fiction)
+
+**Plan B, si le serveur en ligne fait la sieste** : le lancer en local (Node.js 20.3 ou plus), depuis la racine du dépôt.
+
+```bash
+cd mcp-server && npm install
+npm run mock    # terminal 1 : fausse API du musée sur http://localhost:4000 (lit ../data/musee_data.json)
+MUSEE_API_URL=http://localhost:4000 npm run http   # terminal 2 : HTTP sur http://localhost:3002/mcp
+```
+
+Puis `claude mcp add --transport http musee http://localhost:3002/mcp`. En stdio, à la place de la 3e commande : `npm run build`, puis `claude mcp add musee -e MUSEE_API_URL=http://localhost:4000 -- node /chemin/absolu/vers/mcp-server/dist/stdio.js` (§4). Si le site est en ligne, on peut sauter la fausse API : `MUSEE_API_URL=https://musee-git-clode.vercel.app`. Détails : §3.
+
+Autres questions à essayer :
 
 1. « Raconte-moi l'histoire de CRISPR. »
 2. « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? »
