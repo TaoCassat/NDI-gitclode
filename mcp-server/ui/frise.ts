@@ -41,7 +41,9 @@ const TRANCHES: Record<Exclude<Filtre, "tout">, [number, number][]> = {
   ],
   anticipation: [[2027, 2046]],
 };
+const PREMIERE_ANNEE = 2006;
 const DERNIERE_ANNEE_REELLE = 2026;
+const DERNIERE_ANNEE = 2046;
 const LONGUEUR_TITRE_COURT = 38;
 
 const SALLES: Record<string, string> = {
@@ -167,9 +169,9 @@ export function creerFrise(dep: DependancesFrise) {
           filtres(e),
         ),
         nbAnticipation > 0 && dep.bandeauAnticipation(),
-        e.inventions.length === 0
-          ? el("p", { class: "frise-vide", role: "status" }, "Aucune invention ne correspond à cette recherche.")
-          : piste(e),
+        ...(e.inventions.length === 0
+          ? [el("p", { class: "frise-vide", role: "status" }, "Aucune invention ne correspond à cette recherche.")]
+          : [apercu(e), piste(e)]),
         e.tronque &&
           el(
             "p",
@@ -234,6 +236,47 @@ export function creerFrise(dep: DependancesFrise) {
     );
   }
 
+  /**
+   * Vue d'ensemble 2006 → 2046 (une colonne par année, frontière au milieu) : décorative pour les
+   * lecteurs d'écran (la piste en dessous porte l'information) ; un clic y fait défiler la piste.
+   */
+  function apercu(e: Etat): HTMLElement {
+    const parAnnee = new Map<number, number>();
+    for (const i of e.inventions) parAnnee.set(i.annee, (parAnnee.get(i.annee) ?? 0) + 1);
+    const colonnes: HTMLElement[] = [];
+    for (let annee = PREMIERE_ANNEE; annee <= DERNIERE_ANNEE; annee++) {
+      const n = parAnnee.get(annee) ?? 0;
+      const nature = annee > DERNIERE_ANNEE_REELLE ? "anticipation" : "historique";
+      const col = el(
+        "span",
+        { class: `frise-apercu__an frise-apercu__an--${nature}${n ? " frise-apercu__an--plein" : ""}`, title: n ? `${annee} : ${n}` : String(annee) },
+        ...Array.from({ length: Math.min(n, 4) }, () => el("span", { class: "frise-apercu__point" })),
+      );
+      if (n) col.addEventListener("click", () => allerA(annee));
+      colonnes.push(col);
+      if (annee === DERNIERE_ANNEE_REELLE) colonnes.push(el("span", { class: "frise-apercu__frontiere" }));
+    }
+    return el(
+      "div",
+      { class: "frise-apercu", "aria-hidden": "true" },
+      el(
+        "div",
+        { class: "frise-apercu__etiquettes" },
+        el("span", {}, "2006"),
+        el("span", { class: "frise-apercu__aujourdhui" }, "aujourd'hui | fiction"),
+        el("span", {}, "2046"),
+      ),
+      el("div", { class: "frise-apercu__grille" }, ...colonnes),
+      el("p", { class: "frise-apercu__aide" }, "Cliquez une année ou faites défiler la frise →"),
+    );
+  }
+
+  function allerA(annee: number): void {
+    const li = dep.racine.querySelector<HTMLElement>(`.frise-annee[data-annee="${annee}"]`);
+    li?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+    li?.querySelector<HTMLButtonElement>(".frise-inv")?.focus({ preventScroll: true });
+  }
+
   function piste(e: Etat): HTMLElement {
     const hist = e.inventions.filter((i) => i.nature === "historique");
     const fut = e.inventions.filter((i) => i.nature === "anticipation");
@@ -272,7 +315,7 @@ export function creerFrise(dep: DependancesFrise) {
             ...[...annees.entries()].map(([annee, inventions]) =>
               el(
                 "li",
-                { class: "frise-annee" },
+                { class: "frise-annee", "data-annee": String(annee) },
                 el(
                   "h3",
                   { class: "frise-annee__libelle" },

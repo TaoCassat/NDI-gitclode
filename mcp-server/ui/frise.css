@@ -57,7 +57,7 @@
 .frise-annees::before { content: ""; position: absolute; left: -0.6rem; right: -0.6rem; top: 2.05rem; border-top: 3px solid var(--frise-hist); }
 .frise-zone--anticipation .frise-annees::before { border-top-style: dashed; border-color: var(--frise-fut); }
 
-.frise-annee { display: flex; flex-direction: column; align-items: center; width: 9.5rem; flex: none; }
+.frise-annee { display: flex; flex-direction: column; align-items: center; width: 8.25rem; flex: none; }
 .frise-annee__libelle { font-size: 1rem; margin: 0; line-height: 1.4rem; font-variant-numeric: tabular-nums; }
 .frise-annee__nombre { font-weight: 400; color: var(--texte-doux, inherit); font-size: 0.85rem; }
 .frise-annee__point {
@@ -114,3 +114,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .frise-inv { transition: none; } .frise-inv:hover { transform: none; } }
+
+/* ---------- Vue d'ensemble 2006 → 2046 ---------- */
+.frise-apercu { margin: 0.9rem 0 0.2rem; }
+.frise-apercu__etiquettes { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.frise-apercu__aujourdhui { color: var(--frise-frontiere); text-transform: uppercase; letter-spacing: 0.05em; }
+.frise-apercu__grille { display: flex; align-items: flex-end; height: 3.2rem; border-bottom: 3px solid var(--frise-encre); margin-top: 0.2rem; }
+.frise-apercu__an { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding-bottom: 3px; }
+.frise-apercu__an--historique { background: color-mix(in srgb, var(--frise-hist-aplat) 35%, transparent); }
+.frise-apercu__an--anticipation { background: color-mix(in srgb, var(--frise-fut-aplat) 35%, transparent); }
+.frise-apercu__an--plein { cursor: pointer; }
+.frise-apercu__an--plein:hover { background: color-mix(in srgb, var(--frise-encre) 15%, transparent); }
+.frise-apercu__point { width: min(0.6rem, 70%); aspect-ratio: 1; border-radius: 50%; background: var(--frise-hist); }
+.frise-apercu__an--anticipation .frise-apercu__point { background: var(--frise-fut); }
+.frise-apercu__frontiere { flex: none; width: 4px; height: calc(100% + 0.6rem); margin-top: -0.6rem; background: var(--frise-frontiere); }
+.frise-apercu__aide { font-size: 0.8rem; color: var(--texte-doux, inherit); margin: 0.3rem 0 0; }
+@media (max-width: 30rem) { .frise-apercu__aide { display: none; } }
