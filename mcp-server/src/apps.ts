@@ -15,7 +15,7 @@ import { HTML_VUE } from "./ui/vue-html.js";
 export const URI_VUE = "ui://musee/vue.html";
 export { RESOURCE_MIME_TYPE as TYPE_MIME_VUE };
 
-/** Seule origine externe chargée par l'interface : les images du site du musée. */
+/** Seule origine externe chargée par l'interface : images et polices du site du musée. */
 export const ORIGINE_IMAGES = "https://musee-git-clode.vercel.app";
 
 /** `_meta` ajouté aux outils qui ont une interface. */
@@ -23,7 +23,7 @@ export const META_VUE = { ui: { resourceUri: URI_VUE } } as const;
 
 const META_RESSOURCE = {
   ui: {
-    csp: { resourceDomains: [ORIGINE_IMAGES] }, // images seulement ; aucun appel réseau (connectDomains vide)
+    csp: { resourceDomains: [ORIGINE_IMAGES] }, // images et polices (font-src) ; aucun appel réseau (connectDomains vide)
     prefersBorder: true,
   },
 };
