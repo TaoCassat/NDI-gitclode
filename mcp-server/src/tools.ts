@@ -5,8 +5,10 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { ApiError, type MuseeApi, type Query } from "./api.js";
+import { META_VUE } from "./apps.js";
 import { jetonValide } from "./auth.js";
 import { DELAI_DOCAGENT_PROGRESSION_MS, MODES_DOCAGENT, type DocAgent } from "./docagent.js";
 
@@ -247,14 +249,28 @@ export interface OptionsOutils {
   jeton?: string;
   /** Intervalle des notifications de progression (tests). */
   intervalleProgressionMs?: number;
+  /**
+   * MCP Apps (étape 18) : `_meta.ui.resourceUri` sur `consulter_futur` et `consulter_invention`.
+   * Faux : aucun `_meta` (MCP_APPS=off). Le résultat des outils est identique dans les deux cas.
+   */
+  apps?: boolean;
 }
 
 export function enregistrerOutils(
   server: McpServer,
   api: MuseeApi,
   docagent?: DocAgent,
-  { jeton, intervalleProgressionMs = INTERVALLE_PROGRESSION_MS }: OptionsOutils = {},
+  { jeton, intervalleProgressionMs = INTERVALLE_PROGRESSION_MS, apps = false }: OptionsOutils = {},
 ): void {
+  // Outils avec interface : helper officiel ext-apps (ajoute `_meta.ui.resourceUri`), sinon enregistrement normal.
+  type Enregistrer = typeof server.registerTool;
+  const enregistrerAvecVue = (
+    apps
+      ? (nom: string, config: object, cb: unknown) =>
+          registerAppTool(server, nom, { ...config, _meta: { ...META_VUE } }, cb as never)
+      : server.registerTool.bind(server)
+  ) as Enregistrer;
+
   server.registerTool(
     "rechercher_inventions",
     {
@@ -302,7 +318,7 @@ export function enregistrerOutils(
       }),
   );
 
-  server.registerTool(
+  enregistrerAvecVue(
     "consulter_invention",
     {
       title: "Consulter une invention",
@@ -428,7 +444,7 @@ export function enregistrerOutils(
       }),
   );
 
-  server.registerTool(
+  enregistrerAvecVue(
     "consulter_futur",
     {
       title: "Consulter le futur",
