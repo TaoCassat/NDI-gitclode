@@ -3,10 +3,9 @@
  * Point d'entrée Streamable HTTP local : POST http://HOST:PORT/mcp (PORT, 3002 par défaut ; DocAgent occupe 3001).
  * HOST : 127.0.0.1 par défaut (pas d'exposition au réseau local) ; HOST=0.0.0.0 pour écouter partout.
  */
-import { creerServeurHttp } from "./handler.js";
+import { creerServeurHttp, hoteDepuisEnv } from "./handler.js";
 import { docAgentDepuisEnv } from "./docagent.js";
 import { apiDepuisEnv } from "./server.js";
-import { hoteDepuisEnv } from "./handler.js";
 
 try {
   const port = Number(process.env.PORT ?? 3002);
