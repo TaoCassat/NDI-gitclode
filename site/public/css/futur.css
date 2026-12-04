@@ -525,3 +525,133 @@ body.futur {
 .jeu__passer:hover, .jeu__passer:focus-visible { background: #3a3a40; color: #ffffff; }
 .jeu__fiction > span[aria-hidden] { display: none; }
 @media (max-width: 743px) { .jeu__passer { font-size: 11px; min-height: 40px; padding: 0 .8rem; letter-spacing: .03em; } }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * DA du musée (prioritaire sur tout ce qui précède) : même identité que l'accueil.
+ * Papier #fffcf8, encre #1b1b1b, Instrument Serif (italique pour les titres et les années),
+ * Bricolage Grotesque pour le texte, angles droits et filets fins, violet pour l'anticipation.
+ * La couche pixel reste, mais discrète : pas d'ombres d'arcade, pas de curseur animé.
+ * ═════════════════════════════════════════════════════════════════════════════ */
+html:has(body.futur),
+body.futur {
+  --fond: #fffcf8;
+  --texte: #1b1b1b;
+  --texte-doux: #555;        /* 7:1 sur le papier */
+  --surface: #f6f4f2;
+  --surface-hover: #efebe6;
+  --violet-fiction: #5b2a86; /* 9,3:1 sur le papier */
+  background: #fffcf8;
+  color: #1b1b1b;
+}
+.futur .jeu { background: transparent; color: #1b1b1b; }
+
+/* Petites capitales serif, comme « Voir la fiche » de la frise */
+.futur .crise-recit__repere,
+.futur .hud__etape,
+.futur .bilan__label,
+.futur .fin__ia-meta,
+.futur .memoire__label,
+.futur .conseq__accroche,
+.futur .mise__note {
+  font-family: var(--serif); font-style: normal; text-transform: uppercase; letter-spacing: .14em;
+  font-size: clamp(13px, 12.5px + .15vw, 15px); color: var(--texte-doux);
+}
+
+/* Titres en Instrument Serif, italique pour l'accent ; tracking serré comme l'accueil */
+.futur .ouverture__recit,
+.futur .crise-recit__texte,
+.futur .crise__grande-question,
+.futur .conseq__titre,
+.futur .fin__titre { font-family: var(--serif); font-weight: 400; letter-spacing: -.03em; color: #1b1b1b; }
+.futur .ouverture__recit { font-size: clamp(32px, min(24px + 3vw, 6.4vh), 72px); line-height: 1.02; max-width: 22ch; }
+.futur .ouverture__recit em, .futur .fin__titre em { font-style: italic; }
+.futur .crise__grande-question { font-style: italic; font-size: clamp(30px, 22px + 2.2vw, 52px); line-height: 1.02; }
+.futur .conseq__titre { font-style: italic; font-size: clamp(30px, 22px + 2.2vw, 56px); line-height: 1.02; }
+.futur .fin__titre { font-size: clamp(36px, 26px + 3vw, 72px); line-height: 1; }
+
+/* Grande année de la crise, façon grande année de la frise */
+.futur .crise-recit__repere { display: grid; justify-items: center; gap: .35rem; }
+.futur .crise-recit__annee {
+  font: italic 400 min(clamp(110px, 60px + 12vw, 280px), 30vh)/.8 var(--serif);
+  letter-spacing: -.05em; text-transform: none; color: #1b1b1b;
+}
+.futur .crise-recit__nom { color: var(--violet-fiction); }
+
+/* Les trois réponses : rectangles plats à filet, lettre en serif italique */
+.futur .choix { gap: 0; }
+.futur .choix__item + .choix__item .choix__btn { border-top: 0; }
+.futur .choix__btn {
+  border: 1px solid #1b1b1b; border-radius: 0; background: transparent; color: #1b1b1b;
+  box-shadow: none; transform: none;
+}
+.futur .choix__btn::before { content: none; }
+.futur .choix__num { font-size: clamp(30px, 24px + 1vw, 44px); color: #1b1b1b; }
+.futur .choix__titre { font-weight: 400; font-size: clamp(18px, 16px + .5vw, 24px); letter-spacing: -.03em; }
+.futur .choix__btn:hover, .futur .choix__btn:focus-visible {
+  background: #1b1b1b; color: #fffcf8; transform: none; box-shadow: none;
+}
+.futur .choix__btn:hover .choix__num, .futur .choix__btn:focus-visible .choix__num,
+.futur .choix__btn:hover .choix__resume, .futur .choix__btn:focus-visible .choix__resume { color: #fffcf8; }
+
+/* Boutons : aplat d'encre, angles droits ; secondaire = filet */
+.futur .bouton-pari {
+  border-radius: 0; box-shadow: none; border: 1px solid #1b1b1b;
+  background: #1b1b1b; color: #fffcf8; font: 400 clamp(17px, 16px + .3vw, 21px)/1.2 var(--sans); letter-spacing: -.02em;
+}
+.accueil.futur .bouton-pari:hover, .accueil.futur .bouton-pari:focus-visible,
+.accueil.futur .bouton-pari:active { background: transparent; color: #1b1b1b; transform: none; box-shadow: none; }
+.futur .bouton-pari--secondaire { background: transparent; color: #1b1b1b; }
+.accueil.futur .bouton-pari--secondaire:hover, .accueil.futur .bouton-pari--secondaire:focus-visible { background: #1b1b1b; color: #fffcf8; }
+.futur .pilule-btn { border-radius: 0; border: 1px solid #1b1b1b; background: transparent; font-family: var(--sans); font-weight: 400; }
+.futur .crise-recit__suite { border-radius: 0; }
+.futur .crise-recit__suite:hover, .futur .crise-recit__suite:focus-visible { background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+.futur .fin__lien-salles {
+  font: 400 clamp(13px, 12.5px + .15vw, 15px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em; color: #1b1b1b;
+}
+
+/* Mémoire : un filet fin */
+.futur .memoire__rail { height: 2px; border-radius: 0; background: rgb(27 27 27 / .15); }
+.futur .memoire__barre { border-radius: 0; }
+.futur .memoire__temps { font: italic 400 18px/1 var(--serif); }
+
+/* Verdict : texte en petites capitales et carré de couleur, sans pastille arrondie */
+.futur .verdict {
+  border-radius: 0; background: transparent; padding: 0;
+  font: 400 clamp(13px, 12.5px + .15vw, 15px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+}
+.futur .verdict__point { border-radius: 0; width: 10px; height: 10px; }
+
+/* Inventions qui suivent : filets, grande année en serif italique */
+.futur .conseq__suites li { border-radius: 0; background: transparent; border-top: 1px solid #1b1b1b; padding: .75rem 0 0; }
+.futur .conseq__an { font-size: clamp(30px, 24px + 1vw, 44px); color: #1b1b1b; letter-spacing: -.05em; }
+.futur .conseq__lien { font-weight: 400; font-size: clamp(17px, 16px + .3vw, 21px); letter-spacing: -.03em; }
+
+/* Bilan et chronologie de fin */
+.futur .bilan li { border-radius: 0; background: transparent; border-top: 1px solid #1b1b1b; padding: .6rem 0 0; }
+.futur .bilan__val { font-size: clamp(30px, 24px + 1.2vw, 48px); letter-spacing: -.04em; }
+.futur .recap-histoire li { border-radius: 0; background: transparent; border-bottom: 1px solid rgb(27 27 27 / .2); padding-inline: 0; }
+.futur .recap-histoire__an { font-size: 20px; color: #1b1b1b; }
+.futur .fin__ia { border-radius: 0; background: transparent; border-left: 3px solid #e7aaff; padding: .25rem 0 .25rem 1rem; }
+.futur .fin__alliance img { border-radius: 0; }
+.futur .fin__titre--glitch em { animation: none; }
+
+/* HUD : une ligne sous filet, sans pilule */
+.futur .jeu__hud { border-radius: 0; background: transparent; border-top: 1px solid #1b1b1b; padding: .5rem 0 0; }
+.futur .hud__score-val { font: italic 400 20px/1 var(--serif); letter-spacing: 0; }
+
+/* Mention fiction : aplat violet de la palette, texte encre (11:1) */
+.futur .jeu__fiction {
+  justify-self: center; padding: .3rem .75rem; background: #e7aaff; color: #1b1b1b;
+  font: 400 12px/1.3 var(--serif); letter-spacing: .14em;
+}
+
+/* Couche pixel discrète */
+.futur .pixel-scene { opacity: .8; }
+.futur .pixel-confettis { opacity: .55; }
+
+/* Bouton permanent « Passer le jeu » : même DA (angles droits, encre, petites capitales serif) */
+.futur .jeu__passer {
+  border-radius: 0; box-shadow: none; border: 1px solid #1b1b1b; background: #1b1b1b; color: #fffcf8;
+  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+}
+.futur .jeu__passer:hover, .futur .jeu__passer:focus-visible { background: #fffcf8; color: #1b1b1b; }

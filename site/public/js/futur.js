@@ -204,7 +204,10 @@ function afficherCrise(i, focus = true) {
     blocDecision.scrollIntoView({ behavior: mouvementReduit.matches ? "instant" : "smooth", block: "start" });
   });
 
-  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `${ep.crise.annee} · ${ep.crise.titre}`);
+  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" },
+    el("span", { class: "crise-recit__annee" }, String(ep.crise.annee)),
+    el("span", { class: "visuellement-cache" }, " · "),
+    el("span", { class: "crise-recit__nom" }, ep.crise.titre));
   const robot = sprite("robot", { taille: 3, etat: "repos" });
   const blocRecit = el("div", { class: "crise-recit" },
     el("div", { class: "crise-recit__collant" },
