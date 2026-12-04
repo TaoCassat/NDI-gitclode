@@ -75,12 +75,8 @@ h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
   font-family: var(--police-titre); font-size: 1.25rem; text-decoration: none; line-height: 1;
 }
 .entete .nav { grid-column: 3; justify-self: end; }
-/* Logo officiel NDI 2026 (lune dorée, texte blanc) : posé sur une pastille sombre pour rester lisible sur le papier. */
-.logo__ndi {
-  display: block; height: 74px; width: auto; box-sizing: border-box;
-  padding: 6px 7px; border-radius: 14px; background: #1b1b1b;
-}
-@media (max-width: 743px) { .logo__ndi { height: 56px; padding: 4px 5px; border-radius: 11px; } }
+.logo__ndi { display: block; height: 70px; width: auto; }
+@media (max-width: 743px) { .logo__ndi { height: 54px; } }
 .nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0; }
 .nav a[aria-current="page"] { text-decoration-thickness: 2px; color: var(--accent); }
 .pied { border-top: 1px solid var(--trait); margin-top: 4rem; padding-block: 2rem; color: var(--texte-doux); font-size: 0.9rem; }
