@@ -155,6 +155,7 @@ function afficherOuverture() {
         "Quatre crises ont failli briser le monde entre 2029 et 2043. Vous avez 3 points de vie pour retrouver les véritables inventions qui ont sauvé l'Humanité avant que les souvenirs ne s'effacent.",
       ),
       el("div", { class: "ouverture__actions" }, btnEntrer),
+      el("p", { class: "ouverture__actions" }, el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →")),
     ),
   );
 }
@@ -470,6 +471,7 @@ function afficherGameOver(i, carte, { impose, perte, canon }) {
       el("div", { class: "fin__actions" },
         btnRejouer,
         el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
+        el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →"),
       ),
     ),
   );
@@ -594,6 +596,7 @@ function afficherFin() {
         btnRejouer,
         btnIA,
         el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
+        el("a", { class: "fin__lien-salles", href: "/futur-recit.html" }, "Lire tout le scénario sans jouer →"),
       ),
       el("figure", { class: "fin__alliance" },
         el("img", {
