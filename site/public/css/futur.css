@@ -22,13 +22,13 @@ body.futur {
   margin: 0 auto;
   padding: var(--hauteur-header, 88px) max(1.5rem, var(--grid-margin), var(--reserve-menu)) clamp(14px, 2.2vh, 26px) max(1.5rem, var(--grid-margin));
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: clamp(12px, 2vh, 24px);
   background: #ffffff;
   color: #1b1b1b;
 }
 .pari.est-ouverture {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 @media (max-width: 900px), (max-height: 640px) {
   .pari {

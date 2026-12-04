@@ -244,10 +244,11 @@ function majPied(visible = true) {
 }
 
 function majEtape(texte) {
-  $("pari-etape").textContent = texte;
+  const etape = $("pari-etape");
+  if (etape) etape.textContent = texte;
 }
 
-/* ───────────── Acte 0 : Ouverture Storytelling animée + Guidance ───────────── */
+/* ───────────── Acte 0 : Ouverture Storytelling animée ───────────── */
 function afficherOuverture() {
   jeu.vue = "ouverture";
   jeu.actionSuite = () => demarrer(true);
@@ -255,7 +256,7 @@ function afficherOuverture() {
   majPied(false);
 
   const p1 = "De 2006 à 2026, l'Humanité a prouvé de quoi elle était capable.";
-  const p2 = "De 2027 à 2046, rien n'est encore écrit.";
+  const p2 = "De 2027 à 2046, rien n'est encore écrit. À vous d'écrire la suite.";
   const n1 = p1.split(" ").length;
 
   const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${jeu.epoques[0]?.crise.annee ?? 2029} →`);
@@ -268,30 +269,12 @@ function afficherOuverture() {
     el("div", { class: "split ouverture" },
       blocVisuel(VISUELS.ouverture, VISUELS.ouverture.legende),
       el("div", { class: "ouverture__droite" },
-        el("p", { class: "ouverture__surtitre" }, "Le Pari 2046 · Expérience interactive"),
         el("h2", { class: "ouverture__recit" },
           ...motsAnimes(p1, 0, false),
           " ",
           ...motsAnimes(p2, n1 + 1, true),
         ),
-        el("ol", { class: "guides", "aria-label": "Comment se déroule Le Pari 2046" },
-          el("li", { class: "guide", style: "--g: 0" },
-            el("h3", { class: "guide__titre" }, "01 · Quatre crises"),
-            el("p", {}, "Entre 2029 et 2043, l'Humanité fait face à quatre bascules décisives."),
-          ),
-          el("li", { class: "guide", style: "--g: 1" },
-            el("h3", { class: "guide__titre" }, "02 · Vos paris"),
-            el("p", {}, "Choisissez la réponse qui nous sauve. Les cotes vers 2046 évoluent en direct, sans argent."),
-          ),
-          el("li", { class: "guide", style: "--g: 2" },
-            el("h3", { class: "guide__titre" }, "03 · Votre futur"),
-            el("p", {}, "Vos choix écrivent l'un des trois mondes de 2046, analysé par notre IA."),
-          ),
-        ),
-        el("div", { class: "ouverture__actions" },
-          btnEntrer,
-          el("p", { class: "ouverture__indice" }, "Clavier : Entrée pour commencer"),
-        ),
+        el("div", { class: "ouverture__actions" }, btnEntrer),
       ),
     ),
   );
@@ -598,6 +581,7 @@ addEventListener("keydown", (e) => {
 
 function initSon() {
   const b = $("bouton-son");
+  if (!b) return;
   b.addEventListener("click", () => {
     son.actif = !son.actif;
     b.setAttribute("aria-pressed", String(son.actif));
