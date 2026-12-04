@@ -5,6 +5,7 @@
 // Game Over « Mémoire effacée », fin unique 2046 et analyse IA DocAgent.
 // Texte des données inséré via textContent uniquement (el()).
 import { api, el } from "./musee.js";
+import { sprite, SPRITES_CRISES, transitionBlocs, confettis, compterScore, formatScore, immobile } from "./pixels.js";
 
 const DOCAGENT_RUN = "https://musee-docagent.vercel.app/api/docagent/run";
 const NUMEROS = ["01", "02", "03"];
@@ -60,7 +61,22 @@ const jeu = {
   resultats: [],
   actionSuite: null,
   toggleAllIn: null,
+  scoreAffiche: 0,
 };
+
+// Mnémo, le robot pixel qui réagit aux choix (décoratif, aria-hidden).
+function scenePixel(...sprites) {
+  return el("div", { class: "pixel-scene", "aria-hidden": "true" }, ...sprites.map((s) => s.el));
+}
+const spriteCrise = (i, options) => sprite(SPRITES_CRISES[i % SPRITES_CRISES.length], options);
+
+// Confettis depuis un élément, une fois l'écran posé.
+function confettisDepuis(noeud, options = {}) {
+  requestAnimationFrame(() => {
+    const r = noeud.getBoundingClientRect();
+    confettis({ x: r.left + r.width / 2, y: r.top + r.height / 2, ...options });
+  });
+}
 
 function vraieCarte(ep) {
   const canonId = CANON[ep.id]?.id;
@@ -77,20 +93,9 @@ function motsAnimes(phrase, depart = 0, italique = false) {
   return noeuds;
 }
 
-function creerCoeurSVG(plein, vientDePerdre = false) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", `coeur ${plein ? "est-plein" : "est-vide"}${vientDePerdre ? " vient-de-perdre" : ""}`);
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", "M12 20.5s-7.5-4.6-9.5-9.1C1.1 8.1 3.1 4.5 6.8 4.5c2.1 0 3.7 1.1 5.2 2.8 1.5-1.7 3.1-2.8 5.2-2.8 3.7 0 5.7 3.6 4.3 6.9-2 4.5-9.5 9.1-9.5 9.1z");
-  path.setAttribute("fill", plein ? "currentColor" : "none");
-  path.setAttribute("stroke", "currentColor");
-  path.setAttribute("stroke-width", "1.8");
-  path.setAttribute("stroke-linejoin", "round");
-  svg.append(path);
-  return svg;
+function creerCoeur(plein, vientDePerdre = false) {
+  const etat = vientDePerdre ? "brise" : plein ? "plein" : "vide";
+  return sprite("coeur", { taille: 2, etat, entree: false, classe: "coeur" }).el;
 }
 
 function majHud(visible = true, etapeTexte = "", viesPerdues = 0) {
@@ -102,11 +107,20 @@ function majHud(visible = true, etapeTexte = "", viesPerdues = 0) {
   const coeurs = Array.from({ length: VIES_MAX }, (_, idx) => {
     const plein = idx < jeu.vies;
     const perduMaintenant = !plein && viesPerdues > 0 && idx < jeu.vies + viesPerdues;
-    return creerCoeurSVG(plein, perduMaintenant);
+    return creerCoeur(plein, perduMaintenant);
   });
   $("vies").replaceChildren(...coeurs, el("span", { class: "visuellement-cache" }, `${jeu.vies} vies sur ${VIES_MAX}`));
   $("hud-etape").textContent = etapeTexte;
-  $("hud-score").textContent = `${jeu.score} pts`;
+  const affiche = $("hud-score-val");
+  const gain = jeu.score - jeu.scoreAffiche;
+  compterScore(affiche, jeu.scoreAffiche, jeu.score);
+  if (gain > 0 && !immobile()) {
+    const bonus = el("span", { class: "hud__bonus", "aria-hidden": "true" }, `+${gain}`);
+    bonus.addEventListener("animationend", () => bonus.remove());
+    $("hud-score").append(bonus);
+  }
+  jeu.scoreAffiche = jeu.score;
+  $("hud-score-lu").textContent = `${jeu.score} points`;
 }
 
 /* ───────────── Prologue épuré centré ───────────── */
@@ -127,6 +141,11 @@ function afficherOuverture() {
 
   $("scene").replaceChildren(
     el("div", { class: "vue" },
+      scenePixel(
+        ...jeu.epoques.slice(0, 2).map((_, k) => spriteCrise(k, { taille: 3, classe: "pixel--crise" })),
+        sprite("robot", { taille: 4, etat: "repos" }),
+        ...jeu.epoques.slice(2, 4).map((_, k) => spriteCrise(k + 2, { taille: 3, classe: "pixel--crise" })),
+      ),
       el("h2", { class: "ouverture__recit" },
         ...motsAnimes(p1, 0, false),
         " ",
@@ -150,7 +169,8 @@ function demarrer(focus = true) {
   jeu.index = 0;
   jeu.resultats = [];
   jeu.actionSuite = null;
-  afficherCrise(0, focus);
+  jeu.scoreAffiche = 0;
+  transitionBlocs(() => afficherCrise(0, focus));
 }
 
 function afficherCrise(i, focus = true) {
@@ -184,9 +204,10 @@ function afficherCrise(i, focus = true) {
   });
 
   const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `${ep.crise.annee} · ${ep.crise.titre}`);
+  const robot = sprite("robot", { taille: 3, etat: "repos" });
   const blocRecit = el("div", { class: "crise-recit" },
     el("div", { class: "crise-recit__collant" },
-      repere,
+      el("div", { class: "crise-recit__haut" }, scenePixel(spriteCrise(i, { taille: 4 })), repere),
       el("p", { class: "crise-recit__texte" }, contenuRecit),
       btnScrollez,
     ),
@@ -204,7 +225,9 @@ function afficherCrise(i, focus = true) {
   const majTimerUI = () => {
     tempsEl.textContent = formatTemps(restant);
     barreEl.style.width = `${Math.max(0, Math.min(100, (restant / total) * 100)).toFixed(1)}%`;
-    blocDecision.classList.toggle("est-effacement", demarre && !enPause && restant <= 6 && restant > 0);
+    const effacement = demarre && !enPause && restant <= 6 && restant > 0;
+    blocDecision.classList.toggle("est-effacement", effacement);
+    robot.etat(effacement ? "panique" : "repos");
   };
   btnPause.addEventListener("click", () => {
     enPause = !enPause;
@@ -288,6 +311,7 @@ function afficherCrise(i, focus = true) {
   blocDecision.append(
     el("div", { class: "vue" },
       barreJeu,
+      scenePixel(robot),
       grandeQuestion,
       el("p", { class: "crise__question" }, ep.question),
       noteMise,
@@ -352,11 +376,10 @@ function choisir(i, carte, { impose = false } = {}) {
   }
   jeu.resultats[i] = { trouve: juste, choixId: carte?.id ?? null, choixTitre: carte?.titre ?? null, impose, allIn };
 
-  if (jeu.vies <= 0) {
-    afficherGameOver(i, carte, { impose, perte, canon });
-  } else {
-    afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon });
-  }
+  transitionBlocs(() => {
+    if (jeu.vies <= 0) afficherGameOver(i, carte, { impose, perte, canon });
+    else afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon });
+  });
 }
 
 function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
@@ -365,7 +388,7 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
   const debut = ep.crise.annee + 1, fin = finPeriode(ep);
   const suites = jeu.tronc.filter((inv) => inv.annee >= debut && inv.annee <= fin).slice(0, 2);
   const derniere = i === jeu.epoques.length - 1;
-  const suivant = derniere ? () => afficherFin() : () => afficherCrise(i + 1, true);
+  const suivant = () => transitionBlocs(derniere ? () => afficherFin() : () => afficherCrise(i + 1, true));
   jeu.actionSuite = suivant;
 
   majHud(true, `${ep.crise.annee} · ${i + 1} / ${jeu.epoques.length}`, perte);
@@ -391,12 +414,14 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
   );
   btnSuite.addEventListener("click", suivant);
 
+  const verdict = el("p", { class: `verdict ${juste ? "est-juste" : "est-faux"}` },
+    el("span", { class: "verdict__point", "aria-hidden": "true" }),
+    el("span", {}, libelleVerdict),
+  );
   $("scene").replaceChildren(
     el("div", { class: `vue${juste ? "" : " est-faux"}` },
-      el("p", { class: `verdict ${juste ? "est-juste" : "est-faux"}` },
-        el("span", { class: "verdict__point", "aria-hidden": "true" }),
-        el("span", {}, libelleVerdict),
-      ),
+      scenePixel(sprite("robot", { taille: 3, etat: juste ? "joie" : "triste", entree: false }), spriteCrise(i, { taille: 3, entree: false })),
+      verdict,
       el("p", { class: "conseq__accroche" }, accroche),
       titre,
       el("p", { class: "conseq__desc" }, canon.description),
@@ -411,6 +436,7 @@ function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
     ),
   );
   titre.focus({ preventScroll: true });
+  if (juste) confettisDepuis(verdict, { n: allIn ? 48 : 28, force: allIn ? 1.2 : 0.9 });
 }
 
 /* ───────────── Game Over « Mémoire effacée » ───────────── */
@@ -422,7 +448,7 @@ function afficherGameOver(i, carte, { impose, perte, canon }) {
   scrollTo({ top: 0, behavior: "instant" });
 
   const nbTrouves = jeu.resultats.filter((r) => r.trouve).length;
-  const titre = el("h2", { class: "fin__titre", tabindex: "-1" }, el("em", {}, "Mémoire effacée."));
+  const titre = el("h2", { class: "fin__titre fin__titre--glitch", tabindex: "-1" }, el("em", {}, "Mémoire effacée."));
   const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer depuis 2029 →");
   btnRejouer.addEventListener("click", () => demarrer(true));
 
@@ -432,6 +458,7 @@ function afficherGameOver(i, carte, { impose, perte, canon }) {
 
   $("scene").replaceChildren(
     el("article", { class: "vue est-faux" },
+      scenePixel(sprite("memoire", { taille: 4 }), sprite("robot", { taille: 3, etat: "eteint", entree: false })),
       el("p", { class: "verdict est-faux" }, el("span", { class: "verdict__point", "aria-hidden": "true" }), el("span", {}, "0 vie restante")),
       titre,
       el("p", { class: "fin__texte" }, `Vos 3 points de vie sont épuisés avant 2046. ${raison}`),
@@ -534,6 +561,11 @@ function afficherFin() {
 
   $("scene").replaceChildren(
     el("article", { class: "vue" },
+      scenePixel(
+        ...jeu.epoques.slice(0, 2).map((_, k) => spriteCrise(k, { taille: 3, classe: "pixel--crise" })),
+        sprite("robot", { taille: 4, etat: "joie" }),
+        ...jeu.epoques.slice(2, 4).map((_, k) => spriteCrise(k + 2, { taille: 3, classe: "pixel--crise" })),
+      ),
       el("p", { class: "verdict est-juste" }, el("span", { class: "verdict__point", "aria-hidden": "true" }), el("span", {}, "Mémoire préservée · 40 ans du Musée")),
       titre,
       el("p", { class: "fin__texte" },
@@ -574,6 +606,7 @@ function afficherFin() {
     ),
   );
   titre.focus({ preventScroll: true });
+  confettis({ x: innerWidth / 2, y: innerHeight * 0.3, n: 110, force: 1.35 });
 }
 
 /* ───────────── Clavier 100 % (1/2/3, A pour All-in, Entrée, R) ───────────── */
