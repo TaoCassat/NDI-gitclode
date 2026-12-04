@@ -32,6 +32,7 @@ import type {
 } from "@/lib/types";
 import { AgentPipelineBar } from "./AgentPipelineBar";
 import { DiffViewer } from "./DiffViewer";
+import { EmbedWidgetView } from "./EmbedWidgetView";
 
 interface CatalogueItem {
   id: string;
@@ -358,6 +359,48 @@ export function DocAgentStudio() {
   };
 
   const natureMeta = result ? NATURE_META[result.natureDetectee] : null;
+
+  if (isEmbed) {
+    return (
+      <>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".txt,.md,.markdown,.json"
+          onChange={handleFileUpload}
+          className="sr-only"
+          aria-label="Importer un fichier texte, Markdown ou JSON"
+        />
+        <EmbedWidgetView
+          documentText={documentText}
+          setDocumentText={setDocumentText}
+          docTitle={docTitle}
+          instruction={instruction}
+          setInstruction={setInstruction}
+          isRunning={isRunning}
+          errorMsg={errorMsg}
+          result={result}
+          chatHistory={chatHistory}
+          appliedProposalIds={appliedProposalIds}
+          rejectedProposalIds={rejectedProposalIds}
+          copied={copied}
+          onRun={(mode, custom) => void runAgents(mode, custom)}
+          onAcceptAll={handleAcceptAll}
+          onRejectAll={handleRejectAll}
+          onApplyProposal={handleApplyProposal}
+          onRejectProposal={handleRejectProposal}
+          onCopy={() => void handleCopy()}
+          onTriggerUpload={() => fileInputRef.current?.click()}
+          onLoadDemo={() => {
+            setDocumentText(BROUILLON_DEMO);
+            setActiveDocId("inv-2012-01");
+            setCoverImage(null);
+            setResult(null);
+          }}
+        />
+      </>
+    );
+  }
 
   return (
     <div
