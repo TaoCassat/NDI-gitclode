@@ -17,6 +17,9 @@ body.recit { --hauteur-bas: 96px; }
   text-align: center;
   scroll-snap-align: start;
 }
+/* base.css donne aux [id] un scroll-margin-top (en-tête) : un écran plein doit, lui, se caler en haut
+   de la fenêtre, sinon le scroll-snap le décale vers le bas et le HUD masque son bas. */
+.ecran, .ecran[id] { scroll-margin-top: 0; }
 .ecran > .vue:not(.fin-ed) { max-width: 44rem; }
 
 /* Les animations du jeu attendent que l'écran entre dans la vue */

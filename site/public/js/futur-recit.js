@@ -216,6 +216,8 @@ async function init() {
       ecranFin(epoques),
     );
     construireHud(epoques);
+    // Une image chargée après coup (alliance 2046) change la hauteur de son écran : on réajuste.
+    document.querySelectorAll(".ecran img").forEach((img) => img.complete || img.addEventListener("load", ajuster, { once: true }));
     observer();
     ajuster();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
