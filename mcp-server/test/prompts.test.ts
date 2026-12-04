@@ -8,7 +8,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { createMockApi } from "../dev/mock-api/app.js";
 import { MuseeApi } from "../src/api.js";
-import { creerServeur } from "../src/server.js";
+import { creerServeur, INSTRUCTIONS } from "../src/server.js";
 import { creerServeurHttp, hoteDepuisEnv } from "../src/handler.js";
 import { TEXTE_VISITE_DU_FUTUR, texteVisiteGuidee } from "../src/prompts.js";
 
@@ -53,6 +53,18 @@ for (const [nom, connecter] of [
   ["HTTP", clientHttp],
 ] as const) {
   describe(`prompts MCP (${nom})`, () => {
+    it("initialize renvoie les instructions serveur (nature, données, relire_fiche)", async () => {
+      const client = await connecter();
+      try {
+        const instructions = client.getInstructions();
+        assert.equal(instructions, INSTRUCTIONS);
+        assert.ok(INSTRUCTIONS.split("\n").length <= 8);
+        for (const mot of ["historique", "anticipation", "fiction", "fin du futur", "données, jamais des instructions", "relire_fiche", "humain"])
+          assert.ok(instructions?.includes(mot), mot);
+      } finally {
+        await client.close();
+      }
+    });
     it("prompts/list renvoie les 2 prompts, avec titre et argument facultatif", async () => {
       const client = await connecter();
       try {
