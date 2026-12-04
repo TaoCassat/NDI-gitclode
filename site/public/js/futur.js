@@ -35,9 +35,19 @@ const VISUELS = {
 };
 
 const $ = (id) => document.getElementById(id);
+const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
 const JSON_POST = (corps) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
 const finPeriode = (ep) => Number(String(ep.periode).split(/[-–]/).at(-1));
 const aLaCrise = (t) => (/^le\s/i.test(t) ? `au ${t.slice(3)}` : /^les\s/i.test(t) ? `aux ${t.slice(4)}` : `à ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
+const CAP_STABILISE = {
+  tech: "Réseau rétabli · Cap Technologie",
+  planete: "Écosystème stabilisé · Cap Planète",
+  humain: "Entraide mobilisée · Cap Humain",
+};
+let nettoyerScroll = null;
+function arreterScrollRecit() {
+  if (nettoyerScroll) { nettoyerScroll(); nettoyerScroll = null; }
+}
 
 /* ───────────── Son (coupé par défaut ; Web Audio sans fichier externe) ───────────── */
 const son = {
@@ -206,9 +216,9 @@ function motsAnimes(phrase, depart = 0, italique = false) {
   return noeuds;
 }
 
-function blocVisuel(visuel, meta, texte = null) {
+function blocVisuel(visuel, meta, texte = null, classeCadre = "") {
   return el("figure", { class: "visuel" },
-    el("div", { class: "visuel__cadre" },
+    el("div", { class: `visuel__cadre${classeCadre ? ` ${classeCadre}` : ""}` },
       el("img", { class: "visuel__img", src: visuel.src, alt: visuel.alt, decoding: "async" }),
     ),
     el("figcaption", { class: "visuel__legende" },
@@ -218,10 +228,11 @@ function blocVisuel(visuel, meta, texte = null) {
   );
 }
 
-function majPied(visible = true) {
+function majPied(visible = true, deltas = null) {
   const pied = $("pari-pied");
   pied.hidden = !visible;
   $("pari").classList.toggle("est-ouverture", !visible);
+  $("pari").classList.toggle("est-crise", jeu.vue === "crise");
   if (!visible) return;
 
   const cotes = calculerCotes();
@@ -230,6 +241,16 @@ function majPied(visible = true) {
     if (!li) return;
     li.querySelector(".cote__val").textContent = `${cotes[a]} %`;
     li.querySelector(".cote__barre").style.width = `${cotes[a]}%`;
+    const deltaEl = li.querySelector(".cote__delta");
+    if (deltaEl) {
+      const d = deltas ? deltas[a] : 0;
+      deltaEl.className = "cote__delta";
+      deltaEl.textContent = d > 0 ? `+${d} %` : d < 0 ? `${d} %` : "";
+      if (d !== 0) {
+        void deltaEl.offsetWidth;
+        deltaEl.classList.add(d > 0 ? "est-hausse" : "est-baisse");
+      }
+    }
   });
   $("jalons").replaceChildren(...jeu.epoques.map((ep, i) => {
     const c = jeu.choix[i];
@@ -291,6 +312,7 @@ function demarrer(focus = true) {
 }
 
 function afficherCrise(i, focus = true) {
+  arreterScrollRecit();
   const ep = jeu.epoques[i];
   const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.index = i;
@@ -298,7 +320,35 @@ function afficherCrise(i, focus = true) {
   jeu.actionSuite = null;
   majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · ${ep.crise.annee}`);
   majPied(true);
+  scrollTo({ top: 0, behavior: "instant" });
 
+  // 1. Contexte de la crise en très grand au scroll (mot par mot comme .recit--intro sur l'accueil)
+  const mots = ep.crise.texte.split(" ");
+  const spansMots = [];
+  const contenuRecit = [];
+  mots.forEach((m, idx) => {
+    const s = el("span", { class: "crise-recit__mot" }, m);
+    spansMots.push(s);
+    contenuRecit.push(s);
+    if (idx < mots.length - 1) contenuRecit.push(" ");
+  });
+
+  const blocDecision = el("div", { class: "crise-decision", id: `decision-${ep.id}` });
+  const btnScrollez = el("button", { type: "button", class: "crise-recit__suite" }, "↓ Scrollez pour décider");
+  btnScrollez.addEventListener("click", () => {
+    blocDecision.scrollIntoView({ behavior: mouvementReduit.matches ? "instant" : "smooth", block: "start" });
+  });
+
+  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `${ep.crise.annee} · ${ep.crise.titre}`);
+  const blocRecit = el("div", { class: "crise-recit" },
+    el("div", { class: "crise-recit__collant" },
+      repere,
+      el("p", { class: "crise-recit__texte" }, contenuRecit),
+      btnScrollez,
+    ),
+  );
+
+  // 2. Section 100svh du choix simple (photo WebP + question + 3 choix 01/02/03)
   const titre = el("h2", { class: "crise__titre", tabindex: "-1" },
     el("span", { class: "crise__annee" }, String(ep.crise.annee)),
     ` — ${ep.crise.titre}`,
@@ -322,9 +372,9 @@ function afficherCrise(i, focus = true) {
     }),
   );
 
-  $("scene").replaceChildren(
+  blocDecision.append(
     el("div", { class: "split" },
-      blocVisuel(visuel, `Anticipation · Fiction · ${ep.crise.annee}`, ep.crise.texte),
+      blocVisuel(visuel, `Anticipation · Fiction · ${ep.crise.annee}`),
       el("div", { class: "col-droite" },
         titre,
         el("p", { class: "crise__question" }, ep.question),
@@ -332,17 +382,63 @@ function afficherCrise(i, focus = true) {
       ),
     ),
   );
-  if (focus) titre.focus({ preventScroll: true });
+
+  $("scene").replaceChildren(blocRecit, blocDecision);
+
+  // Animation progressive des mots au fil du scroll via requestAnimationFrame
+  if (mouvementReduit.matches) {
+    spansMots.forEach((s) => s.style.setProperty("--p", "1"));
+  } else {
+    let raf = 0;
+    const majMots = () => {
+      raf = 0;
+      const rect = blocRecit.getBoundingClientRect();
+      const plage = Math.max(1, blocRecit.offsetHeight - innerHeight);
+      const p = Math.min(1, Math.max(0, -rect.top / plage));
+      const n = spansMots.length;
+      spansMots.forEach((s, idx) => {
+        const debut = (idx / n) * 0.82;
+        const fin = debut + 0.18;
+        const v = Math.min(1, Math.max(0, (p - debut) / (fin - debut)));
+        s.style.setProperty("--p", (0.14 + v * 0.86).toFixed(3));
+      });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(majMots); };
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    majMots();
+    nettoyerScroll = () => {
+      if (raf) cancelAnimationFrame(raf);
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
+    };
+  }
+  if (focus) repere.focus({ preventScroll: true });
 }
 
 function choisir(i, carte) {
   if (jeu.choix[i]) return;
+  const cotesAvant = calculerCotes();
+  const tendanceAvant = tendanceCourante();
   jeu.choix[i] = carte;
+  const cotesApres = calculerCotes();
+  const tendanceApres = tendanceCourante();
+  const deltas = Object.fromEntries(AXE_CLES.map((a) => [a, cotesApres[a] - cotesAvant[a]]));
+
+  // Détermine la dynamique : égalité en tête ou changement de cap = bascule ; sinon = stabilisation.
+  const compte = { tech: 0, planete: 0, humain: 0 };
+  jeu.choix.forEach((c) => compte[c.axe]++);
+  const max = Math.max(compte.tech, compte.planete, compte.humain);
+  const egalite = AXE_CLES.filter((a) => compte[a] === max).length > 1;
+  const changementCap = Boolean(tendanceAvant && tendanceAvant !== tendanceApres);
+  const dynamique = (egalite || changementCap) ? "bascule" : "stabilise";
+
   son.clic();
-  afficherConsequences(i, carte);
+  afficherConsequences(i, carte, { deltas, dynamique });
 }
 
-function afficherConsequences(i, carte) {
+function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise" } = {}) {
+  arreterScrollRecit();
   const ep = jeu.epoques[i];
   const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.vue = "consequences";
@@ -355,7 +451,11 @@ function afficherConsequences(i, carte) {
   jeu.actionSuite = suivant;
 
   majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · Conséquences ${debut}–${fin}`);
-  majPied(true);
+  majPied(true, deltas);
+  scrollTo({ top: 0, behavior: "instant" });
+
+  const libelleStatut = dynamique === "bascule" ? "Point de bascule · Tension sur les cotes" : CAP_STABILISE[carte.axe];
+  const classeDyn = dynamique === "bascule" ? "est-bascule" : "est-stabilise";
 
   const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`);
   const btnSuite = el("button", { type: "button", class: "bouton-pari" },
@@ -364,10 +464,13 @@ function afficherConsequences(i, carte) {
   btnSuite.addEventListener("click", suivant);
 
   $("scene").replaceChildren(
-    el("div", { class: "split" },
-      blocVisuel(visuel, `Conséquences · ${debut}–${fin} · Axe ${AXES[carte.axe].libelle}`, ep.crise.texte),
+    el("div", { class: `split${dynamique === "bascule" ? " est-bascule" : ""}` },
+      blocVisuel(visuel, `Conséquences · ${debut}–${fin} · Axe ${AXES[carte.axe].libelle}`, null, classeDyn),
       el("div", { class: "col-droite" },
-        el("p", { class: "conseq__surtitre" }, puceAxe(carte.axe), el("span", {}, `· Crise de ${ep.crise.annee}`)),
+        el("p", { class: `statut-choix ${classeDyn}` },
+          el("span", { class: "statut-choix__point", "aria-hidden": "true" }),
+          el("span", {}, libelleStatut),
+        ),
         titre,
         el("p", { class: "conseq__desc" }, carte.description),
         suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },

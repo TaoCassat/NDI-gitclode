@@ -30,6 +30,12 @@ body.futur {
 .pari.est-ouverture {
   grid-template-rows: minmax(0, 1fr);
 }
+.pari.est-crise {
+  height: auto;
+  min-height: 100svh;
+  padding-top: 0;
+  grid-template-rows: auto auto;
+}
 @media (max-width: 900px), (max-height: 640px) {
   .pari {
     height: auto;
@@ -161,6 +167,138 @@ body.futur {
   from { transform: scale(1.08); opacity: .75; }
   to { transform: scale(1); opacity: 1; }
 }
+/* Feedback expressif sur le cadre photo : onde douce de stabilisation vs flash de bascule */
+.visuel__cadre.est-stabilise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, .42) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: onde-stabilise .95s var(--ease-amp) both;
+  pointer-events: none;
+}
+@keyframes onde-stabilise {
+  to { transform: translateX(100%); }
+}
+.visuel__cadre.est-bascule {
+  animation: flash-bascule .65s var(--ease-amp) both;
+}
+@keyframes flash-bascule {
+  0% { outline: 2px solid #9a4a1a; outline-offset: 0; }
+  100% { outline: 2px solid transparent; outline-offset: 6px; }
+}
+.split.est-bascule {
+  animation: pari-bascule .28s ease-out both;
+}
+@keyframes pari-bascule {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  55% { transform: translateX(3px); }
+  80% { transform: translateX(-1.5px); }
+}
+
+/* ───────────── Storytelling géant au scroll avant chaque crise (style .recit--intro) ───────────── */
+.crise-recit {
+  position: relative;
+  min-height: 175vh;
+  width: 100%;
+}
+.crise-recit__collant {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 1.5rem;
+  padding: calc(var(--hauteur-header, 88px) + 1rem) 0 clamp(24px, 4vh, 44px);
+  text-align: center;
+}
+.crise-recit__repere {
+  margin: 0;
+  font: 400 clamp(12px, 11.5px + .18vw, 15px)/1.2 var(--serif);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--texte-doux);
+}
+.crise-recit__texte {
+  margin: 0;
+  max-width: 28ch;
+  font: 400 clamp(28px, 3.6vw, 56px)/1.18 var(--serif);
+  letter-spacing: -.015em;
+  color: #1b1b1b;
+  text-wrap: balance;
+}
+.crise-recit__mot {
+  opacity: var(--p, .14);
+  transition: opacity .12s linear;
+  will-change: opacity;
+}
+.crise-recit__suite {
+  min-height: 44px;
+  padding: .4rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--texte-doux);
+  cursor: pointer;
+  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--serif);
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  transition: color .2s, transform .2s;
+}
+.crise-recit__suite:hover,
+.crise-recit__suite:focus-visible {
+  color: #1b1b1b;
+  transform: translateY(2px);
+}
+.crise-decision {
+  min-height: calc(100svh - 148px);
+  padding-top: calc(var(--hauteur-header, 88px) + .5rem);
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.crise-decision .split { width: 100%; }
+@media (max-width: 900px) {
+  .crise-recit { min-height: 130vh; }
+  .crise-decision { min-height: auto; padding-top: 2rem; }
+}
+
+/* Badge d'état expressif sur les Conséquences */
+.statut-choix {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  width: fit-content;
+  padding: .28rem .7rem;
+  border: 1px solid var(--filet);
+  background: var(--surface);
+  font: 400 clamp(11.5px, 11px + .12vw, 13px)/1.2 var(--serif);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #1b1b1b;
+  animation: mot-entree .4s var(--ease-amp) both;
+}
+.statut-choix__point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.statut-choix.est-stabilise {
+  border-color: #1f5f3f;
+  color: #1f5f3f;
+  background: #f3f9f5;
+}
+.statut-choix.est-stabilise .statut-choix__point { background: #1f5f3f; }
+.statut-choix.est-bascule {
+  border-color: #9a4a1a;
+  color: #9a4a1a;
+  background: #fdf6f0;
+}
+.statut-choix.est-bascule .statut-choix__point { background: #9a4a1a; }
 .visuel__legende {
   display: grid;
   gap: .3rem;
@@ -661,6 +799,28 @@ body.futur {
   gap: .5rem;
   font-size: clamp(13px, 12.5px + .12vw, 14px);
 }
+.cote__chiffres {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .45rem;
+}
+.cote__delta {
+  font: 600 12px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+.cote__delta.est-hausse {
+  color: #1f5f3f;
+  animation: delta-entree .45s var(--ease-amp) forwards;
+}
+.cote__delta.est-baisse {
+  color: #9a4a1a;
+  animation: delta-entree .45s var(--ease-amp) forwards;
+}
+@keyframes delta-entree {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
 .cote__val {
   font-family: var(--serif);
   font-style: italic;
@@ -730,11 +890,16 @@ body.futur {
 
 /* ───────────── Mouvement réduit & focus ───────────── */
 @media (prefers-reduced-motion: reduce) {
-  .split, .visuel__img, .mot, .guide, .ouverture__actions, .choix__item {
+  .split, .visuel__img, .mot, .guide, .ouverture__actions, .choix__item,
+  .statut-choix, .cote__delta, .visuel__cadre::after, .visuel__cadre.est-bascule {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
+  .visuel__cadre.est-stabilise::after { display: none; }
+  .crise-recit { min-height: auto; }
+  .crise-recit__collant { position: static; min-height: auto; padding-block: clamp(5rem, 12vh, 7rem) 2rem; }
+  .crise-recit__mot { opacity: 1 !important; transition: none; }
   .cote__barre, .choix__btn, .choix__fleche { transition: none; }
 }
 .pari [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
