@@ -30,7 +30,7 @@
   },
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=20.3"
   },
   "bin": {
     "musee-mcp": "dist/stdio.js"

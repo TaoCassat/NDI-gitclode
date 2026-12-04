@@ -6,12 +6,38 @@
 > claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp
 > ```
 >
-> Puis demandez : « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? ». Autres clients (VS Code / Copilot, Cursor, ChatGPT, Claude Desktop, Inspector) : §4.
+> Puis demandez : « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? ». Autres clients (claude.ai, Claude Desktop, VS Code / Copilot, Cursor, ChatGPT, Inspector) : §4.
+
+## Pour le jury
+
+- **Le musée joué dans le chat** (MCP Apps, §2) : dans claude.ai ou Claude Desktop, la visite du futur devient une interface cliquable (une carte par époque, puis la fin de 2046) et une fiche s'affiche illustrée, avec son badge historique / anticipation.
+- **L'IA relue par l'IA** : `relire_fiche` fait relire une fiche par DocAgent, la seconde IA de l'équipe. Rien n'est modifié : DocAgent propose, l'humain valide.
+- **Réel ou fiction, toujours dit** : chaque réponse porte `nature` (historique 2006-2026, anticipation 2027-2046), et les instructions serveur demandent à l'IA de le préciser, y compris pour la fin du futur.
+- **Sécurité** (§5) : schémas stricts, lecture seule, jeton pour `relire_fiche`, textes du musée renvoyés comme données (contre l'injection de prompt).
+
+Trois questions à essayer :
+
+1. « Raconte-moi l'histoire de CRISPR. »
+2. « Fais la visite du futur et choisis à chaque époque la réponse la plus humaine. Quelle fin obtiens-tu ? »
+3. Dans claude.ai / Claude Desktop : « Lance l'outil consulter_futur et laisse-moi jouer dans l'interface. », puis « Quelle fin ai-je obtenue ? »
 
 ## 1. À quoi il sert
 
 Ce serveur MCP permet à une IA (Claude, ou tout autre client MCP) de visiter le Musée des réussites de l'Humanité : chercher des inventions, lire leurs fiches, parcourir les salles, les expositions et les visites guidées, et jouer la visite du futur, seule ou avec deux **prompts** prêts à l'emploi (§2 : l'IA devient guide du musée, ou maître du jeu de la visite du futur).
 Il ne lit aucun fichier de données : il appelle l'API HTTP du site (`MUSEE_API_URL`) et indique toujours si un contenu est **historique** (faits réels 2006-2026) ou d'**anticipation** (fiction 2027-2046).
+
+### Comment ça marche
+
+```mermaid
+flowchart LR
+  U[Utilisateur] --> C["Client IA<br/>(Claude, ChatGPT, Copilot…)"]
+  C -->|MCP| S["Serveur MCP (Vercel)<br/>8 outils, 2 prompts,<br/>interface MCP Apps"]
+  S -->|HTTP| A["API du site du musée (Paul)"]
+  S -->|relire_fiche| D["DocAgent (Thomas, Mistral)"]
+  D -->|HTTP| A
+```
+
+C'est le client IA qui comprend la question et choisit les outils à appeler ; le serveur MCP n'a pas d'IA. Il ne lit aucun fichier JSON : il interroge l'API du site, comme le site lui-même. Seul `relire_fiche` fait appel à une seconde IA, DocAgent (l'atelier de relecture du site), qui lit lui aussi la fiche dans l'API et n'utilise pas le MCP.
 
 ## 2. Les outils
 
@@ -68,7 +94,7 @@ Le contrat ne change pas : mêmes outils, descriptions, schémas et réponses JS
 
 ## 3. Lancer en local et en ligne
 
-Prérequis : Node.js 20 ou plus. Toutes les commandes se lancent depuis `mcp-server/`.
+Prérequis : Node.js 20.3 ou plus (`AbortSignal.any`). Toutes les commandes se lancent depuis `mcp-server/`.
 
 ```bash
 npm install
@@ -157,7 +183,9 @@ MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authen
 
   Avec le jeton, pour `relire_fiche` : `claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp --header "Authorization: Bearer <MCP_TOKEN>"` (dans `.mcp.json` : `"headers": { "Authorization": "Bearer <MCP_TOKEN>" }`).
 
-- Claude Desktop : le pont `mcp-remote` (Node.js requis) dans `claude_desktop_config.json`, puis redémarrez :
+- claude.ai et Claude Desktop (connecteur distant, avec l'interface MCP Apps) : Paramètres → Connecteurs → « Ajouter un connecteur personnalisé », URL `https://musee-mcp-one.vercel.app/mcp` (avec `/mcp`), authentification « Aucune connexion ». Les 7 outils de lecture suffisent pour la démo.
+
+- Claude Desktop, autre méthode : le pont `mcp-remote` (Node.js requis) dans `claude_desktop_config.json`, puis redémarrez :
 
   ```json
   { "mcpServers": { "musee": { "command": "npx", "args": ["-y", "mcp-remote", "https://musee-mcp-one.vercel.app/mcp"] } } }
