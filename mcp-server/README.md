@@ -184,7 +184,7 @@ MCP Inspector : transport « Streamable HTTP », même URL, jeton dans « Authen
 
   Avec le jeton, pour `relire_fiche` : `claude mcp add --transport http musee https://musee-mcp-one.vercel.app/mcp --header "Authorization: Bearer <MCP_TOKEN>"` (dans `.mcp.json` : `"headers": { "Authorization": "Bearer <MCP_TOKEN>" }`).
 
-- claude.ai et Claude Desktop (connecteur distant, avec l'interface MCP Apps) : Paramètres → Connecteurs → « Ajouter un connecteur personnalisé », URL `https://musee-mcp-one.vercel.app/mcp` (avec `/mcp`), authentification « Aucune connexion ». Les 7 outils de lecture suffisent pour la démo.
+- claude.ai et Claude Desktop (connecteur distant, avec l'interface MCP Apps) : Paramètres → Connecteurs → « Ajouter un connecteur personnalisé », URL `https://musee-mcp-one.vercel.app/mcp` (avec `/mcp`), authentification « Aucune connexion ». Les 7 outils de lecture suffisent pour la démo. Si claude.ai refuse avec « Vous avez déjà un connecteur avec cette URL », utilisez `https://musee-mcp-one.vercel.app/api/mcp` (même serveur).
 
 - Claude Desktop, autre méthode : le pont `mcp-remote` (Node.js requis) dans `claude_desktop_config.json`, puis redémarrez :
 
