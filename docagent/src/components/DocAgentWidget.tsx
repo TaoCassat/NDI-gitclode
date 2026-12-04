@@ -323,9 +323,10 @@ export function DocAgentWidget() {
             </p>
           </div>
         ) : !result ? (
-          /* État d'accueil aéré façon Notion AI / ChatGPT */
-          <div className="my-auto space-y-6 px-5 py-6">
-            <div className="space-y-1.5">
+          /* État d'accueil aéré sans trous vides */
+          <div className="flex flex-1 flex-col justify-between gap-4 px-5 py-5">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
               <div className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               </div>
@@ -438,6 +439,7 @@ export function DocAgentWidget() {
                   />
                 </button>
               ))}
+              </div>
             </div>
 
             {/* Liens de navigation discrets sur une ligne */}
