@@ -119,7 +119,7 @@ html:has(body.pages), body.pages { overflow-x: clip; background: #ffffff; }
 .rang__titre { font-size: clamp(16px, 15px + .3vw, 19px); font-weight: 600; line-height: 1.2; letter-spacing: -.015em; }
 .rang__resume { font-size: clamp(13.5px, 13px + .15vw, 15px); line-height: 1.38; color: var(--texte-doux); transition: color .22s var(--ease); }
 .rang__fleche { font-size: 1.1rem; transition: transform .22s var(--ease); }
-.rang:hover, .rang:focus-visible { background: var(--texte); color: #fff; transform: translateY(-2px); box-shadow: 4px 4px 0 var(--ombre); }
+.pages .rang:hover, .pages .rang:focus-visible { background: var(--texte); color: #fff; transform: translateY(-2px); box-shadow: 4px 4px 0 var(--ombre); }
 .rang:hover .rang__num, .rang:focus-visible .rang__num, .rang:hover .rang__resume, .rang:focus-visible .rang__resume { color: rgb(255 255 255 / .86); }
 .rang:hover .rang__fleche, .rang:focus-visible .rang__fleche { transform: translateX(3px); }
 /* Curseur pixel ▶ qui pointe la rangée survolée ou atteinte au clavier */
