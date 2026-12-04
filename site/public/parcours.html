@@ -7,10 +7,12 @@
   <meta name="description" content="Le musée des réussites de l'Humanité : inventions, découvertes et innovations de 2006 à 2046.">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <script type="module" src="/js/menu.js"></script>
   <script type="module" src="/js/pages.js"></script>
 </head>
-<body data-page="parcours">
+<body data-page="parcours" class="pages">
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
   <header class="entete">
     <div class="conteneur">
@@ -26,14 +28,14 @@
       </nav>
     </div>
   </header>
-  <main class="conteneur" id="principal" tabindex="-1">
-
-    <div id="contenu" aria-live="polite"><p class="message" role="status">Chargement…</p></div>
+  <main id="principal" tabindex="-1">
+    <div id="contenu"><p class="message" role="status">Chargement…</p></div>
   </main>
   <footer class="pied">
     <div class="conteneur">
+      <p><img class="pied__logo" src="/img/logo-equipe.svg" alt="Équipe Git Clode" width="180" height="36"></p>
       <p>Nuit de l'Info 2026 · Équipe Git Clode. Les inventions de 2006 à 2026 sont des faits réels ; celles de 2027 à 2046 sont de l'anticipation (fiction).</p>
-      <p>Crédits des images : voir chaque fiche.</p>
+      <p>Crédits des images : en bas de chaque page et sur chaque fiche. Polices : Bricolage Grotesque et Instrument Serif (SIL Open Font License 1.1).</p>
     </div>
   </footer>
 </body>
