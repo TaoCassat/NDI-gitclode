@@ -253,42 +253,32 @@ export function DocAgentWidget() {
 
   return (
     <div className="flex h-screen flex-col bg-white text-[#191919]">
-      {/* Bandeau contexte minimaliste (1 seule ligne) */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-100 px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {coverImage && (
-            // eslint-disable-next-line @next/next/img-element
-            <img
-              src={coverImage.url}
-              alt={coverImage.description || currentInvention?.titre || "Illustration"}
-              className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-neutral-200/80"
-            />
-          )}
-          <div className="flex min-w-0 items-center gap-2">
-            {currentInvention && (
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full ${
-                  currentInvention.nature === "anticipation"
-                    ? "bg-violet-500"
-                    : "bg-emerald-500"
-                }`}
-                title={
-                  currentInvention.nature === "anticipation"
-                    ? "Anticipation (fiction)"
-                    : "Historique (fait réel)"
-                }
-              />
-            )}
-            <span className="truncate text-xs font-medium text-neutral-900">
-              {currentInvention
-                ? `${currentInvention.annee} · ${currentInvention.titre}`
-                : "Musée des réussites (2006–2046)"}
-            </span>
-          </div>
-        </div>
+      {/* Bandeau contexte minimaliste (1 seule ligne, sélecteur unifié) */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+        {coverImage && (
+          // eslint-disable-next-line @next/next/img-element
+          <img
+            src={coverImage.url}
+            alt={coverImage.description || currentInvention?.titre || "Illustration"}
+            className="h-7 w-7 shrink-0 rounded-md object-cover ring-1 ring-neutral-200/80"
+          />
+        )}
+        {currentInvention && (
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              currentInvention.nature === "anticipation"
+                ? "bg-violet-500"
+                : "bg-emerald-500"
+            }`}
+            title={
+              currentInvention.nature === "anticipation"
+                ? "Anticipation (fiction)"
+                : "Historique (fait réel)"
+            }
+          />
+        )}
 
-        {/* Sélecteur discret façon ghost button */}
-        <div className="relative shrink-0">
+        <div className="relative min-w-0 flex-1">
           <label htmlFor="widget-invention-select" className="sr-only">
             Choisir un événement du musée
           </label>
@@ -297,9 +287,9 @@ export function DocAgentWidget() {
             value={selectedId}
             disabled={loadingDoc || !catalogue?.connecte}
             onChange={(e) => void loadInvention(e.target.value)}
-            className="cursor-pointer appearance-none rounded-md py-1 pl-2 pr-6 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 focus:bg-neutral-100"
+            className="w-full cursor-pointer appearance-none truncate rounded-md bg-transparent py-1 pl-1 pr-6 text-xs font-medium text-neutral-900 transition hover:bg-neutral-100/70 focus:bg-neutral-100/70"
           >
-            <option value="">Tout le musée</option>
+            <option value="">Musée des réussites (2006–2046)</option>
             {(catalogue?.inventions ?? []).map((inv) => (
               <option key={inv.id} value={inv.id}>
                 {inv.annee} · {inv.titre}
