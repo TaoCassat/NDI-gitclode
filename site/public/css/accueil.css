@@ -205,9 +205,13 @@
   position: relative; width: 100%; background: #fff; color: var(--noir-doux);
 }
 .js .recit--intro { min-height: 220vh; }
-/* Les jalons dans la frise passent proprement au-dessus du calque fixe (règle graduée + grande année). */
+/* Les jalons dans la frise laissent la règle graduée visible au-dessus à gauche (en mode horizontal). */
 .recit--jalon { z-index: 2; }
 .js .recit--jalon { min-height: 185vh; }
+.frise--horizontale .recit--jalon .recit__collant {
+  padding-left: calc(max(1rem, var(--grid-margin)) + 10.5vh + 10.5rem);
+  padding-right: max(2rem, var(--reserve-menu, 1rem));
+}
 .recit__collant {
   display: grid; place-items: center; width: 100%;
   padding: clamp(4rem, 10vh, 7rem) max(1.5rem, var(--reserve-menu, 1rem));
@@ -284,7 +288,7 @@
 .annee__titre { margin: 0; }
 
 /* — Mode horizontal (bureau, mouvement autorisé) : défilement piloté par le scroll vertical [AMP] — */
-.frise--horizontale .frise__calque { z-index: 0; }
+.frise--horizontale .frise__calque { z-index: 5; }
 .frise--horizontale .frise__collant { overflow: clip; padding-top: var(--hauteur-header, 64px); } /* la règle déborde de l'écran mais pas sur l'accueil */
 .frise--horizontale .annee { position: relative; z-index: 1; pointer-events: none; }
 .frise--horizontale .annee__fenetre { pointer-events: auto; }

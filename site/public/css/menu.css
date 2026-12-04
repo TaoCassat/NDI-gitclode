@@ -6,16 +6,17 @@
  * Bouton minimaliste (3 barres sans fond ni bordure) : mix-blend-mode difference sur la page pour rester
  * contrasté sur fond clair comme sur fond sombre, puis encre pleine (#1a1a1a) sur le menu ouvert.
  */
-:root { --reserve-menu: 76px; --menu-marge: 14px; --hauteur-header: 64px; --menu-fond: #ffffff; --menu-encre: #1a1a1a; --menu-doux: #555; }
-@media (max-width: 743px) { :root { --reserve-menu: 60px; --menu-marge: 8px; } }
+:root { --reserve-menu: 76px; --menu-marge: 14px; --hauteur-header: 88px; --menu-fond: #ffffff; --menu-encre: #1a1a1a; --menu-doux: #555; }
+@media (max-width: 743px) { :root { --reserve-menu: 60px; --menu-marge: 8px; --hauteur-header: 70px; } }
 
 /* Sans JS : la navigation de l'en-tête reste visible ; avec le menu, elle laisse la place au bouton. */
 .avec-menu .entete .nav { display: none; }
 
-/* Colonne de droite réservée sur les pages de contenu */
+/* Colonne de droite réservée sur les pages de contenu (mais pas sur le header pour garder le logo centré) */
 .avec-menu .conteneur {
   padding-right: max(var(--espace, 1rem), calc(var(--reserve-menu) - max(0px, (100vw - var(--largeur, 72rem)) / 2)));
 }
+.avec-menu .entete .conteneur { padding-inline: var(--menu-marge); }
 
 /* ---------- Bouton ---------- */
 .menu-bouton {
@@ -59,9 +60,9 @@
 /* ---------- Menu plein écran ---------- */
 .menu {
   position: fixed; inset: 0; z-index: 115;
-  display: grid; grid-template-rows: auto 1fr; gap: clamp(1.5rem, 4vh, 3rem);
+  display: grid; grid-template-rows: auto 1fr; gap: clamp(1rem, 2.5vh, 2rem);
   overflow-y: auto; overscroll-behavior: contain;
-  padding: calc(var(--menu-marge) + 6px) clamp(1rem, 2.5vw, 2rem) clamp(2rem, 6vh, 4rem);
+  padding: calc(var(--menu-marge) + 6px) 0 0;
   background: var(--menu-fond); color: var(--menu-encre);
   font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   opacity: 0;
@@ -70,7 +71,7 @@
 .menu[hidden] { display: none; }
 .menu.est-visible { opacity: 1; }
 
-.menu__haut { text-align: center; padding-inline: 60px; /* laisse la place au bouton */ }
+.menu__haut { text-align: center; padding-inline: 64px; /* laisse la place au bouton */ }
 .menu__marque {
   margin: 0; font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
   font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem); line-height: 1.1; letter-spacing: -.01em;
@@ -79,21 +80,23 @@
   margin: .4rem 0 0; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--menu-doux);
 }
 
-/* Rangée de vignettes : chaque colonne = numéro, rubrique, image portrait */
+/* Rangée de vignettes pleine largeur jusqu'au bas de l'écran */
 .menu__liste {
-  list-style: none; margin: 0 auto; padding: 0; align-self: center;
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(.75rem, 1.5vw, 1.5rem);
-  width: 100%; max-width: min(105rem, 5 * 44vh);
+  list-style: none; margin: 0; padding: 0; align-self: stretch;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+  width: 100%; max-width: none; height: 100%; min-height: 0;
 }
 .menu__lien {
+  position: relative; flex: 1; height: 100%; min-height: 0;
   display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  padding-top: .5rem;
   color: var(--menu-encre); text-decoration: none; text-align: center;
 }
 .menu__numero { font-family: "Instrument Serif", Georgia, serif; font-size: 1.35rem; line-height: 1; }
 .menu__titre { font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .menu__detail { font-size: .8rem; color: var(--menu-doux); }
 .menu__cadre {
-  order: 0; display: block; width: 100%; aspect-ratio: 3 / 4; margin-top: .9rem; overflow: hidden;
+  order: 0; flex: 1; min-height: 0; display: block; width: 100%; aspect-ratio: auto; margin-top: .9rem; overflow: hidden;
   background: #d8d4cc;
 }
 .menu__image {
@@ -101,23 +104,25 @@
   transition: transform .55s cubic-bezier(.165, .84, .44, 1);
 }
 .menu__fiction {
-  margin-top: .5rem; padding: .15rem .5rem; border-radius: 999px;
-  background: #5b2a86; color: #fff; font-size: .7rem; letter-spacing: .04em;
+  position: absolute; bottom: 1rem; left: 50%; translate: -50% 0; z-index: 2;
+  margin-top: 0; padding: .2rem .6rem; border-radius: 999px;
+  background: #5b2a86; color: #fff; font-size: .7rem; letter-spacing: .04em; white-space: nowrap;
 }
 
 /* Survol / focus : zoom fluide sur l'image uniquement */
 .menu__lien:hover .menu__image,
 .menu__lien:focus-visible .menu__image { transform: scale(1.06); }
 .menu__lien:hover .menu__titre { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.menu__lien:focus-visible { outline: 3px solid #0b57d0; outline-offset: 6px; }
+.menu__lien:focus-visible { outline: 3px solid #0b57d0; outline-offset: -3px; }
 
 /* Page courante */
 .menu__lien[aria-current="page"] .menu__numero { color: #b3261e; }
 .menu__lien[aria-current="page"] .menu__titre::after { content: " ●"; font-size: .7em; vertical-align: .15em; }
-.menu__lien[aria-current="page"] .menu__cadre { outline: 2px solid var(--menu-encre); outline-offset: 5px; }
+.menu__lien[aria-current="page"] .menu__cadre { outline: 2px solid var(--menu-encre); outline-offset: -4px; }
 
 /* Entrée en cascade des vignettes */
 .menu__item {
+  height: 100%; min-height: 0; display: flex; flex-direction: column;
   opacity: 0; transform: translateY(24px);
   transition: opacity .5s ease, transform .7s cubic-bezier(.165, .84, .44, 1);
   transition-delay: calc(var(--i, 0) * 60ms + 80ms);
@@ -126,20 +131,21 @@
 
 /* ---------- Mobile et petites hauteurs : liste verticale avec miniatures ---------- */
 @media (max-width: 743px), (max-height: 560px) {
-  .menu { gap: 1.5rem; }
+  .menu { gap: 1.5rem; padding: calc(var(--menu-marge) + 6px) clamp(1rem, 2.5vw, 2rem) clamp(2rem, 6vh, 4rem); }
   .menu__haut { text-align: left; padding: .5rem 60px 0 0; }
-  .menu__liste { grid-template-columns: 1fr; gap: 0; max-width: 34rem; align-self: start; }
-  .menu__item { border-top: 1px solid #d8d4cc; }
+  .menu__liste { grid-template-columns: 1fr; gap: 0; max-width: 34rem; height: auto; align-self: start; margin-inline: auto; }
+  .menu__item { height: auto; border-top: 1px solid #d8d4cc; }
   .menu__item:last-child { border-bottom: 1px solid #d8d4cc; }
   .menu__lien {
+    height: auto;
     display: grid; grid-template-columns: 2.5rem 1fr 64px; grid-template-rows: auto auto;
     column-gap: .9rem; align-items: center; text-align: left; padding: .7rem 0; min-height: 44px;
   }
   .menu__numero { grid-row: 1 / 3; font-size: 1.2rem; }
   .menu__titre { grid-column: 2; font-size: .95rem; }
   .menu__detail { grid-column: 2; }
-  .menu__cadre { grid-column: 3; grid-row: 1 / 3; margin: 0; aspect-ratio: 1; width: 64px; }
-  .menu__fiction { grid-column: 2; justify-self: start; margin-top: .3rem; }
+  .menu__cadre { flex: none; grid-column: 3; grid-row: 1 / 3; margin: 0; aspect-ratio: 1; width: 64px; height: 64px; }
+  .menu__fiction { position: static; translate: none; grid-column: 2; justify-self: start; margin-top: .3rem; }
   .menu__lien[aria-current="page"] .menu__cadre { outline-offset: 3px; }
 }
 
