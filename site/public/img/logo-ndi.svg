@@ -17,18 +17,23 @@
     }
   </style>
   <defs>
-    <linearGradient id="ndi-or" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff3a6"/>
-      <stop offset="1" stop-color="#f5d33a"/>
-    </linearGradient>
     <mask id="ndi-croissant">
       <rect x="0" y="0" width="560" height="580" fill="#fff"/>
       <circle cx="302" cy="166" r="100" fill="#000"/>
+      <ellipse cx="178" cy="150" rx="10" ry="15" fill="#000"/>
+      <circle cx="190" cy="112" r="6" fill="#000"/>
+      <ellipse cx="196" cy="247" rx="13" ry="9" transform="rotate(20 196 247)" fill="#000"/>
+      <circle cx="248" cy="271" r="8" fill="#000"/>
+      <circle cx="228" cy="280" r="4" fill="#000"/>
+    </mask>
+    <mask id="ndi-bandeau-masque">
+      <rect x="0" y="0" width="560" height="580" fill="#fff"/>
+      <text x="282" y="522" fill="#000" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" font-size="96" text-anchor="middle">2026</text>
     </mask>
   </defs>
 
   <!-- Lune-chronomètre -->
-  <g class="ndi-lune" fill="url(#ndi-or)">
+  <g class="ndi-lune" fill="#000000">
     <g transform="rotate(12 235 70)">
       <rect x="223" y="52" width="22" height="34" rx="4"/>
       <rect x="203" y="30" width="62" height="26" rx="8"/>
@@ -38,21 +43,14 @@
       <rect x="143" y="62" width="46" height="16" rx="6"/>
     </g>
     <circle cx="240" cy="195" r="118" mask="url(#ndi-croissant)"/>
-    <g fill="#fff8d6">
-      <ellipse cx="178" cy="150" rx="10" ry="15"/>
-      <circle cx="190" cy="112" r="6"/>
-      <ellipse cx="196" cy="247" rx="13" ry="9" transform="rotate(20 196 247)"/>
-      <circle cx="248" cy="271" r="8"/>
-      <circle cx="228" cy="280" r="4"/>
-    </g>
   </g>
 
   <!-- Bulle de dialogue -->
   <path class="ndi-bulle" d="M300 80H416Q434 80 434 98V196Q434 214 416 214H300Q282 214 282 196V192L240 183L282 166V98Q282 80 300 80Z"
-        fill="none" stroke="#f5d33a" stroke-width="9" stroke-linejoin="round"/>
+        fill="none" stroke="#000000" stroke-width="9" stroke-linejoin="round"/>
 
-  <!-- Texte (couleur héritée : blanc sur fond sombre, bleu nuit sur fond clair) -->
-  <g class="ndi-texte" fill="currentColor" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" text-anchor="middle">
+  <!-- Texte -->
+  <g class="ndi-texte" fill="#000000" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" text-anchor="middle">
     <text x="282" y="356" font-size="40" letter-spacing="1">LA NUIT DE L'</text>
     <text x="282" y="424" font-size="74" letter-spacing="2">INFO</text>
   </g>
@@ -60,8 +58,7 @@
   <!-- Bandeau 2026, effet tampon -->
   <g class="ndi-bandeau">
     <g transform="rotate(-3 282 490)">
-      <path d="M150 442L414 447L411 540L153 535Z" fill="#152a5c"/>
-      <text x="282" y="522" fill="#fff" font-family="'Arial Black', 'Arial', sans-serif" font-weight="900" font-size="96" text-anchor="middle">2026</text>
+      <path d="M150 442L414 447L411 540L153 535Z" fill="#000000" mask="url(#ndi-bandeau-masque)"/>
     </g>
   </g>
 </svg>

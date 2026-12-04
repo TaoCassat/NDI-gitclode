@@ -89,7 +89,7 @@ const pages = {
             el("ul", {}, inv.sources.map((s) => el("li", {}, el("a", { href: s, rel: "noopener" }, s))))),
         ),
         el("aside", {},
-          el("figure", { style: "margin:0" }, image,
+          el("figure", { style: "margin:0" }, el("div", { class: "fiche__media" }, image),
             credit && el("figcaption", { class: "credit" },
               `${credit.credit ?? ""} · ${credit.auteur ?? "auteur inconnu"} · `,
               credit.licence_url ? el("a", { href: credit.licence_url, rel: "noopener" }, credit.licence) : credit.licence ?? "",

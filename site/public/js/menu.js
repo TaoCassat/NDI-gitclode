@@ -6,6 +6,8 @@
 // focus piégé dans le menu ouvert puis rendu au bouton, reste de la page inerte et immobile,
 // page courante marquée aria-current="page". Les vignettes sont décoratives (alt="") : le lien porte le texte.
 
+import { initialiserParallaxe } from "./parallaxe.js";
+
 const LIENS = [
   { href: "/", texte: "Accueil", detail: "La frise 2006-2026", page: "accueil", image: "inv-2026-01" },
   { href: "/salles.html", texte: "Salles", detail: "Par thème", page: "salles", image: "inv-2021-01" },
@@ -137,3 +139,5 @@ document.addEventListener("keydown", (e) => {
     f[0].focus();
   }
 });
+
+initialiserParallaxe();

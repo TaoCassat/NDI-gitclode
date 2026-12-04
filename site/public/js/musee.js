@@ -61,7 +61,7 @@ export function carteInvention(inv) {
   return el(
     "li",
     { class: "carte" },
-    imageInvention(inv),
+    el("div", { class: "carte__media" }, imageInvention(inv)),
     el("div", { class: "carte__meta" }, badgeNature(inv.nature), el("span", {}, String(inv.annee)), el("span", {}, ORIGINES[inv.origine] ?? inv.origine)),
     el("h3", { class: "carte__titre" }, el("a", { href: `/invention.html?id=${encodeURIComponent(inv.id)}` }, inv.titre)),
     el("p", {}, inv.resume),

@@ -11,9 +11,10 @@
   text-transform: uppercase; letter-spacing: .14em;
 }
 
-/* ───────────── Bandeau « fiction », toujours visible ───────────── */
+/* ───────────── Bandeau « fiction », toujours visible sous le header fixe ───────────── */
 .bandeau-fiction {
-  position: sticky; top: 0; z-index: 100;
+  margin-top: var(--hauteur-header, 64px);
+  position: sticky; top: var(--hauteur-header, 64px); z-index: 95;
   background: var(--violet); color: var(--noir-doux);
 }
 .bandeau-fiction p {
@@ -27,9 +28,8 @@
 /* ───────────── 1. Le seuil (structure du header de l'accueil) ───────────── */
 .seuil {
   position: relative; overflow: hidden; text-align: center;
-  height: calc(100svh - 40px); min-height: 34rem;
-  background: var(--violet); color: var(--noir-doux);
-  transition: background-color 1s var(--ease-amp);
+  height: calc(100svh - var(--hauteur-header, 64px) - 40px); min-height: 34rem;
+  background: #ffffff; color: var(--noir-doux);
 }
 .seuil__avant {
   position: absolute; left: 0; right: 0; top: 14%; margin: 0;
@@ -65,27 +65,29 @@
 .seuil__note p { margin: 0; font-size: clamp(16px, 14.791px + .31vw, 20px); line-height: 1.4em; }
 
 /* Avant la bascule (classe posée dans le <head>, retirée par futur.js) : on est encore en 2026, au réel. */
-.bascule-attente .seuil { background: var(--beige); }
+.bascule-attente .seuil { background: #ffffff; }
 .bascule-attente .seuil__titre .ligne > span { transform: translateY(40%); opacity: 0; }
 .bascule-attente .seuil__note { opacity: 0; }
 
 /* ───────────── 2. Frise : celle de l'accueil ───────────── */
-/* Le bandeau « fiction » (40px) est collé en haut : la scène de la frise commence dessous.
+/* Le header fixe + bandeau « fiction » (40px) sont collés en haut : la scène de la frise commence dessous.
    Marge gauche élargie + fondu pour qu'aucune carte ne passe sous la règle graduée courbe. */
 .futur .frise--horizontale .annee__fenetre {
-  top: 40px;
+  top: calc(var(--hauteur-header, 64px) + 40px);
   left: calc(max(1rem, var(--grid-margin)) + 11.5vh + 10.5rem);
   mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 100%);
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 100%);
 }
 .futur .frise--horizontale .annee__piste { padding-left: max(3.5rem, 5vh); }
-.futur .frise--horizontale .frise__collant { padding-top: 40px; }
+.futur .frise--horizontale .frise__collant { padding-top: calc(var(--hauteur-header, 64px) + 40px); }
+.futur [id],
+.futur .etape,
 .futur .frise:not(.frise--horizontale),
-.futur .frise:not(.frise--horizontale) .invention { scroll-margin-top: 40px; }
+.futur .frise:not(.frise--horizontale) .invention { scroll-margin-top: calc(var(--hauteur-header, 64px) + 40px + 1rem); }
 .invention__nature { margin: 0 0 .75rem; }
 
 /* ───────────── 3. La Table des futurs ───────────── */
-.table:not([data-theme]) { --fond: var(--beige); --texte: var(--noir-doux); }
+.table:not([data-theme]) { --fond: #ffffff; --texte: var(--noir-doux); }
 .table {
   background: var(--fond); color: var(--texte);
   padding: clamp(80px, 60px + 6vw, 160px) max(1rem, var(--grid-margin), var(--reserve-menu)) clamp(80px, 60px + 6vw, 160px) max(1rem, var(--grid-margin));
@@ -173,7 +175,7 @@
 .etape.est-passee .crise__titre { font-size: clamp(28px, 22px + 1.6vw, 48px); }
 
 /* Les conséquences d'une carte : aplat de la couleur de l'axe joué, puis les années qui suivent */
-.consequences { margin-top: clamp(32px, 4vw, 56px); display: grid; gap: 1.5rem; scroll-margin-top: 64px; scroll-margin-bottom: 24px; }
+.consequences { margin-top: clamp(32px, 4vw, 56px); display: grid; gap: 1.5rem; scroll-margin-top: calc(var(--hauteur-header, 64px) + 40px + 1rem); scroll-margin-bottom: 24px; }
 .consequences:focus { outline: none; }
 .consequences__choix { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 clamp(16px, 3vw, 40px); align-items: start; }
 .consequences__annee { margin: 0; font: italic 400 clamp(48px, 30px + 3vw, 88px)/.8em var(--serif); letter-spacing: -.05em; }

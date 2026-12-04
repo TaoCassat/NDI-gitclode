@@ -5,7 +5,7 @@
  * badge `nature` toujours affiché.
  */
 :root {
-  --fond: #faf8f4;
+  --fond: #ffffff;
   --texte: #1a1a1a;
   --texte-doux: #555; /* 7:1 sur --fond */
   --trait: #d8d4cc;
@@ -17,6 +17,7 @@
   --police-texte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --largeur: 72rem;
   --espace: clamp(1rem, 3vw, 2rem);
+  --hauteur-header: 64px;
 }
 
 *,
@@ -40,10 +41,10 @@ h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 
 .lien-evitement {
-  position: absolute; left: 1rem; top: -4rem; z-index: 10;
+  position: fixed; left: 1rem; top: -4rem; z-index: 130;
   background: var(--texte); color: var(--fond); padding: 0.6rem 1rem;
 }
-.lien-evitement:focus { top: 1rem; }
+.lien-evitement:focus { top: 0.75rem; }
 
 .visuellement-cache {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;
@@ -52,15 +53,23 @@ h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
 
 .conteneur { max-width: var(--largeur); margin: 0 auto; padding: 0 var(--espace); }
 
-/* En-tête / pied */
-.entete { border-bottom: 1px solid var(--trait); }
-.entete .conteneur { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; }
-.logo { font-family: var(--police-titre); font-size: 1.25rem; text-decoration: none; }
+/* En-tête fixe sur tout le site / pied */
+.entete {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 110;
+  min-height: var(--hauteur-header); display: flex; align-items: center;
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(26, 26, 26, 0.1);
+  transition: opacity .45s ease;
+}
+.entete .conteneur { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.75rem; }
+.logo { font-family: var(--police-titre); font-size: 1.25rem; text-decoration: none; line-height: 1.2; }
 .nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0; }
 .nav a[aria-current="page"] { text-decoration-thickness: 2px; color: var(--accent); }
 .pied { border-top: 1px solid var(--trait); margin-top: 4rem; padding-block: 2rem; color: var(--texte-doux); font-size: 0.9rem; }
 
-main { padding-block: 2.5rem; }
+[id] { scroll-margin-top: calc(var(--hauteur-header) + 1rem); }
+main { padding-top: calc(var(--hauteur-header) + 2rem); padding-bottom: 2.5rem; }
 .chapeau { font-size: 1.2rem; color: var(--texte-doux); max-width: 40rem; }
 .surtitre { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; color: var(--texte-doux); }
 
@@ -75,7 +84,8 @@ main { padding-block: 2.5rem; }
 /* Cartes d'invention */
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.5rem; list-style: none; padding: 0; margin: 0; }
 .carte { position: relative; display: flex; flex-direction: column; gap: 0.5rem; }
-.carte__image { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; background: var(--trait); }
+.carte__media { overflow: hidden; aspect-ratio: 4 / 3; background: var(--trait); }
+.carte__image { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; height: 100%; background: var(--trait); }
 .carte__sans-image { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--trait); font-family: var(--police-titre); font-size: 2rem; color: var(--texte-doux); }
 .carte__titre { font-size: 1.25rem; margin: 0; }
 .carte__titre a::after { content: ""; position: absolute; inset: 0; } /* toute la carte cliquable */
@@ -84,10 +94,10 @@ main { padding-block: 2.5rem; }
 
 /* Frise par année */
 .frise { display: grid; grid-template-columns: 9rem 1fr; gap: 2rem; }
-.frise__index { position: sticky; top: 1rem; align-self: start; list-style: none; padding: 0; margin: 0; }
+.frise__index { position: sticky; top: calc(var(--hauteur-header) + 1rem); align-self: start; list-style: none; padding: 0; margin: 0; }
 .frise__index a { display: block; padding: 0.1rem 0; text-decoration: none; color: var(--texte-doux); }
 .frise__index a:hover, .frise__index a:focus-visible { color: var(--texte); }
-.annee { padding-block: 2rem; border-top: 1px solid var(--trait); scroll-margin-top: 1rem; }
+.annee { padding-block: 2rem; border-top: 1px solid var(--trait); scroll-margin-top: calc(var(--hauteur-header) + 1rem); }
 .annee__titre { font-size: clamp(3rem, 8vw, 6rem); }
 @media (max-width: 48rem) {
   .frise { grid-template-columns: 1fr; }
@@ -96,6 +106,8 @@ main { padding-block: 2.5rem; }
 
 /* Fiche invention */
 .fiche { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem; }
+.fiche__media { overflow: hidden; background: var(--trait); }
+.fiche__image { width: 100%; height: auto; display: block; }
 .fiche dl { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; margin: 0; }
 .fiche dt { color: var(--texte-doux); }
 .fiche dd { margin: 0; }

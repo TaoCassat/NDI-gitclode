@@ -27,8 +27,8 @@
 }
 
 .accueil {
-  /* Palette [KAT] entry.css + [AMP] */
-  --beige: #fffcf8;      /* --color-general-beige-100 */
+  /* Palette [KAT] entry.css + [AMP] : fond toujours blanc pur (#ffffff) */
+  --beige: #ffffff;
   --noir-doux: #1b1b1b;  /* --color-general-mute-black */
   --gris-doux: #f6f4f2;  /* --color-general-mute-grey */
   --rouge: #da352b;      /* --color-branded-red-kategora */
@@ -147,6 +147,7 @@
 .rubrique__fiction { font-size: 12px; line-height: 1.3; }
 .accueil .rubrique:hover, .accueil .rubrique:focus-visible { color: #fff; }
 .rubrique:hover .rubrique__image, .rubrique:focus-visible .rubrique__image { scale: 1.05; }
+.rubrique:hover .rubrique__image.parallax-img, .rubrique:focus-visible .rubrique__image.parallax-img { --px-scale: 1.2; scale: var(--px-scale); }
 .rubrique:hover .rubrique__titre { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .accueil .rubrique:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
 /* Carte centrale d'invitation au scroll entre Parcours et Expositions : fond blanc pur, encre noire nette */
@@ -212,7 +213,7 @@
   padding: clamp(4rem, 10vh, 7rem) max(1.5rem, var(--reserve-menu, 1rem));
 }
 .js .recit__collant {
-  position: sticky; top: 0; min-height: 100svh;
+  position: sticky; top: var(--hauteur-header, 64px); min-height: calc(100svh - var(--hauteur-header, 64px));
   padding: clamp(2.5rem, 6vh, 5rem) max(1.5rem, var(--reserve-menu, 1rem));
 }
 .recit__contenu { max-width: 54rem; margin-inline: auto; text-align: center; }
@@ -238,13 +239,8 @@
 }
 
 /* ───────────── Frise ───────────── */
-/* Thèmes de couleur par invention : palette [KAT] ; texte choisi pour ≥ 4,5:1 */
-[data-theme="beige"], .frise:not(.frise--horizontale) [data-couleur="beige"] { --fond: var(--beige);     --texte: var(--noir-doux); }
-[data-theme="jaune"], .frise:not(.frise--horizontale) [data-couleur="jaune"] { --fond: var(--jaune);     --texte: var(--noir-doux); }
-[data-theme="noir"], .frise:not(.frise--horizontale) [data-couleur="noir"] { --fond: var(--noir-doux); --texte: var(--beige); }
-[data-theme="vert"], .frise:not(.frise--horizontale) [data-couleur="vert"] { --fond: var(--vert);      --texte: var(--noir-doux); }
-[data-theme="violet"], .frise:not(.frise--horizontale) [data-couleur="violet"] { --fond: var(--violet);    --texte: var(--noir-doux); }
-[data-theme="gris"], .frise:not(.frise--horizontale) [data-couleur="gris"] { --fond: var(--gris-doux); --texte: var(--noir-doux); }
+/* Fond toujours blanc pur (#ffffff) avec encre sombre nette (#1b1b1b) : aucun changement de couleur de fond au scroll. */
+[data-theme], .frise:not(.frise--horizontale) [data-couleur] { --fond: #ffffff; --texte: var(--noir-doux); }
 
 /* Neutralise les anciens styles de frise de base.css (grille 9rem + 1fr, bordures) */
 .accueil .frise { display: block; position: relative; width: 100%; margin: 0; padding: 0; background: var(--fond); color: var(--texte); transition: background-color .6s var(--ease-amp), color .6s var(--ease-amp); }
@@ -289,7 +285,7 @@
 
 /* — Mode horizontal (bureau, mouvement autorisé) : défilement piloté par le scroll vertical [AMP] — */
 .frise--horizontale .frise__calque { z-index: 0; }
-.frise--horizontale .frise__collant { overflow: clip; } /* la règle déborde de l'écran mais pas sur l'accueil */
+.frise--horizontale .frise__collant { overflow: clip; padding-top: var(--hauteur-header, 64px); } /* la règle déborde de l'écran mais pas sur l'accueil */
 .frise--horizontale .annee { position: relative; z-index: 1; pointer-events: none; }
 .frise--horizontale .annee__fenetre { pointer-events: auto; }
 
@@ -328,7 +324,7 @@
 /* Bande basse réservée à la grande année : les inventions tiennent au-dessus (unités réduites --u), jamais par-dessus. */
 .frise--horizontale { --bande: 26vh; --u: .72vh; }
 .frise--horizontale .invention__titre { font-size: min(clamp(34px, 23.86px + 2.6vw, 68px), 6vh); }
-.frise--horizontale .annee__fenetre { position: absolute; inset: 0 0 var(--bande) calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
+.frise--horizontale .annee__fenetre { position: absolute; inset: var(--hauteur-header, 64px) 0 var(--bande) calc(max(1rem, var(--grid-margin)) + 10.5vh + 9.5rem); overflow: hidden; }
 .frise--horizontale .invention { position: relative; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: calc(4.70588 * var(--u)); margin-right: calc(16 * var(--u)); height: 100%; }
 .frise--horizontale .invention:last-child { margin-right: 0; }
 /* Hauteurs et décalages [AMP] .project--H5/H4, .project--top-1/2 */
@@ -351,7 +347,7 @@
   background: var(--beige); color: var(--noir-doux); padding: 2rem max(1rem, var(--grid-margin)) 1rem;
   font: italic 400 clamp(90px, 27.483px + 16.03vw, 200px)/.8em var(--serif); letter-spacing: -.05em;
 }
-.frise:not(.frise--horizontale) .annee { scroll-margin-top: 0; }
+.frise:not(.frise--horizontale) .annee { scroll-margin-top: calc(var(--hauteur-header, 64px) + 1rem); }
 .frise:not(.frise--horizontale) .invention {
   display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; align-items: start;
   padding: 3rem max(1rem, var(--grid-margin)); background: var(--fond); color: var(--texte);
@@ -402,10 +398,10 @@
   .recit__lien { transition: none; }
 }
 
-/* ───────────── Logo Nuit de l'Info 2026, en haut au centre ───────────── */
+/* ───────────── Logo Nuit de l'Info 2026, en haut au centre (full noir) ───────────── */
 .logo-ndi {
-  position: absolute; top: clamp(12px, 1.5vw, 28px); left: 50%; translate: -50% 0; z-index: 100;
-  width: clamp(50px, 4.8vw, 84px); color: #152a5c; /* texte du logo en bleu nuit sur le fond clair de l'accueil */
+  position: absolute; top: calc(var(--hauteur-header, 64px) + clamp(8px, 1vw, 18px)); left: 50%; translate: -50% 0; z-index: 100;
+  width: clamp(46px, 4.4vw, 76px); color: #000000;
   pointer-events: none;
 }
 .logo-ndi svg { display: block; width: 100%; height: auto; }

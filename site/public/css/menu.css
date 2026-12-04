@@ -6,7 +6,7 @@
  * Bouton minimaliste (3 barres sans fond ni bordure) : mix-blend-mode difference sur la page pour rester
  * contrasté sur fond clair comme sur fond sombre, puis encre pleine (#1a1a1a) sur le menu ouvert.
  */
-:root { --reserve-menu: 76px; --menu-marge: 14px; --menu-fond: #faf8f4; --menu-encre: #1a1a1a; --menu-doux: #555; }
+:root { --reserve-menu: 76px; --menu-marge: 14px; --hauteur-header: 64px; --menu-fond: #ffffff; --menu-encre: #1a1a1a; --menu-doux: #555; }
 @media (max-width: 743px) { :root { --reserve-menu: 60px; --menu-marge: 8px; } }
 
 /* Sans JS : la navigation de l'en-tête reste visible ; avec le menu, elle laisse la place au bouton. */
@@ -19,11 +19,11 @@
 
 /* ---------- Bouton ---------- */
 .menu-bouton {
-  position: fixed; top: var(--menu-marge); right: var(--menu-marge); z-index: 120;
+  position: fixed; top: calc((var(--hauteur-header) - 48px) / 2); right: var(--menu-marge); z-index: 120;
   display: grid; place-items: center;
   width: 48px; height: 48px; padding: 0; border: none; border-radius: 0;
-  background: transparent; box-shadow: none; color: #fff; cursor: pointer;
-  mix-blend-mode: difference;
+  background: transparent; box-shadow: none; color: var(--menu-encre); cursor: pointer;
+  mix-blend-mode: normal;
   transition: transform .3s cubic-bezier(.165, .84, .44, 1);
 }
 .menu-bouton[aria-expanded="true"] {
@@ -45,7 +45,8 @@
 .menu-bouton[aria-expanded="true"] .menu-bouton__traits span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 
 /* Caché pendant l'intro plein écran de l'accueil (la page est inerte pendant ces 4 s) */
-.avec-intro .menu-bouton { visibility: hidden; }
+.avec-intro .menu-bouton,
+.avec-intro .entete { opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* Widget DocAgent (chargé par menu.js) : absent pendant l'intro de l'accueil et sous le menu ouvert
    (son z-index de 9998 le placerait sinon au-dessus du menu plein écran). */
@@ -142,9 +143,17 @@
   .menu__lien[aria-current="page"] .menu__cadre { outline-offset: 3px; }
 }
 
+/* ---------- Parallaxe fluide sur les images éditoriales (js/parallaxe.js) ---------- */
+.parallax-img {
+  translate: var(--px-x, 0px) var(--px-y, 0px);
+  scale: var(--px-scale, 1.14);
+  will-change: translate;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .menu-bouton, .menu-bouton__traits span, .menu, .menu__item, .menu__image { transition: none; }
   .menu-bouton:hover { transform: none; }
   .menu__item { opacity: 1; transform: none; }
   .menu__lien:hover .menu__image, .menu__lien:focus-visible .menu__image { transform: none; }
+  .parallax-img { translate: none !important; scale: none !important; will-change: auto; }
 }

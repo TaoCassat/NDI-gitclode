@@ -474,7 +474,8 @@ function animerFrise({ conteneur, sections, pauses = [], index, grande }) {
     const cible = lien && document.getElementById(lien.hash.slice(1));
     if (!cible || mouvementReduit.matches) return;
     e.preventDefault();
-    scrollTo({ top: cible.getBoundingClientRect().top + scrollY, behavior: "smooth" });
+    const decalage = horizontal.matches ? 0 : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hauteur-header")) || 64) + 16;
+    scrollTo({ top: Math.max(0, cible.getBoundingClientRect().top + scrollY - decalage), behavior: "smooth" });
     history.replaceState(null, "", lien.hash);
     cible.querySelector(".annee__titre")?.focus({ preventScroll: true });
   });
