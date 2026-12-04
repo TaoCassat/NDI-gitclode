@@ -91,7 +91,7 @@ body.futur {
   margin: 0;
   max-width: 30ch;
   /* La taille suit aussi la hauteur de fenêtre : l'ouverture tient dans 100 % de la vue. */
-  font: 400 clamp(26px, min(22px + 2.4vw, 5.8vh), 52px)/1.12 var(--serif);
+  font: 400 clamp(26px, min(22px + 2.4vw, 5.8vh), 52px)/1.12 var(--sans); letter-spacing: -.045em;
   letter-spacing: -.015em;
   color: #1b1b1b;
   text-wrap: balance;
@@ -130,12 +130,12 @@ body.futur {
 }
 .crise-recit__repere {
   margin: 0;
-  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--serif);
+  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--sans);
   text-transform: uppercase; letter-spacing: .16em; color: var(--texte-doux);
 }
 .crise-recit__texte {
   margin: 0; max-width: 24ch;
-  font: 400 clamp(28px, 3.6vw, 52px)/1.18 var(--serif);
+  font: 400 clamp(28px, 3.6vw, 52px)/1.18 var(--sans); letter-spacing: -.045em;
   letter-spacing: -.015em; color: #1b1b1b; text-wrap: balance;
 }
 .crise-recit__mot { opacity: var(--p, .14); transition: opacity .12s linear; will-change: opacity; }
@@ -209,7 +209,7 @@ body.futur {
 /* ───────────── Grande question & 3 choix doux arrondis ───────────── */
 .crise__grande-question {
   margin: 0;
-  font: 400 clamp(28px, 22px + 2vw, 44px)/1.08 var(--serif);
+  font: 400 clamp(28px, 22px + 2vw, 44px)/1.08 var(--sans); letter-spacing: -.045em;
   letter-spacing: -.015em; color: #1b1b1b; text-wrap: balance;
 }
 .crise__question {
@@ -274,7 +274,7 @@ body.futur {
 
 .conseq__accroche { margin: 0; font-size: clamp(14px, 13.5px + .15vw, 16px); color: var(--texte-doux); }
 .conseq__titre {
-  margin: 0; font: 400 clamp(26px, 20px + 1.9vw, 44px)/1.08 var(--serif);
+  margin: 0; font: 400 clamp(26px, 20px + 1.9vw, 44px)/1.08 var(--sans); letter-spacing: -.045em;
   letter-spacing: -.015em; text-wrap: balance;
 }
 .conseq__desc { margin: 0; max-width: 38rem; font-size: clamp(15px, 14.2px + .22vw, 17.5px); line-height: 1.5; color: #2b2b30; }
@@ -315,7 +315,7 @@ body.futur {
 
 /* ───────────── Fin unique 2046 & Game Over « Mémoire effacée » ───────────── */
 .fin__titre {
-  margin: 0; font: 400 clamp(32px, 24px + 2.4vw, 56px)/1.05 var(--serif);
+  margin: 0; font: 400 clamp(32px, 24px + 2.4vw, 56px)/1.05 var(--sans); letter-spacing: -.045em;
   letter-spacing: -.015em; text-wrap: balance;
 }
 .fin__titre em { font-style: italic; }
@@ -553,7 +553,7 @@ body.futur {
 .futur .memoire__label,
 .futur .conseq__accroche,
 .futur .mise__note {
-  font-family: var(--serif); font-style: normal; text-transform: uppercase; letter-spacing: .14em;
+  font-family: var(--sans); font-style: normal; text-transform: uppercase; letter-spacing: .08em;
   font-size: clamp(13px, 12.5px + .15vw, 15px); color: var(--texte-doux);
 }
 
@@ -562,7 +562,7 @@ body.futur {
 .futur .crise-recit__texte,
 .futur .crise__grande-question,
 .futur .conseq__titre,
-.futur .fin__titre { font-family: var(--serif); font-weight: 400; letter-spacing: -.03em; color: #1b1b1b; }
+.futur .fin__titre { font-family: var(--sans); font-weight: 400; letter-spacing: -.045em; color: #1b1b1b; }
 .futur .ouverture__recit { font-size: clamp(32px, min(24px + 3vw, 6.4vh), 72px); line-height: 1.02; max-width: 22ch; }
 .futur .ouverture__recit em, .futur .fin__titre em { font-style: italic; }
 .futur .crise__grande-question { font-style: italic; font-size: clamp(30px, 22px + 2.2vw, 52px); line-height: 1.02; }
@@ -606,7 +606,7 @@ body.futur {
 .futur .crise-recit__suite { border-radius: 0; }
 .futur .crise-recit__suite:hover, .futur .crise-recit__suite:focus-visible { background: transparent; text-decoration: underline; text-underline-offset: .2em; }
 .futur .fin__lien-salles {
-  font: 400 clamp(13px, 12.5px + .15vw, 15px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em; color: #1b1b1b;
+  font: 400 clamp(13px, 12.5px + .15vw, 15px)/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: #1b1b1b;
 }
 
 /* Mémoire : un filet fin */
@@ -617,7 +617,7 @@ body.futur {
 /* Verdict : texte en petites capitales et carré de couleur, sans pastille arrondie */
 .futur .verdict {
   border-radius: 0; background: transparent; padding: 0;
-  font: 400 clamp(13px, 12.5px + .15vw, 15px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+  font: 400 clamp(13px, 12.5px + .15vw, 15px)/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em;
 }
 .futur .verdict__point { border-radius: 0; width: 10px; height: 10px; }
 
@@ -642,7 +642,7 @@ body.futur {
 /* Mention fiction : aplat violet de la palette, texte encre (11:1) */
 .futur .jeu__fiction {
   justify-self: center; padding: .3rem .75rem; background: transparent; color: #1b1b1b; border: 1px dashed #1b1b1b;
-  font: 400 12px/1.3 var(--serif); letter-spacing: .14em;
+  font: 400 12px/1.3 var(--sans); letter-spacing: .08em;
 }
 
 /* Couche pixel discrète */
@@ -652,7 +652,7 @@ body.futur {
 /* Bouton permanent « Passer le jeu » : même DA (angles droits, encre, petites capitales serif) */
 .futur .jeu__passer {
   border-radius: 0; box-shadow: none; border: 1px solid #1b1b1b; background: #1b1b1b; color: #fffcf8;
-  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.2 var(--sans); text-transform: uppercase; letter-spacing: .08em;
 }
 .futur .jeu__passer:hover, .futur .jeu__passer:focus-visible { background: #fffcf8; color: #1b1b1b; }
 
@@ -666,7 +666,7 @@ body.futur {
 .futur .fin-ed--perdu { width: min(52rem, 100%); }
 .fin-ed__texte { display: grid; gap: clamp(8px, 1.4vh, 16px); justify-items: start; }
 .fin-ed__surtitre {
-  margin: 0; font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em; color: #555;
+  margin: 0; font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: #555;
 }
 .fin-ed__annee {
   margin: 0; font: italic 400 min(clamp(90px, 50px + 9vw, 220px), 17vh)/.8 var(--serif); letter-spacing: -.05em; color: #1b1b1b;
@@ -688,7 +688,7 @@ body.futur {
 .frise-fin__jalon::before { content: ""; position: absolute; left: 0; top: -5px; width: 1px; height: 9px; background: #1b1b1b; }
 .frise-fin__an { font: italic 400 clamp(24px, 18px + 1vw, 36px)/.9 var(--serif); letter-spacing: -.04em; }
 .frise-fin__titre { font-size: clamp(13px, 12.5px + .2vw, 15px); line-height: 1.3; }
-.frise-fin__etat { font: 400 11px/1.3 var(--serif); text-transform: uppercase; letter-spacing: .14em; color: var(--texte-doux); }
+.frise-fin__etat { font: 400 11px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--texte-doux); }
 .frise-fin__jalon.est-trouve .frise-fin__etat { color: #1f5f3f; }
 @media (max-width: 600px) {
   .frise-fin { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .75rem; }
@@ -699,7 +699,7 @@ body.futur {
 .lien-texte {
   padding: 0; border: 0; background: none; color: #1b1b1b; cursor: pointer; min-height: 44px;
   display: inline-flex; align-items: center;
-  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--serif); text-transform: uppercase; letter-spacing: .14em;
+  font: 400 clamp(12px, 11.5px + .15vw, 14px)/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em;
   text-decoration: underline; text-underline-offset: .25em;
 }
 .lien-texte:hover { color: #1b1b1b; text-decoration-thickness: 2px; }
