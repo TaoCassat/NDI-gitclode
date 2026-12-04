@@ -1,20 +1,37 @@
 // Le Pari 2046 (anticipation / fiction, 2027-2046) — défi CGI (« All in sur l'expérience utilisateur »).
-// Reprend les codes visuels du site : ouverture storytelling mot par mot (.recit--intro),
-// cadres photo éditoriaux WebP avec zoom doux, 2 colonnes 100svh, 3 lignes éditoriales 01/02/03,
-// cotes en direct §4.5 sans argent réel, clavier 100 % (1/2/3, Entrée, R) et analyse IA DocAgent.
+// Une seule véritable Histoire de 2029 à 2046 à retrouver façon casino (sans argent réel) :
+// 3 points de vie, option All-in (×2 points / -2 vies), contextes géants au scroll,
+// timer « Les souvenirs s'effacent » (25 s, WCAG Pause / +15 s), Game Over « Mémoire effacée »,
+// fin unique 2046 et analyse IA DocAgent.
 // Texte des données inséré via textContent uniquement (el()).
 import { api, el } from "./musee.js";
 
 const DOCAGENT_RUN = "https://musee-docagent.vercel.app/api/docagent/run";
-const AXES = {
-  tech: { libelle: "Technologie" },
-  planete: { libelle: "Planète" },
-  humain: { libelle: "Humain" },
-};
-const AXE_CLES = Object.keys(AXES);
 const NUMEROS = ["01", "02", "03"];
+const VIES_MAX = 3;
+const DUREE_DECISION = 25;
 
-// Images WebP vérifiées du musée, associées thématiquement à l'ouverture, aux 4 crises et aux 3 fins.
+// La seule véritable Histoire canonique de 2029 à 2046 (la mémoire du voyageur de 2046).
+const CANON = {
+  "epoque-1": {
+    id: "c1-tech",
+    pontSuivant: "Depuis que L'Internet maillé auto-réparant a sécurisé nos réseaux en 2029, le monde est resté connecté — mais le ciel se vide.",
+  },
+  "epoque-2": {
+    id: "c2-planete",
+    pontSuivant: "Grâce aux forêts-éponges replantées en 2033, les terres ont retrouvé leur souffle — jusqu'au jour où une menace invisible franchit les frontières.",
+  },
+  "epoque-3": {
+    id: "c3-tech",
+    pontSuivant: "Cinq ans après le vaccin conçu en 48 heures de 2038, la science semblait invincible — mais c'est du Soleil que vient l'ultime épreuve avant 2046.",
+  },
+  "epoque-4": {
+    id: "c4-humain",
+    pontSuivant: "",
+  },
+};
+
+// Images WebP vérifiées du musée.
 const VISUELS = {
   ouverture: {
     src: "/images/inventions/inv-2021-01/01.webp",
@@ -27,23 +44,25 @@ const VISUELS = {
     "epoque-3": { src: "/images/inventions/inv-2020-01/01.webp", alt: "Recherche médicale sur les vaccins à ARN messager" },
     "epoque-4": { src: "/images/inventions/inv-2018-02/01.webp", alt: "Sonde solaire Parker face aux éruptions du Soleil" },
   },
-  fins: {
-    tech: { src: "/images/inventions/inv-2026-01/01.webp", alt: "Mission spatiale Artemis II, symbole de l'alliance Homme-Machine" },
-    planete: { src: "/images/inventions/inv-2022-02/01.webp", alt: "Énergie propre et sobriété pour une planète réparée" },
-    humain: { src: "/images/inventions/inv-2026-03/01.webp", alt: "Intelligence collective et partage, symbole du Siècle des Communs" },
+  fin: {
+    src: "/images/inventions/inv-2026-01/01.webp",
+    alt: "Mission spatiale Artemis II, symbole de l'Humanité en 2046",
+  },
+  gameover: {
+    src: "/images/inventions/inv-2026-03/01.webp",
+    alt: "Mémoire brouillée avant 2046",
   },
 };
 
 const $ = (id) => document.getElementById(id);
 const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
-const JSON_POST = (corps) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
 const finPeriode = (ep) => Number(String(ep.periode).split(/[-–]/).at(-1));
 const aLaCrise = (t) => (/^le\s/i.test(t) ? `au ${t.slice(3)}` : /^les\s/i.test(t) ? `aux ${t.slice(4)}` : `à ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
-const CAP_STABILISE = {
-  tech: "Réseau rétabli · Cap Technologie",
-  planete: "Écosystème stabilisé · Cap Planète",
-  humain: "Entraide mobilisée · Cap Humain",
+const formatTemps = (s) => {
+  const n = Math.max(0, Math.ceil(s));
+  return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 };
+
 let nettoyerScroll = null;
 function arreterScrollRecit() {
   if (nettoyerScroll) { nettoyerScroll(); nettoyerScroll = null; }
@@ -52,174 +71,31 @@ let nettoyerTimer = null;
 function arreterTimer() {
   if (nettoyerTimer) { nettoyerTimer(); nettoyerTimer = null; }
 }
-const DUREE_DECISION = 25;
-const formatTemps = (s) => {
-  const n = Math.max(0, Math.ceil(s));
-  return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
-};
 
-/* ───────────── Son (coupé par défaut ; Web Audio sans fichier externe) ───────────── */
-const son = {
-  actif: false, ctx: null, ambiance: null,
-  contexte() {
-    this.ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state === "suspended") this.ctx.resume();
-    return this.ctx;
-  },
-  bruit(duree) {
-    const ctx = this.contexte();
-    const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duree), ctx.sampleRate);
-    const d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    return b;
-  },
-  note(freq, debut, duree, volume, type, sortie) {
-    const ctx = this.contexte();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = type;
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0, debut);
-    g.gain.linearRampToValueAtTime(volume, debut + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
-    o.connect(g).connect(sortie ?? ctx.destination);
-    o.start(debut);
-    o.stop(debut + duree + 0.05);
-  },
-  clic() {
-    if (!this.actif) return;
-    const ctx = this.contexte();
-    const s = ctx.createBufferSource();
-    s.buffer = this.bruit(0.11);
-    const f = ctx.createBiquadFilter();
-    f.type = "bandpass";
-    f.frequency.value = 2100;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.1, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.1);
-    s.connect(f).connect(g).connect(ctx.destination);
-    s.start();
-  },
-  jouerAmbiance(axe) {
-    this.arreterAmbiance();
-    if (!this.actif || !axe) return;
-    const ctx = this.contexte();
-    const sortie = ctx.createGain();
-    sortie.gain.setValueAtTime(0, ctx.currentTime);
-    sortie.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.8);
-    sortie.connect(ctx.destination);
-    const sources = [], minuteries = [];
-    const nappe = (freq, q, volume) => {
-      const s = ctx.createBufferSource();
-      s.buffer = this.bruit(4);
-      s.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = "bandpass";
-      f.frequency.value = freq;
-      f.Q.value = q;
-      const g = ctx.createGain();
-      g.gain.value = volume;
-      s.connect(f).connect(g).connect(sortie);
-      s.start();
-      sources.push(s);
-    };
-    if (axe === "tech") {
-      const notes = [220, 277.18, 329.63, 440, 329.63, 277.18];
-      const boucle = () => notes.forEach((f, i) => this.note(f, ctx.currentTime + 0.05 + i * 0.4, 0.7, 0.035, "triangle", sortie));
-      boucle();
-      minuteries.push(setInterval(boucle, 2400));
-    } else if (axe === "planete") {
-      nappe(400, 0.5, 0.06);
-      const oiseau = () => {
-        const t0 = ctx.currentTime + 0.05;
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.frequency.setValueAtTime(2400 + Math.random() * 800, t0);
-        o.frequency.exponentialRampToValueAtTime(3600, t0 + 0.12);
-        g.gain.setValueAtTime(0, t0);
-        g.gain.linearRampToValueAtTime(0.02, t0 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
-        o.connect(g).connect(sortie);
-        o.start(t0);
-        o.stop(t0 + 0.2);
-      };
-      minuteries.push(setInterval(oiseau, 1700));
-    } else {
-      nappe(700, 0.9, 0.06);
-      nappe(1300, 1.2, 0.025);
-      const accord = () => [196, 246.94, 293.66].forEach((f) => this.note(f, ctx.currentTime + 0.05, 3.6, 0.02, "sine", sortie));
-      accord();
-      minuteries.push(setInterval(accord, 3500));
-    }
-    this.ambiance = { sortie, sources, minuteries };
-  },
-  arreterAmbiance() {
-    if (!this.ambiance) return;
-    const { sortie, sources, minuteries } = this.ambiance;
-    minuteries.forEach(clearInterval);
-    const t = this.ctx.currentTime;
-    sortie.gain.cancelScheduledValues(t);
-    sortie.gain.setValueAtTime(sortie.gain.value, t);
-    sortie.gain.linearRampToValueAtTime(0, t + 0.5);
-    setTimeout(() => { sources.forEach((s) => { try { s.stop(); } catch {} }); sortie.disconnect(); }, 600);
-    this.ambiance = null;
-  },
-};
-
-/* ───────────── État du jeu & cotes exactes (§4.5) ───────────── */
+/* ───────────── État du jeu (3 vies, score, All-in, histoire unique) ───────────── */
 const jeu = {
   epoques: [],
   tronc: [],
-  fins: {},
-  choix: [],
+  vies: VIES_MAX,
+  score: 0,
+  allIn: false,
   index: 0,
-  vue: "chargement", // "ouverture" | "crise" | "consequences" | "fin"
-  fin: null,
+  vue: "chargement", // "ouverture" | "crise" | "suite" | "fin" | "gameover"
+  resultats: [], // { trouve: boolean, choixId: string|null, impose: boolean, allIn: boolean }
   actionSuite: null,
+  toggleAllIn: null,
 };
 
-function axeGagnant(quatreAxes) {
-  const compte = { tech: 0, planete: 0, humain: 0 };
-  quatreAxes.forEach((a) => compte[a]++);
-  const max = Math.max(compte.tech, compte.planete, compte.humain);
-  const tete = AXE_CLES.filter((a) => compte[a] === max);
-  return tete.length === 1 ? tete[0] : quatreAxes[quatreAxes.length - 1];
+function vraieCarte(ep) {
+  const canonId = CANON[ep.id]?.id;
+  return ep.cartes.find((c) => c.id === canonId) ?? ep.cartes[0];
 }
 
-/** Cotes exactes en temps réel : énumère les 3^(4-k) suites possibles selon la règle du §4.5. */
-function calculerCotes() {
-  const total = jeu.epoques.length || 4;
-  const faits = jeu.choix.map((c) => c.axe);
-  const compte = { tech: 0, planete: 0, humain: 0 };
-  let combinaisons = 0;
-  const explorer = (suite) => {
-    if (suite.length === total) {
-      compte[axeGagnant(suite)]++;
-      combinaisons++;
-      return;
-    }
-    for (const a of AXE_CLES) explorer([...suite, a]);
-  };
-  explorer(faits);
-  return Object.fromEntries(AXE_CLES.map((a) => [a, combinaisons ? Math.round((compte[a] / combinaisons) * 100) : 33]));
-}
-
-function tendanceCourante() {
-  if (!jeu.choix.length) return null;
-  return axeGagnant(jeu.choix.map((c) => c.axe));
-}
-
-function puceAxe(axe, texte = AXES[axe].libelle) {
-  return el("span", { class: `axe axe--${axe}` }, el("span", { class: "axe__pastille", "aria-hidden": "true" }), texte ? el("span", {}, texte) : null);
-}
-
-/** Découpe une phrase en mots animés en cascade (style .recit--intro de l'accueil). */
 function motsAnimes(phrase, depart = 0, italique = false) {
   const noeuds = [];
   const mots = phrase.split(" ");
   mots.forEach((m, idx) => {
-    const span = el("span", { class: "mot", style: `--i: ${depart + idx}` }, italique ? el("em", {}, m) : m);
-    noeuds.push(span);
+    noeuds.push(el("span", { class: "mot", style: `--i: ${depart + idx}` }, italique ? el("em", {}, m) : m));
     if (idx < mots.length - 1) noeuds.push(" ");
   });
   return noeuds;
@@ -237,52 +113,62 @@ function blocVisuel(visuel, meta, texte = null, classeCadre = "") {
   );
 }
 
-function majPied(visible = true, deltas = null) {
+function creerCoeurSVG(plein, vientDePerdre = false) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", `coeur ${plein ? "est-plein" : "est-vide"}${vientDePerdre ? " vient-de-perdre" : ""}`);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M12 20.5s-7.5-4.6-9.5-9.1C1.1 8.1 3.1 4.5 6.8 4.5c2.1 0 3.7 1.1 5.2 2.8 1.5-1.7 3.1-2.8 5.2-2.8 3.7 0 5.7 3.6 4.3 6.9-2 4.5-9.5 9.1-9.5 9.1z");
+  path.setAttribute("fill", plein ? "currentColor" : "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "1.8");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.append(path);
+  return svg;
+}
+
+function majPied(visible = true, viesPerdues = 0) {
   const pied = $("pari-pied");
   pied.hidden = !visible;
   $("pari").classList.toggle("est-ouverture", !visible);
   $("pari").classList.toggle("est-crise", jeu.vue === "crise");
   if (!visible) return;
 
-  const cotes = calculerCotes();
-  AXE_CLES.forEach((a) => {
-    const li = $("cotes-liste").querySelector(`[data-axe="${a}"]`);
-    if (!li) return;
-    li.querySelector(".cote__val").textContent = `${cotes[a]} %`;
-    li.querySelector(".cote__barre").style.width = `${cotes[a]}%`;
-    const deltaEl = li.querySelector(".cote__delta");
-    if (deltaEl) {
-      const d = deltas ? deltas[a] : 0;
-      deltaEl.className = "cote__delta";
-      deltaEl.textContent = d > 0 ? `+${d} %` : d < 0 ? `${d} %` : "";
-      if (d !== 0) {
-        void deltaEl.offsetWidth;
-        deltaEl.classList.add(d > 0 ? "est-hausse" : "est-baisse");
-      }
-    }
+  const conteneurVies = $("vies");
+  const coeurs = Array.from({ length: VIES_MAX }, (_, idx) => {
+    const plein = idx < jeu.vies;
+    const perduMaintenant = !plein && viesPerdues > 0 && idx < jeu.vies + viesPerdues;
+    return creerCoeurSVG(plein, perduMaintenant);
   });
+  conteneurVies.replaceChildren(
+    el("span", { class: "vies__label" }, "Vies"),
+    ...coeurs,
+    el("span", { class: "visuellement-cache" }, `${jeu.vies} sur ${VIES_MAX}`),
+  );
+
+  $("score").textContent = `${jeu.score} pts`;
+
   $("jalons").replaceChildren(...jeu.epoques.map((ep, i) => {
-    const c = jeu.choix[i];
-    const courant = jeu.vue !== "fin" && i === jeu.index;
-    const classes = ["jalon", c ? `est-joue axe--${c.axe}` : "", courant ? "est-courant" : ""].filter(Boolean).join(" ");
-    return el("li", { class: classes },
+    const r = jeu.resultats[i];
+    const courant = (jeu.vue === "crise" || jeu.vue === "suite") && i === jeu.index;
+    const etat = r ? (r.trouve ? "est-trouve" : "est-rate") : (courant ? "est-courant" : "");
+    return el("li", { class: `jalon ${etat}`.trim() },
       el("span", { class: "jalon__point", "aria-hidden": "true" }),
       el("span", {}, String(ep.crise.annee)),
-      c ? el("span", { class: "visuellement-cache" }, ` : ${c.titre} (${AXES[c.axe].libelle})`) : null,
+      r ? el("span", { class: "visuellement-cache" }, r.trouve ? " (souvenir retrouvé)" : " (manqué)") : null,
     );
   }));
 }
 
-function majEtape(texte) {
-  const etape = $("pari-etape");
-  if (etape) etape.textContent = texte;
-}
-
-/* ───────────── Acte 0 : Ouverture Storytelling animée ───────────── */
+/* ───────────── Acte 0 : Prologue épuré ───────────── */
 function afficherOuverture() {
+  arreterScrollRecit();
+  arreterTimer();
   jeu.vue = "ouverture";
   jeu.actionSuite = () => demarrer(true);
-  majEtape("Prologue · 2027–2046");
+  jeu.toggleAllIn = null;
   majPied(false);
 
   const p1 = "De 2006 à 2026, l'Humanité a prouvé de quoi elle était capable.";
@@ -290,10 +176,7 @@ function afficherOuverture() {
   const n1 = p1.split(" ").length;
 
   const btnEntrer = el("button", { type: "button", class: "bouton-pari" }, `Entrer dans ${jeu.epoques[0]?.crise.annee ?? 2029} →`);
-  btnEntrer.addEventListener("click", () => {
-    son.clic();
-    demarrer(true);
-  });
+  btnEntrer.addEventListener("click", () => demarrer(true));
 
   $("scene").replaceChildren(
     el("div", { class: "split ouverture" },
@@ -305,7 +188,7 @@ function afficherOuverture() {
           ...motsAnimes(p2, n1 + 1, true),
         ),
         el("p", { class: "ouverture__contexte" },
-          "Quatre crises majeures menacent le monde entre 2029 et 2043. Avant que les souvenirs ne s'effacent, c'est à vous de deviner ce qui a sauvé l'Humanité — chaque décision fait basculer le monde de 2046.",
+          "Quatre crises ont failli briser le monde entre 2029 et 2043. Vous avez 3 points de vie pour retrouver les véritables inventions qui ont sauvé l'Humanité avant que les souvenirs ne s'effacent — osez le All-in pour doubler vos points.",
         ),
         el("div", { class: "ouverture__actions" }, btnEntrer),
       ),
@@ -313,38 +196,17 @@ function afficherOuverture() {
   );
 }
 
-/* ───────────── Actes 1 à 4 : Crises & Conséquences (2 colonnes 100svh) ───────────── */
+/* ───────────── Boucle de jeu : 4 crises en une seule Histoire ───────────── */
 function demarrer(focus = true) {
+  arreterScrollRecit();
   arreterTimer();
-  son.arreterAmbiance();
-  jeu.choix = [];
+  jeu.vies = VIES_MAX;
+  jeu.score = 0;
+  jeu.allIn = false;
   jeu.index = 0;
-  jeu.fin = null;
+  jeu.resultats = [];
   jeu.actionSuite = null;
   afficherCrise(0, focus);
-}
-
-function pontNarratif(i) {
-  if (i === 0) return "";
-  const prec = jeu.choix[i - 1];
-  const anneePrec = jeu.epoques[i - 1]?.crise.annee;
-  if (!prec) return "";
-  const lien = {
-    tech: `Depuis que « ${prec.titre} » a sécurisé nos systèmes en ${anneePrec}, le monde mise sur l'ingénierie — mais une nouvelle faille s'ouvre.`,
-    planete: `Après « ${prec.titre} » en ${anneePrec}, l'équilibre écologique est devenu la priorité — pourtant une nouvelle menace surgit.`,
-    humain: `Portée par « ${prec.titre} » en ${anneePrec}, la solidarité a changé la société — mais elle va être mise à l'épreuve.`,
-  }[prec.axe];
-  if (i === jeu.epoques.length - 1) {
-    const compte = { tech: 0, planete: 0, humain: 0 };
-    jeu.choix.forEach((c) => compte[c.axe]++);
-    const max = Math.max(compte.tech, compte.planete, compte.humain);
-    const egalite = AXE_CLES.filter((a) => compte[a] === max).length > 1;
-    const cap = egalite
-      ? "Alors que tout reste encore indécis entre vos choix,"
-      : `Alors que l'Histoire penche déjà vers ${AXES[tendanceCourante()].libelle},`;
-    return `${lien} ${cap}`;
-  }
-  return lien;
 }
 
 function afficherCrise(i, focus = true) {
@@ -354,13 +216,13 @@ function afficherCrise(i, focus = true) {
   const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
   jeu.index = i;
   jeu.vue = "crise";
+  jeu.allIn = false;
   jeu.actionSuite = null;
-  majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · ${ep.crise.annee}`);
   majPied(true);
   scrollTo({ top: 0, behavior: "instant" });
 
-  // 1. Contexte de la crise en très grand au scroll (avec continuité narrative des choix précédents)
-  const pont = pontNarratif(i);
+  // 1. Grand contexte au scroll suivant le vrai cours de l'Histoire
+  const pont = i > 0 ? CANON[jeu.epoques[i - 1].id]?.pontSuivant : "";
   const texteRecit = pont ? `${pont} ${ep.crise.texte}` : ep.crise.texte;
   const mots = texteRecit.split(" ");
   const spansMots = [];
@@ -378,7 +240,7 @@ function afficherCrise(i, focus = true) {
     blocDecision.scrollIntoView({ behavior: mouvementReduit.matches ? "instant" : "smooth", block: "start" });
   });
 
-  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `Crise ${i + 1} sur ${jeu.epoques.length} · ${ep.crise.annee} — ${ep.crise.titre}`);
+  const repere = el("p", { class: "crise-recit__repere", tabindex: "-1" }, `Chapitre ${i + 1} sur ${jeu.epoques.length} · ${ep.crise.annee} — ${ep.crise.titre}`);
   const blocRecit = el("div", { class: "crise-recit" },
     el("div", { class: "crise-recit__collant" },
       repere,
@@ -387,7 +249,7 @@ function afficherCrise(i, focus = true) {
     ),
   );
 
-  // 2. Timer narratif « Les souvenirs s'effacent » (25 s, déclenché uniquement quand le choix entre à l'écran)
+  // 2. Timer narratif « Les souvenirs s'effacent » (25 s, déclenché quand le choix entre à l'écran)
   let total = DUREE_DECISION, restant = DUREE_DECISION, enPause = false, demarre = false, intervalle = 0, observateur = null;
   const tempsEl = el("span", { class: "memoire__temps" }, formatTemps(restant));
   const barreEl = el("span", { class: "memoire__barre", style: "width: 100%" });
@@ -419,8 +281,7 @@ function afficherCrise(i, focus = true) {
       majTimerUI();
       if (restant <= 0) {
         arreterTimer();
-        const carteImposee = ep.cartes[Math.floor(Math.random() * ep.cartes.length)];
-        choisir(i, carteImposee, { impose: true });
+        choisir(i, null, { impose: true });
       }
     }, 250);
   };
@@ -450,7 +311,23 @@ function afficherCrise(i, focus = true) {
     el("span", { class: "memoire__rail", "aria-hidden": "true" }, barreEl),
   );
 
-  // 3. Section 100svh du choix simple (photo WebP + timer + grande question + 3 choix 01/02/03)
+  // 3. Option Casino « All-in » (sans argent réel)
+  const texteMise = el("p", { class: "mise__regle" }, "Mise normale : +100 pts si juste · -1 vie si erreur");
+  const btnAllIn = el("button", { type: "button", class: "mise__toggle", "aria-pressed": "false" }, "All-in (×2)");
+  const blocMise = el("div", { class: "mise" }, texteMise, btnAllIn);
+  const basculerAllIn = () => {
+    jeu.allIn = !jeu.allIn;
+    btnAllIn.setAttribute("aria-pressed", String(jeu.allIn));
+    btnAllIn.textContent = jeu.allIn ? "All-in activé" : "All-in (×2)";
+    blocMise.classList.toggle("est-allin", jeu.allIn);
+    texteMise.textContent = jeu.allIn
+      ? "All-in : +200 pts si juste · -2 vies si erreur"
+      : "Mise normale : +100 pts si juste · -1 vie si erreur";
+  };
+  btnAllIn.addEventListener("click", basculerAllIn);
+  jeu.toggleAllIn = basculerAllIn;
+
+  // 4. Grande question + 3 choix 01 / 02 / 03
   const grandeQuestion = el("h2", { class: "crise__grande-question", tabindex: "-1" }, "À votre avis, qu'est-ce qui a sauvé l'Humanité ?");
   const liste = el("ol", { class: "choix", "aria-label": ep.question },
     ep.cartes.map((carte, k) => {
@@ -460,10 +337,6 @@ function afficherCrise(i, focus = true) {
           el("span", { class: "choix__titre" }, carte.titre),
           el("span", { class: "choix__resume" }, carte.resume),
         ),
-        el("span", { class: `choix__axe axe axe--${carte.axe}` },
-          el("span", { class: "axe__pastille", "aria-hidden": "true" }),
-          el("span", {}, AXES[carte.axe].libelle),
-        ),
         el("span", { class: "choix__fleche", "aria-hidden": "true" }, "→"),
       );
       btn.addEventListener("click", () => choisir(i, carte));
@@ -471,23 +344,15 @@ function afficherCrise(i, focus = true) {
     }),
   );
 
-  const heritage = i > 0
-    ? el("p", { class: "crise__heritage" },
-        el("span", { class: "crise__heritage-label" }, "Votre trajectoire · "),
-        el("span", {}, jeu.choix.slice(0, i).map((c, idx) => `${jeu.epoques[idx].crise.annee} · ${c.titre}`).join(" → ")),
-      )
-    : null;
-
   blocDecision.append(
     el("div", { class: "split" },
       blocVisuel(visuel, `Anticipation · Fiction · ${ep.crise.annee}`),
       el("div", { class: "col-droite" },
         blocMemoire,
-        el("p", { class: "crise__progression" }, `Crise ${i + 1} sur ${jeu.epoques.length} · ${ep.crise.annee} — ${ep.crise.titre}`),
-        heritage,
+        el("p", { class: "crise__progression" }, `Chapitre ${i + 1} sur ${jeu.epoques.length} · ${ep.crise.annee} — ${ep.crise.titre}`),
         grandeQuestion,
         el("p", { class: "crise__question" }, ep.question),
-        el("p", { class: "crise__guidance" }, "Choisissez une issue avant que la mémoire ne s'efface — sans argent, seul votre pari compte."),
+        blocMise,
         liste,
       ),
     ),
@@ -495,7 +360,7 @@ function afficherCrise(i, focus = true) {
 
   $("scene").replaceChildren(blocRecit, blocDecision);
 
-  // Animation progressive des mots au fil du scroll via requestAnimationFrame
+  // Révélation progressive des mots au fil du scroll
   if (mouvementReduit.matches) {
     spansMots.forEach((s) => s.style.setProperty("--p", "1"));
     btnScrollez.style.setProperty("--suite-p", "1");
@@ -530,76 +395,77 @@ function afficherCrise(i, focus = true) {
 }
 
 function choisir(i, carte, { impose = false } = {}) {
-  if (jeu.choix[i]) return;
+  if (jeu.resultats[i]) return;
   arreterTimer();
-  const cotesAvant = calculerCotes();
-  const tendanceAvant = tendanceCourante();
-  jeu.choix[i] = carte;
-  const cotesApres = calculerCotes();
-  const tendanceApres = tendanceCourante();
-  const deltas = Object.fromEntries(AXE_CLES.map((a) => [a, cotesApres[a] - cotesAvant[a]]));
+  arreterScrollRecit();
+  jeu.toggleAllIn = null;
 
-  // Détermine la dynamique : choix imposé par le temps, égalité en tête ou changement de cap = bascule ; sinon = stabilisation.
-  const compte = { tech: 0, planete: 0, humain: 0 };
-  jeu.choix.forEach((c) => compte[c.axe]++);
-  const max = Math.max(compte.tech, compte.planete, compte.humain);
-  const egalite = AXE_CLES.filter((a) => compte[a] === max).length > 1;
-  const changementCap = Boolean(tendanceAvant && tendanceAvant !== tendanceApres);
-  const dynamique = (impose || egalite || changementCap) ? "bascule" : "stabilise";
+  const ep = jeu.epoques[i];
+  const canon = vraieCarte(ep);
+  const juste = !impose && carte?.id === canon.id;
+  const allIn = jeu.allIn;
+  let perte = 0, gain = 0;
 
-  son.clic();
-  afficherConsequences(i, carte, { deltas, dynamique, impose });
+  if (juste) {
+    gain = allIn ? 200 : 100;
+    jeu.score += gain;
+  } else {
+    perte = allIn ? 2 : 1;
+    jeu.vies = Math.max(0, jeu.vies - perte);
+  }
+  jeu.resultats[i] = { trouve: juste, choixId: carte?.id ?? null, choixTitre: carte?.titre ?? null, impose, allIn };
+
+  if (jeu.vies <= 0) {
+    afficherGameOver(i, carte, { impose, perte, canon });
+  } else {
+    afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon });
+  }
 }
 
-function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise", impose = false } = {}) {
-  arreterScrollRecit();
-  arreterTimer();
+function afficherSuite(i, carte, { juste, impose, gain, perte, allIn, canon }) {
   const ep = jeu.epoques[i];
   const visuel = VISUELS.epoques[ep.id] ?? VISUELS.ouverture;
-  jeu.vue = "consequences";
+  jeu.vue = "suite";
   const debut = ep.crise.annee + 1, fin = finPeriode(ep);
   const suites = jeu.tronc.filter((inv) => inv.annee >= debut && inv.annee <= fin).slice(0, 2);
-  const axe = tendanceCourante();
-  const finVisee = jeu.fins[axe];
   const derniere = i === jeu.epoques.length - 1;
-  const suivant = derniere ? () => chargerFin() : () => afficherCrise(i + 1, true);
+  const suivant = derniere ? () => afficherFin() : () => afficherCrise(i + 1, true);
   jeu.actionSuite = suivant;
 
-  majEtape(`${String(i + 1).padStart(2, "0")} / ${String(jeu.epoques.length).padStart(2, "0")} · Conséquences ${debut}–${fin}`);
-  majPied(true, deltas);
+  majPied(true, perte);
   scrollTo({ top: 0, behavior: "instant" });
 
-  const libelleStatut = impose
-    ? "Le temps a effacé le souvenir · choix imposé"
-    : dynamique === "bascule" ? "Point de bascule · Tension sur les cotes" : CAP_STABILISE[carte.axe];
-  const classeDyn = (impose || dynamique === "bascule") ? "est-bascule" : "est-stabilise";
+  const libelleVerdict = juste
+    ? (allIn ? `All-in réussi · Souvenir retrouvé · +${gain} pts` : `Souvenir retrouvé · Bonne réponse · +${gain} pts`)
+    : impose
+      ? `Temps écoulé · -${perte} ${perte > 1 ? "vies" : "vie"}`
+      : allIn
+        ? `All-in manqué · Faux souvenir · -${perte} vies`
+        : `Faux souvenir · -1 vie`;
 
-  const prec = i > 0 ? jeu.choix[i - 1] : null;
-  const accroche = impose
-    ? `Le temps a tranché pour ${ep.crise.annee} · Voici ce qui s'est produit :`
-    : prec
-      ? prec.axe === carte.axe
-        ? `Votre choix pour ${ep.crise.annee} confirme la trajectoire ${AXES[carte.axe].libelle} ouverte avec « ${prec.titre} » :`
-        : `Votre choix pour ${ep.crise.annee} fait bifurquer la trajectoire engagée après « ${prec.titre} » vers ${AXES[carte.axe].libelle} :`
-      : `Votre choix pour ${ep.crise.annee} · Voici comment le monde a basculé :`;
+  const accroche = juste
+    ? `La véritable histoire de ${ep.crise.annee} est intacte :`
+    : impose
+      ? `Le souvenir de ${ep.crise.annee} vous a échappé — mais l'Histoire continue. Voici ce qui a réellement sauvé le monde :`
+      : `Ce n'était pas « ${carte.titre} » — mais l'Histoire continue. Voici ce qui a réellement sauvé ${ep.crise.annee} :`;
 
-  const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${carte.titre} répond ${aLaCrise(ep.crise.titre)}.`);
+  const titre = el("h2", { class: "conseq__titre", tabindex: "-1" }, `${canon.titre} a répondu ${aLaCrise(ep.crise.titre)}.`);
   const btnSuite = el("button", { type: "button", class: "bouton-pari" },
-    derniere ? "Découvrir votre monde de 2046 →" : `Passer à la crise suivante (${jeu.epoques[i + 1].crise.annee}) →`,
+    derniere ? "Découvrir 2046 →" : `Continuer l'histoire (${jeu.epoques[i + 1].crise.annee}) →`,
   );
   btnSuite.addEventListener("click", suivant);
 
   $("scene").replaceChildren(
-    el("div", { class: `split${dynamique === "bascule" ? " est-bascule" : ""}` },
-      blocVisuel(visuel, `Conséquences · ${debut}–${fin} · Axe ${AXES[carte.axe].libelle}`, null, classeDyn),
+    el("div", { class: `split${juste ? "" : " est-faux"}` },
+      blocVisuel(visuel, `L'Histoire · ${ep.crise.annee}–${fin}`, null, juste ? "est-juste" : "est-faux"),
       el("div", { class: "col-droite" },
-        el("p", { class: "conseq__accroche" }, accroche),
-        el("p", { class: `statut-choix ${classeDyn}` },
-          el("span", { class: "statut-choix__point", "aria-hidden": "true" }),
-          el("span", {}, libelleStatut),
+        el("p", { class: `verdict ${juste ? "est-juste" : "est-faux"}` },
+          el("span", { class: "verdict__point", "aria-hidden": "true" }),
+          el("span", {}, libelleVerdict),
         ),
+        el("p", { class: "conseq__accroche" }, accroche),
         titre,
-        el("p", { class: "conseq__desc" }, carte.description),
+        el("p", { class: "conseq__desc" }, canon.description),
         suites.length ? el("ol", { class: "conseq__suites", "aria-label": `Inventions de ${debut} à ${fin}` },
           suites.map((inv) => el("li", {},
             el("span", { class: "conseq__an" }, String(inv.annee)),
@@ -609,13 +475,47 @@ function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise"
             ),
           )),
         ) : null,
-        el("div", { class: "conseq__actions" },
-          el("p", { class: "conseq__tendance" },
-            el("span", {}, derniere ? "Cap final :" : "Tendance :"),
-            puceAxe(axe, ""),
-            el("strong", {}, finVisee ? finVisee.titre : AXES[axe].libelle),
-          ),
-          btnSuite,
+        el("div", { class: "conseq__actions" }, btnSuite),
+      ),
+    ),
+  );
+  titre.focus({ preventScroll: true });
+}
+
+/* ───────────── Game Over « Mémoire effacée » (0 vie restante) ───────────── */
+function afficherGameOver(i, carte, { impose, perte, canon }) {
+  const ep = jeu.epoques[i];
+  jeu.vue = "gameover";
+  jeu.actionSuite = () => demarrer(true);
+  majPied(true, perte);
+  scrollTo({ top: 0, behavior: "instant" });
+
+  const nbTrouves = jeu.resultats.filter((r) => r.trouve).length;
+  const titre = el("h2", { class: "fin__titre", tabindex: "-1" }, el("em", {}, "Mémoire effacée."));
+  const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer depuis 2029 →");
+  btnRejouer.addEventListener("click", () => demarrer(true));
+
+  const raison = impose
+    ? `Le temps s'est écoulé en ${ep.crise.annee} (${ep.crise.titre}). La véritable réponse était « ${canon.titre} ».`
+    : `En ${ep.crise.annee} (${ep.crise.titre}), ce n'était pas « ${carte.titre} » mais « ${canon.titre} ».`;
+
+  $("scene").replaceChildren(
+    el("article", { class: "split est-faux" },
+      blocVisuel(VISUELS.gameover, `0 vie restante · Coupure en ${ep.crise.annee}`, null, "est-faux"),
+      el("div", { class: "col-droite" },
+        el("div", { class: "fin__haut est-gameover" },
+          el("p", { class: "fin__surtitre" }, "Anticipation (fiction) · Fin prématurée"),
+          titre,
+          el("p", { class: "fin__texte" }, `Vos 3 points de vie sont épuisés avant 2046. ${raison}`),
+        ),
+        el("ul", { class: "bilan" },
+          el("li", {}, el("span", { class: "bilan__label" }, "Souvenirs retrouvés"), el("span", { class: "bilan__val" }, `${nbTrouves} / ${jeu.epoques.length}`)),
+          el("li", {}, el("span", { class: "bilan__label" }, "Score de mémoire"), el("span", { class: "bilan__val" }, `${jeu.score} pts`)),
+          el("li", {}, el("span", { class: "bilan__label" }, "Arrêt en"), el("span", { class: "bilan__val" }, String(ep.crise.annee))),
+        ),
+        el("div", { class: "fin__actions" },
+          btnRejouer,
+          el("a", { class: "fin__lien-salles", href: "/salles.html" }, "Explorer les salles →"),
         ),
       ),
     ),
@@ -623,53 +523,32 @@ function afficherConsequences(i, carte, { deltas = null, dynamique = "stabilise"
   titre.focus({ preventScroll: true });
 }
 
-/* ───────────── Fin 2046 + Analyse IA DocAgent ───────────── */
-async function chargerFin() {
-  jeu.vue = "fin";
-  jeu.actionSuite = null;
-  majEtape("2046 · Résultat");
-  majPied(true);
-  $("scene").replaceChildren(el("p", { class: "pari__chargement", role: "status" }, "Calcul de votre monde de 2046…"));
-  try {
-    const resultat = await api("/futur/fin", JSON_POST({ choix: jeu.choix.map((c) => c.id) }));
-    afficherFin(resultat);
-  } catch (e) {
-    const retry = el("button", { type: "button", class: "bouton-pari" }, "Réessayer →");
-    retry.addEventListener("click", chargerFin);
-    const replay = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Rejouer");
-    replay.addEventListener("click", () => demarrer(true));
-    $("scene").replaceChildren(
-      el("div", { class: "col-droite" },
-        el("p", { class: "message", role: "alert" }, `Impossible de calculer la fin : ${e.message}`),
-        el("div", { class: "fin__actions" }, retry, replay),
-      ),
-    );
-  }
+/* ───────────── Fin unique 2046 + Analyse IA DocAgent ───────────── */
+function syntheseLocale(nbTrouves) {
+  const recit = jeu.epoques.map((ep, i) => `${ep.crise.annee} (${vraieCarte(ep).titre})`).join(", ");
+  const perf = nbTrouves === jeu.epoques.length
+    ? "Sans-faute remarquable : vous avez restitué toute la chronologie de 2029 à 2043."
+    : `Vous avez retrouvé ${nbTrouves} souvenir${nbTrouves > 1 ? "s" : ""} sur ${jeu.epoques.length} et atteint 2046 avec ${jeu.vies} vie${jeu.vies > 1 ? "s" : ""} restante${jeu.vies > 1 ? "s" : ""} (${jeu.score} pts).`;
+  return `Dans cette anticipation (fiction), la véritable Histoire relie ${recit}. ${perf} En 2046, le musée fête ses 40 ans en rappelant que l'ingéniosité humaine ne cède jamais face aux crises.`;
 }
 
-function syntheseLocale(fin, decompte) {
-  const resumeChoix = jeu.choix.map((c, i) => `${jeu.epoques[i].crise.annee} (${c.titre})`).join(", ");
-  const max = Math.max(...Object.values(decompte));
-  const egalite = Object.values(decompte).filter((v) => v === max).length > 1;
-  const pivot = egalite
-    ? `Votre ultime décision de ${jeu.epoques.at(-1).crise.annee} a tranché l'égalité vers l'axe ${AXES[fin.axe].libelle}.`
-    : `En privilégiant l'axe ${AXES[fin.axe].libelle} (${decompte[fin.axe]}/${jeu.epoques.length} choix), vous avez dessiné une trajectoire cohérente.`;
-  return `Ce scénario d'anticipation (fiction) relie vos quatre décisions : ${resumeChoix}. ${pivot} Il conduit à « ${fin.titre} », où l'innovation répond aux crises sans jamais perdre de vue le collectif.`;
-}
-
-async function analyserAvecIA(fin, decompte, bouton, zone) {
+async function analyserParcoursIA(nbTrouves, bouton, zone) {
   bouton.disabled = true;
   bouton.textContent = "Analyse en cours…";
   zone.hidden = false;
   zone.replaceChildren(
-    el("span", { class: "fin__ia-meta" }, "DocAgent · Analyse de votre scénario"),
-    el("span", {}, "Analyse de vos quatre choix par DocAgent…"),
+    el("span", { class: "fin__ia-meta" }, "DocAgent · Analyse de votre parcours"),
+    el("span", {}, "Analyse de votre partie par DocAgent…"),
   );
 
   const documentTexte = [
-    "Scénario d'anticipation (fiction) joué dans Le Pari 2046 du Musée des réussites de l'Humanité :",
-    ...jeu.choix.map((c, i) => `- ${jeu.epoques[i].crise.annee} (${jeu.epoques[i].crise.titre}) : ${c.titre} [axe ${AXES[c.axe].libelle}] — ${c.resume}`),
-    `Fin obtenue en 2046 : ${fin.titre}. ${fin.texte}`,
+    "Parcours joué dans Le Pari 2046 (anticipation / fiction) du Musée des réussites de l'Humanité :",
+    ...jeu.epoques.map((ep, i) => {
+      const r = jeu.resultats[i];
+      const canon = vraieCarte(ep);
+      return `- ${ep.crise.annee} (${ep.crise.titre}) : vraie solution « ${canon.titre} » — joueur : ${r.trouve ? "trouvé" : (r.impose ? "temps écoulé" : `parié sur « ${r.choixTitre} »`)}${r.allIn ? " [All-in]" : ""}.`;
+    }),
+    `Bilan final 2046 : ${nbTrouves}/${jeu.epoques.length} souvenirs retrouvés, ${jeu.vies}/${VIES_MAX} vies restantes, ${jeu.score} points.`,
   ].join("\n");
 
   const controleur = new AbortController();
@@ -681,7 +560,7 @@ async function analyserAvecIA(fin, decompte, bouton, zone) {
       signal: controleur.signal,
       body: JSON.stringify({
         document: documentTexte,
-        instruction: "Analyse en 3 phrases courtes maximum les choix du joueur et ce qu'ils disent de ce futur de 2046, en rappelant explicitement qu'il s'agit d'anticipation (fiction).",
+        instruction: "Fais un retour personnalisé en 3 phrases courtes maximum sur le parcours du joueur (ses bons paris, ses prises de risque All-in) et sur l'histoire de 2029 à 2046, en rappelant que c'est une anticipation (fiction).",
         mode: "synthese",
       }),
     });
@@ -696,8 +575,8 @@ async function analyserAvecIA(fin, decompte, bouton, zone) {
     bouton.textContent = "Analyse IA affichée";
   } catch {
     zone.replaceChildren(
-      el("span", { class: "fin__ia-meta" }, "Synthèse du scénario (anticipation / fiction)"),
-      el("span", {}, syntheseLocale(fin, decompte)),
+      el("span", { class: "fin__ia-meta" }, "Synthèse de votre parcours (anticipation / fiction)"),
+      el("span", {}, syntheseLocale(nbTrouves)),
     );
     bouton.textContent = "Analyser à nouveau";
     bouton.disabled = false;
@@ -706,68 +585,54 @@ async function analyserAvecIA(fin, decompte, bouton, zone) {
   }
 }
 
-function afficherFin({ fin, decompte }) {
-  jeu.fin = fin;
-  const visuel = VISUELS.fins[fin.axe] ?? VISUELS.ouverture;
-  majEtape(`2046 · ${AXES[fin.axe].libelle}`);
+function afficherFin() {
+  arreterScrollRecit();
+  arreterTimer();
+  jeu.vue = "fin";
+  jeu.actionSuite = null;
   majPied(true);
-  son.jouerAmbiance(fin.axe);
+  scrollTo({ top: 0, behavior: "instant" });
 
-  const [annee, ...reste] = fin.titre.split(" – ");
-  const titreTexte = reste.length ? reste.join(" – ") : fin.titre;
+  const nbTrouves = jeu.resultats.filter((r) => r.trouve).length;
   const titre = el("h2", { class: "fin__titre", tabindex: "-1" },
-    el("em", {}, annee),
-    ` — ${titreTexte}`,
+    el("em", {}, "2046"),
+    " — L'Humanité a tenu bon.",
   );
-  const max = Math.max(...Object.values(decompte));
-  const egalite = Object.values(decompte).filter((v) => v === max).length > 1;
-  const autres = Object.values(jeu.fins).filter((f) => f.axe !== fin.axe);
-
-  const texteAutre = el("p", { class: "autres__texte" }, autres[0] ? autres[0].texte : "");
-  const onglets = autres.map((f, idx) => {
-    const b = el("button", { type: "button", class: "autres__btn", "aria-pressed": String(idx === 0) },
-      puceAxe(f.axe, ""),
-      el("span", {}, f.titre.replace(/^2046\s–\s/, "")),
-    );
-    b.addEventListener("click", () => {
-      onglets.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
-      texteAutre.textContent = f.texte;
-    });
-    return b;
-  });
 
   const zoneIA = el("div", { class: "fin__ia", "aria-live": "polite", hidden: "" });
-  const btnIA = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Analyser mon futur avec l'IA");
-  btnIA.addEventListener("click", () => analyserAvecIA(fin, decompte, btnIA, zoneIA));
+  const btnIA = el("button", { type: "button", class: "bouton-pari bouton-pari--secondaire" }, "Analyser mon parcours avec l'IA");
+  btnIA.addEventListener("click", () => analyserParcoursIA(nbTrouves, btnIA, zoneIA));
 
   const btnRejouer = el("button", { type: "button", class: "bouton-pari" }, "Rejouer →");
   btnRejouer.addEventListener("click", () => demarrer(true));
 
   $("scene").replaceChildren(
-    el("article", { class: `split axe--${fin.axe}` },
-      el("div", { class: "col-droite" },
-        blocVisuel(visuel, `2046 · Anticipation (fiction) · Axe ${AXES[fin.axe].libelle}`, `Ambiance : ${fin.ambiance}.`),
-        el("div", { class: "fin__decompte-bloc" },
-          el("h3", { class: "fin__bloc-titre" }, "Décompte de vos choix"),
-          el("ol", { class: "fin__decompte" }, AXE_CLES.map((a) =>
-            el("li", {}, puceAxe(a), el("strong", {}, `${decompte[a]}/${jeu.epoques.length}`)),
-          )),
-          el("p", { class: "fin__regle" }, egalite
-            ? `Égalité tranchée par votre choix de ${jeu.epoques.at(-1).crise.annee} (${AXES[jeu.choix.at(-1).axe].libelle}).`
-            : "L'axe majoritaire décide du monde de 2046."),
-        ),
-      ),
+    el("article", { class: "split" },
+      blocVisuel(VISUELS.fin, "2046 · 40e anniversaire du Musée · Anticipation (fiction)"),
       el("div", { class: "col-droite" },
         el("div", { class: "fin__haut" },
-          el("p", { class: "fin__surtitre" }, puceAxe(fin.axe), el("span", {}, "· Votre futur (anticipation, fiction)")),
+          el("p", { class: "fin__surtitre" }, "Mémoire préservée · Anticipation (fiction)"),
           titre,
-          el("p", { class: "fin__texte" }, fin.texte),
+          el("p", { class: "fin__texte" },
+            "Des réseaux auto-réparants de 2029 aux ateliers Lépine de 2043, en passant par les forêts-éponges et le vaccin en 48 heures : l'Humanité a traversé vingt ans de tempêtes. En 2046, le musée fête ses quarante ans — et vos souvenirs restent intacts.",
+          ),
         ),
-        autres.length ? el("div", { class: "autres" },
-          el("h3", { class: "fin__bloc-titre" }, "Les 2 autres futurs possibles"),
-          el("div", { class: "autres__onglets" }, onglets),
-          texteAutre,
-        ) : null,
+        el("ul", { class: "bilan" },
+          el("li", {}, el("span", { class: "bilan__label" }, "Souvenirs retrouvés"), el("span", { class: "bilan__val" }, `${nbTrouves} / ${jeu.epoques.length}`)),
+          el("li", {}, el("span", { class: "bilan__label" }, "Vies restantes"), el("span", { class: "bilan__val" }, `${jeu.vies} / ${VIES_MAX}`)),
+          el("li", {}, el("span", { class: "bilan__label" }, "Score de mémoire"), el("span", { class: "bilan__val" }, `${jeu.score} pts`)),
+        ),
+        el("ol", { class: "recap-histoire", "aria-label": "La véritable chronologie de 2029 à 2043" },
+          jeu.epoques.map((ep, i) => {
+            const r = jeu.resultats[i];
+            const canon = vraieCarte(ep);
+            return el("li", {},
+              el("span", { class: "recap-histoire__an" }, String(ep.crise.annee)),
+              el("span", {}, canon.titre),
+              el("span", { class: `recap-histoire__etat ${r?.trouve ? "est-juste" : "est-faux"}` }, r?.trouve ? "· retrouvé" : "· révélé"),
+            );
+          }),
+        ),
         zoneIA,
         el("div", { class: "fin__actions" },
           btnRejouer,
@@ -780,7 +645,7 @@ function afficherFin({ fin, decompte }) {
   titre.focus({ preventScroll: true });
 }
 
-/* ───────────── Clavier 100 % (1/2/3, Entrée, R) & Son ───────────── */
+/* ───────────── Clavier 100 % (1/2/3, A pour All-in, Entrée, R) ───────────── */
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.documentElement.classList.contains("menu-ouvert")) return;
@@ -789,7 +654,6 @@ addEventListener("keydown", (e) => {
 
   if (jeu.vue === "ouverture" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
     e.preventDefault();
-    son.clic();
     demarrer(true);
   } else if (jeu.vue === "crise" && (e.key === "1" || e.key === "2" || e.key === "3")) {
     const idx = Number(e.key) - 1;
@@ -798,33 +662,23 @@ addEventListener("keydown", (e) => {
       e.preventDefault();
       choisir(jeu.index, ep.cartes[idx]);
     }
-  } else if (jeu.vue === "consequences" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
+  } else if (jeu.vue === "crise" && (e.key === "a" || e.key === "A")) {
+    if (jeu.toggleAllIn) {
+      e.preventDefault();
+      jeu.toggleAllIn();
+    }
+  } else if (jeu.vue === "suite" && e.key === "Enter" && tag !== "A" && tag !== "BUTTON") {
     if (jeu.actionSuite) {
       e.preventDefault();
       jeu.actionSuite();
     }
-  } else if (jeu.vue === "fin" && (e.key === "r" || e.key === "R")) {
+  } else if ((jeu.vue === "fin" || jeu.vue === "gameover") && (e.key === "r" || e.key === "R")) {
     e.preventDefault();
     demarrer(true);
   }
 });
 
-function initSon() {
-  const b = $("bouton-son");
-  if (!b) return;
-  b.addEventListener("click", () => {
-    son.actif = !son.actif;
-    b.setAttribute("aria-pressed", String(son.actif));
-    b.textContent = son.actif ? "Son : activé" : "Son : coupé";
-    if (son.actif) {
-      son.contexte();
-      if (jeu.fin) son.jouerAmbiance(jeu.fin.axe);
-    } else son.arreterAmbiance();
-  });
-}
-
 async function init() {
-  initSon();
   try {
     const [epoques, tronc] = await Promise.all([
       api("/futur/epoques"),
@@ -832,9 +686,6 @@ async function init() {
     ]);
     jeu.epoques = epoques;
     jeu.tronc = tronc;
-    const fins = await Promise.all(AXE_CLES.map((axe) =>
-      api("/futur/fin", JSON_POST({ choix: jeu.epoques.map((ep) => ep.cartes.find((c) => c.axe === axe).id) })).then((r) => r.fin).catch(() => null)));
-    fins.filter(Boolean).forEach((f) => (jeu.fins[f.axe] = f));
     afficherOuverture();
   } catch (e) {
     $("scene").replaceChildren(el("p", { class: "message", role: "alert" }, `Impossible de charger le jeu : ${e.message}`));

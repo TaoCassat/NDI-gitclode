@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Le Pari 2046 · Musée des réussites de l'Humanité</title>
-  <meta name="description" content="Le Pari 2046 (anticipation, fiction) : quatre crises de 2029 à 2043, trois choix éditoriaux et des cotes en direct pour écrire votre monde de 2046.">
+  <meta name="description" content="Le Pari 2046 (anticipation, fiction) : 3 points de vie pour retrouver la véritable histoire de 2029 à 2046 avant que les souvenirs ne s'effacent.">
   <link rel="preload" href="/fonts/BricolageGrotesque-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/menu.css">
@@ -34,34 +34,23 @@
     <section class="pari" id="pari" aria-labelledby="titre-pari">
       <h1 class="visuellement-cache" id="titre-pari">Le Pari 2046 · Anticipation (fiction), 2027–2046</h1>
 
-      <!-- Scène centrale : Ouverture storytelling → Crises (2 colonnes) → Conséquences → Fin 2046 -->
+      <!-- Scène centrale : Prologue → Crises (récit scroll + choix) → Suite de l'histoire → Fin 2046 / Mémoire effacée -->
       <div class="pari__scene" id="scene">
         <p class="pari__chargement" role="status">Chargement du Pari 2046…</p>
         <noscript><p class="message">Le Pari 2046 a besoin de JavaScript pour fonctionner.</p></noscript>
       </div>
 
-      <!-- Pied fixe dans le cadre 100svh : cotes en direct vers 2046 + jalons des 4 crises (affiché dès la crise 1) -->
+      <!-- Pied fixe minimaliste : 3 points de vie + score mémoire + 4 jalons de l'Histoire -->
       <div class="pari__pied" id="pari-pied" hidden>
-        <div class="cotes" aria-label="Cotes en direct vers 2046">
-          <p class="cotes__titre">Cotes vers 2046 <span class="cotes__sans-argent">· sans argent ni jetons</span></p>
-          <ul class="cotes__liste" id="cotes-liste">
-            <li class="cote axe--tech" data-axe="tech">
-              <div class="cote__entete"><span class="axe"><span class="axe__pastille" aria-hidden="true"></span><span>Technologie</span></span><span class="cote__chiffres"><span class="cote__delta" aria-hidden="true"></span><strong class="cote__val">33 %</strong></span></div>
-              <span class="cote__rail" aria-hidden="true"><span class="cote__barre" style="width: 33%"></span></span>
-            </li>
-            <li class="cote axe--planete" data-axe="planete">
-              <div class="cote__entete"><span class="axe"><span class="axe__pastille" aria-hidden="true"></span><span>Planète</span></span><span class="cote__chiffres"><span class="cote__delta" aria-hidden="true"></span><strong class="cote__val">33 %</strong></span></div>
-              <span class="cote__rail" aria-hidden="true"><span class="cote__barre" style="width: 33%"></span></span>
-            </li>
-            <li class="cote axe--humain" data-axe="humain">
-              <div class="cote__entete"><span class="axe"><span class="axe__pastille" aria-hidden="true"></span><span>Humain</span></span><span class="cote__chiffres"><span class="cote__delta" aria-hidden="true"></span><strong class="cote__val">33 %</strong></span></div>
-              <span class="cote__rail" aria-hidden="true"><span class="cote__barre" style="width: 33%"></span></span>
-            </li>
-          </ul>
-        </div>
-        <div class="pari__repere">
-          <ol class="jalons" id="jalons" aria-label="Progression des quatre crises"></ol>
-          <p class="pari__clavier" aria-hidden="true"><span>1 · 2 · 3</span> choisir · <span>Entrée</span> suite · <span>R</span> rejouer</p>
+        <div class="hud">
+          <div class="vies" id="vies" aria-live="polite" aria-label="Points de vie restants"></div>
+          <div class="hud__centre">
+            <ol class="jalons" id="jalons" aria-label="Progression de l'Histoire de 2029 à 2043"></ol>
+          </div>
+          <div class="hud__droite">
+            <span class="score" id="score" aria-live="polite">0 pts</span>
+            <p class="pari__clavier" aria-hidden="true"><span>1 · 2 · 3</span> parier · <span>A</span> all-in · <span>Entrée</span> suite · <span>R</span> rejouer</p>
+          </div>
         </div>
       </div>
     </section>
