@@ -71,10 +71,6 @@ body {
   0%, 100% { transform: scaleX(1); opacity: 0.16; }
   50% { transform: scaleX(0.82); opacity: 0.09; }
 }
-@keyframes mascot-blink {
-  0%, 44%, 50%, 100% { transform: scaleY(1); }
-  47% { transform: scaleY(0.1); }
-}
 @keyframes mascot-gaze {
   0%, 100% { transform: translate(0, 0); }
   30% { transform: translate(1.2px, -0.5px); }
@@ -96,11 +92,6 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: mascot-shadow 3.4s ease-in-out infinite;
-}
-.mascot-blink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: mascot-blink 4.2s ease-in-out infinite;
 }
 .mascot-gaze {
   animation: mascot-gaze 6.5s ease-in-out infinite;
@@ -126,6 +117,48 @@ body {
   animation: mascot-think-dot 1.2s ease-in-out infinite 0.4s;
 }
 
+/* Mascotte vivante : clignement aléatoire (JS), rebond au survol, sourire, réflexion */
+.mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.07s ease-in;
+}
+.mascot-blinking .mascot-eye {
+  transform: scaleY(0.12);
+}
+.mascot-hop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mascot-live:hover .mascot-hop,
+:hover > .mascot-live .mascot-hop {
+  transform: translateY(-2px) scale(1.06);
+}
+.mascot-live:active .mascot-hop {
+  transform: scale(1.12, 0.86);
+  transition-duration: 0.12s;
+}
+@keyframes mascot-smile {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-0.8px) scaleY(1.12); }
+}
+.mascot-smile {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-smile 1.6s ease-in-out infinite;
+}
+@keyframes mascot-ponder {
+  0% { transform: translate(1.6px, 0); }
+  25% { transform: translate(0, -1.4px); }
+  50% { transform: translate(-1.6px, 0); }
+  75% { transform: translate(0, 1px); }
+  100% { transform: translate(1.6px, 0); }
+}
+.mascot-ponder {
+  animation: mascot-ponder 1.8s linear infinite;
+}
+
 /* Respect strict de prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -135,5 +168,8 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  .mascot-hop {
+    transform: none !important;
   }
 }
