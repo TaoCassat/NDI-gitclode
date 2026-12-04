@@ -3855,6 +3855,18 @@
     "invention": "La 20e Nuit de l'Info",
     "images": [
       {
+        "fichier": "logo-n2i-2026.png",
+        "page": "https://www.nuitdelinfo.com",
+        "url": "https://www.nuitdelinfo.com/img/logo-n2i-2026.png",
+        "auteur": "Association La Nuit de l'Info",
+        "licence": "Logo officiel (tous droits réservés)",
+        "licence_url": "https://www.nuitdelinfo.com",
+        "credit": "Logo officiel de la Nuit de l'Info 2026 (20e édition), © association La Nuit de l'Info, nuitdelinfo.com",
+        "description": "Logo officiel de la 20e Nuit de l'Info (2026) : une lune-chronomètre dorée.",
+        "requete": "site officiel",
+        "chemin": "images/inventions/inv-2026-03/01.webp"
+      },
+      {
         "fichier": "File:RGUKT Srikakulam Campus 2.jpg",
         "page": "https://commons.wikimedia.org/wiki/File:RGUKT_Srikakulam_Campus_2.jpg",
         "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/RGUKT_Srikakulam_Campus_2.jpg/960px-RGUKT_Srikakulam_Campus_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3866,7 +3878,7 @@
         "credit": "Own work",
         "description": "Students practical implementation of codes in laptops, IIIT SRIKAKULAM.It depicts the technical education that has been  providing to the students by the  state government.",
         "requete": "commons:students coding laptops",
-        "chemin": "images/inventions/inv-2026-03/01.webp"
+        "chemin": "images/inventions/inv-2026-03/02.webp"
       },
       {
         "fichier": "File:Late night chess after Wikimedia Hackathon 2023 closing dinner.jpg",
@@ -3880,35 +3892,7 @@
         "credit": "Own work",
         "description": "Couple of hackathon attendees playing a game of chess.",
         "requete": "commons:hackathon night",
-        "chemin": "images/inventions/inv-2026-03/02.webp"
-      },
-      {
-        "fichier": "File:Sundance Programming Team at the 2025 Sundance Film Festival.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Sundance_Programming_Team_at_the_2025_Sundance_Film_Festival.jpg",
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Sundance_Programming_Team_at_the_2025_Sundance_Film_Festival.jpg/960px-Sundance_Programming_Team_at_the_2025_Sundance_Film_Festival.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "largeur_originale": 4000,
-        "hauteur_originale": 2667,
-        "auteur": "Bryan Berlin",
-        "licence": "CC BY-SA 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
-        "credit": "Own work",
-        "description": "Sundance Programming Team at the 2025 Sundance Film Festival Awards",
-        "requete": "commons:programming team",
         "chemin": "images/inventions/inv-2026-03/03.webp"
-      },
-      {
-        "fichier": "File:Zambian kids learning how to use computers.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Zambian_kids_learning_how_to_use_computers.jpg",
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Zambian_kids_learning_how_to_use_computers.jpg/960px-Zambian_kids_learning_how_to_use_computers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "largeur_originale": 1416,
-        "hauteur_originale": 1064,
-        "auteur": "Peace Corps",
-        "licence": "Public domain",
-        "licence_url": "",
-        "credit": "https://www.flickr.com/photos/peacecorps/5684203479",
-        "description": "from One Laptop per Child (OLPC) are powered by their own individual solar panels, which eliminates the immediate need of providing electricity for the school to Zambian students. The computers’ programmes are also able to operate without Internet access when necessary, although Internet access is a",
-        "requete": "commons:students coding laptops",
-        "chemin": "images/inventions/inv-2026-03/04.webp"
       }
     ]
   }
